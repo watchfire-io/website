@@ -444,6 +444,28 @@ covers prerequisites. The GUI updates separately via its built-in
 `electron-updater` and is unaffected. See also the
 [update command pitfalls](/docs/commands/update#common-pitfalls).
 
+## Linux GUI crashes at launch
+
+The AppImage or deb dies before a window opens with
+`A JavaScript error occurred in the main process … Failed to load native module: pty.node`.
+
+### Cause
+
+This is the 10.2.0 Linux build. Its `pty.node` was compiled on a
+runner that had rolled to Ubuntu 26.04 and requires `GLIBC_2.42`, so it
+cannot load on any distro with an older glibc. The file is not missing —
+the error names the last path node-pty tried, not the first failure.
+
+### Fix
+
+10.2.0 cannot launch, so it cannot update itself. Download the 10.3.0
+(or later) AppImage or deb from
+[GitHub Releases](https://github.com/watchfire-io/watchfire/releases)
+and install it by hand. From 10.3.0 the Linux GUI is built in a pinned
+Debian 12 container (glibc 2.36 floor), and a native-module failure only
+disables the in-app terminal instead of taking the whole app down — so
+the updater keeps working.
+
 ## Where to ask for help
 
 Once you've ruled out the cases above:

@@ -395,7 +395,7 @@ The surface uses a macOS-style two-pane layout: the left sidebar lists eight cat
 | **Agents** | Per-backend binary paths — `claude`, `codex`, `opencode`, `gemini`, `copilot`, `cursor-agent`. Leave blank to fall back to `PATH` and common install locations. Also shows auto-detection status and install instructions for each backend. |
 | **Notifications** | Notification preferences — master toggle, per-event toggles (`TASK_FAILED`, `RUN_COMPLETE`, `WEEKLY_DIGEST`), sounds + volume, quiet hours, and a per-project mute list. See below. |
 | **Integrations** | Outbound adapters (webhook, Slack, Discord, GitHub auto-PR) plus the **Inbound** subsection covering the HTTP server, per-provider secrets, and per-provider URLs. See below. |
-| **Updates** | Check frequency, auto-download toggle |
+| **Updates** | **Check on startup**, check frequency (daily / weekly), and **Auto-download**. Since 10.3.0 the updater honours all three: with Auto-download off a check only shows the "vX is available" banner and nothing is fetched until you click **Download**; with Check on startup off there is no launch-time check. **Check Now** always checks on demand. Changes apply to the next check without a restart. |
 
 ### Notification Preferences
 
