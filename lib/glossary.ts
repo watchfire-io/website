@@ -82,7 +82,7 @@ export const glossary: GlossaryEntry[] = [
     aliases: ["start-all", "run all ready tasks"],
     category: "modes",
     definition:
-      "Sequentially runs every task currently in `ready` status. Each task gets its own worktree and its own sandboxed agent process; failed ones stop being retried but never block the next task from starting.",
+      "Runs every task currently in `ready` status — one after another by default, or in several sessions at once with `watchfire run all --parallel N`. Each task gets its own worktree and its own sandboxed agent process; failed ones stop being retried but never block the next task from starting.",
     seeAlso: ["task-mode", "ready", "wildfire"],
     docsHref: "/docs/concepts/agent-modes",
   },
@@ -144,9 +144,69 @@ export const glossary: GlossaryEntry[] = [
     aliases: ["git worktree", "task worktree"],
     category: "concepts",
     definition:
-      "Each task gets its own git worktree at `.watchfire/worktrees/<n>/` on a dedicated `watchfire/<n>` branch. Parallel tasks never touch each other's files, a failed run never pollutes `main`, and a finished task can be reviewed like any other branch before merging.",
-    seeAlso: ["sandbox", "auto-merge", "task-mode"],
+      "Each task or session gets its own git worktree under `.watchfire/worktrees/` on a dedicated branch (`watchfire/<n>` by default). Parallel sessions never touch each other's files, a failed run never pollutes `main`, and finished work can be reviewed like any other branch before it is merged, pushed, or opened as a pull request.",
+    seeAlso: ["sandbox", "session", "managed-workspace", "finish-action", "task-mode"],
     docsHref: "/docs/concepts/worktrees",
+  },
+  {
+    slug: "session",
+    term: "Session",
+    aliases: ["agent session", "interactive session", "automated session"],
+    category: "concepts",
+    definition:
+      "An agent at work in a project. Interactive sessions are the ones you talk to — the project's chat and sessions you start by hand with a prompt. Automated sessions run by themselves — Wildfire, Run All, single task runs, Generate and Plan. A session you start by hand runs next to whatever the project is already doing, in its own worktree or in the main checkout. Up to 16 agents per project.",
+    seeAlso: ["worktree", "finish-action", "conversation", "chat-mode"],
+    docsHref: "/docs/concepts/sessions",
+  },
+  {
+    slug: "finish-action",
+    term: "Finish action",
+    aliases: ["finish", "finish_action"],
+    category: "concepts",
+    definition:
+      "What happens to a session's or task's branch when the work is done: `ask` (wait for you), `pr`, `push`, `merge`, `keep_branch`, `keep_worktree`, or `discard`. Set per project with `watchfire workflow` or per task; a hand-started worktree session defaults to `ask`. If a pull request or push cannot be completed the work stays where it is — it is never merged locally instead.",
+    seeAlso: ["session", "auto-merge", "follow-up"],
+    docsHref: "/docs/commands/workflow",
+  },
+  {
+    slug: "managed-workspace",
+    term: "Managed workspace",
+    aliases: ["branch template", "worktree root"],
+    category: "concepts",
+    definition:
+      "A worktree whose branch name comes from a template (`watchfire/{number}-{slug}` by default), with an optional base ref such as `upstream/main`, an optional location outside the repository, and a setup command that runs once per worktree before the agent. The branch and worktree are recorded on the task the first time it runs and never recomputed.",
+    seeAlso: ["worktree", "finish-action", "work-repository"],
+    docsHref: "/docs/concepts/worktrees",
+  },
+  {
+    slug: "follow-up",
+    term: "Follow-up",
+    aliases: ["pr fix", "follow-up session"],
+    category: "concepts",
+    definition:
+      "A session opened on a pull request's own branch, with the failing checks and review feedback as its prompt. Started by a person — \"Follow up\" in the GUI or TUI, or `watchfire pr fix <n>` — never automatically; finishing it with push updates the pull request.",
+    seeAlso: ["session", "finish-action"],
+    docsHref: "/docs/commands/pr",
+  },
+  {
+    slug: "conversation",
+    term: "Conversation",
+    aliases: ["session history", "resume"],
+    category: "concepts",
+    definition:
+      "Every session belongs to a conversation with its own ID; a resumed session joins the conversation it continues. History lists one row per conversation, with tokens and time summed, and a past conversation can be resumed in the folder it ran in.",
+    seeAlso: ["session"],
+    docsHref: "/docs/concepts/sessions",
+  },
+  {
+    slug: "work-repository",
+    term: "Work repository",
+    aliases: ["work repo", "--work-repo"],
+    category: "concepts",
+    definition:
+      "A project set up with `watchfire init --work-repo` for a repository you do not own. Nothing is committed and `.watchfire/` is hidden through the local git exclude file, worktrees live outside the repository, and work finishes by opening a pull request.",
+    seeAlso: ["managed-workspace", "finish-action", "project"],
+    docsHref: "/docs/commands/init",
   },
   {
     slug: "sandbox",
@@ -204,7 +264,7 @@ export const glossary: GlossaryEntry[] = [
     aliases: ["watchfire CLI", "watchfire TUI", "tui"],
     category: "components",
     definition:
-      "The `watchfire` binary — a thin gRPC client to the daemon that doubles as an interactive Bubbletea-based TUI. The CLI form is for scripts and one-off commands; the TUI is the keyboard-driven dashboard for running tasks and monitoring agents.",
+      "The `watchfire` binary — a thin gRPC client to the daemon that doubles as an interactive Bubbletea-based TUI. The CLI form is for scripts and one-off commands; the TUI is the keyboard-driven dashboard for running sessions and tasks and monitoring agents.",
     seeAlso: ["daemon", "gui"],
     docsHref: "/docs/components/cli",
   },
@@ -214,7 +274,7 @@ export const glossary: GlossaryEntry[] = [
     aliases: ["watchfire gui", "watchfire desktop", "watchfire app"],
     category: "components",
     definition:
-      "The Electron desktop client. Multi-project view with live agent terminal output, point-and-click task management, and a system tray. Shares state with the CLI/TUI through the same daemon — open both at once and they stay in sync.",
+      "The Electron desktop client. One window per project, opening on a Sessions tab with live agent terminals and session history, plus point-and-click task management and a system tray. Shares state with the CLI/TUI through the same daemon — open both at once and they stay in sync.",
     seeAlso: ["daemon", "cli"],
     docsHref: "/docs/components/gui",
   },
@@ -271,8 +331,8 @@ export const glossary: GlossaryEntry[] = [
     aliases: ["auto merge", "automerge"],
     category: "lifecycle",
     definition:
-      "Per-project setting (chosen at `watchfire init`) that decides whether a successful task's branch is merged into the default branch automatically. With it off, the worktree lands on `watchfire/<n>` and waits for you to merge by hand.",
-    seeAlso: ["auto-delete-branch", "worktree", "done"],
+      "Per-project setting (chosen at `watchfire init`) that decides whether a successful task's branch is merged into the default branch automatically. With it off, the worktree lands on `watchfire/<n>` and waits for you to merge by hand. It applies when the project sets no finish action; a finish action takes over when one is set.",
+    seeAlso: ["auto-delete-branch", "finish-action", "worktree", "done"],
   },
   {
     slug: "auto-delete-branch",
@@ -291,7 +351,7 @@ export const glossary: GlossaryEntry[] = [
     aliases: ["project config", "project file"],
     category: "config",
     definition:
-      "The per-project config file at `.watchfire/project.yaml`. Holds the project id, name, default branch, default agent backend, sandbox settings, auto-merge toggles, the next-task counter, and the project definition. Edit it in place or via `watchfire settings`.",
+      "The per-project config file at `.watchfire/project.yaml`. Holds the project id, name, default branch, default agent backend, sandbox settings, auto-merge toggles, the optional workflow settings (finish action, branch template, base ref, worktree root, setup command, parallel lanes), the next-task counter, and the project definition. Edit it in place or via `watchfire settings` and `watchfire workflow`.",
     seeAlso: ["task-yaml", "definition", "next-task-number", "agent-backend"],
     docsHref: "/docs/concepts/projects-and-tasks",
   },

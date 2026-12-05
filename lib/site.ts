@@ -2,17 +2,17 @@ export const siteUrl = "https://watchfire.io";
 
 export const siteName = "Watchfire";
 
-export const siteTagline = "Better context. Better code.";
+export const siteTagline = "Mission control for your coding agents.";
 
 export const siteTitle = `${siteName} — ${siteTagline}`;
 
 export const siteDescription =
-  "Better context. Better code. Watchfire turns clear specs into scoped tasks, then lets Claude Code, OpenAI Codex, opencode, Gemini CLI, GitHub Copilot CLI, or Cursor Agent build them in sandboxed git worktrees.";
+  "Mission control for your coding agents. Run Claude Code, OpenAI Codex, opencode, Gemini CLI, GitHub Copilot CLI, or Cursor Agent side by side in isolated git worktrees, sandboxed on macOS and Linux — watch every session live and finish each one as a pull request.";
 
 export const siteShareDescription =
-  "Better context. Better code. Define what you want, and let Claude Code, OpenAI Codex, opencode, Gemini CLI, GitHub Copilot CLI, or Cursor Agent build it — in sandboxed git worktrees with clean transcripts.";
+  "Mission control for your coding agents. Every agent, every project, one place: start sessions, watch them live, and finish each one as a pull request — from the app, the terminal or your phone.";
 
-export const softwareVersion = "10.3.0";
+export const softwareVersion = "11.0.0";
 
 export const socialLinks = {
   github: "https://github.com/watchfire-io/watchfire",

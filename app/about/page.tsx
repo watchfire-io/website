@@ -14,7 +14,7 @@ import { siteUrl } from "@/lib/site";
 import type { BreadcrumbList } from "@/lib/jsonld-types";
 
 const description =
-  "Watchfire is an open-source remote control for AI coding agents. Our mission, principles, the maintainer, and how we got here.";
+  "Watchfire is open-source mission control for AI coding agents. Our mission, principles, the maintainer, and how we got here.";
 
 export const metadata: Metadata = {
   title: "About — Watchfire",
@@ -80,7 +80,7 @@ const principles: Principle[] = [
   },
   {
     title: "Open by default.",
-    body: "Everything is on GitHub. No telemetry you didn't ask for. No tier above “all the features.”",
+    body: "Everything is on GitHub. Your code and prompts never leave your machine through us. No tier above “all the features.”",
     icon: <Unlock className="h-5 w-5" strokeWidth={2} aria-hidden="true" />,
   },
 ];
@@ -116,8 +116,16 @@ const story: StoryEntry[] = [
     text: "The parallel-workspaces release: a multi-window GUI with one window per project, a chat-primary layout, wildfire mode in the GUI, a mission-control home window, and code-output analytics that measure what the agents actually shipped.",
   },
   {
-    marker: "v9 Firestorm (today)",
+    marker: "v9.0.0 Firestorm",
     text: "Watchfire becomes something agents drive: an 18-tool MCP server exposes the whole orchestrator to Claude Code, Codex, Gemini CLI, opencode and Copilot CLI, so an outer agent plans and reviews while Watchfire manufactures the code in sandboxed worktrees.",
+  },
+  {
+    marker: "v10.0.0 Torch",
+    text: "Watchfire in your pocket: a Telegram bridge that dials out from the daemon, so you can run tasks, watch an agent's conversation and answer its approval prompts from your phone — with no public endpoint.",
+  },
+  {
+    marker: "v11 Hearth (today)",
+    text: "Sessions: a project is no longer limited to one agent. Several work side by side, each in its own worktree or in the checkout, and you choose how the work lands — pull request, push, merge, keep or discard. Watchfire follows the pull requests it opens and sends an agent back in when checks fail.",
   },
 ];
 
@@ -150,7 +158,7 @@ export default function AboutPage() {
               Built so coding agents earn their keep.
             </h1>
             <p className="mt-5 text-base leading-relaxed text-zinc-600 dark:text-zinc-400 sm:text-lg">
-              Watchfire is an open-source remote control for AI coding agents.
+              Watchfire is open-source mission control for AI coding agents.
               We started building it because running these tools in the
               terminal felt like riding a motorcycle with no helmet &mdash;
               fast, sometimes useful, occasionally expensive.

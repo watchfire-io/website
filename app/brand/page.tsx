@@ -5,7 +5,7 @@ import { Download } from "lucide-react";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import FlameLogo from "@/components/FlameLogo";
-import { siteUrl } from "@/lib/site";
+import { siteTagline, siteUrl } from "@/lib/site";
 
 const syne = Syne({
   subsets: ["latin"],
@@ -323,7 +323,7 @@ export default function BrandPage() {
                 </p>
                 <div className="mt-6 space-y-3">
                   <p className="break-words text-3xl font-bold tracking-tight text-zinc-900 dark:text-white sm:text-5xl">
-                    Better context. Better code.
+                    {siteTagline}
                   </p>
                   <div className="grid gap-2 text-zinc-700 dark:text-zinc-300 sm:grid-cols-2">
                     <p className="text-base font-normal">

@@ -62,19 +62,19 @@ export const comparisons: readonly Comparison[] = [
         axis: "Sandbox",
         rival: "No OS-level sandbox.",
         watchfire:
-          "Seatbelt on macOS, Landlock or Bubblewrap on Linux; `~/.ssh`, credential stores, and `.git/hooks` blocked by default.",
+          "Seatbelt on macOS, Landlock or Bubblewrap on Linux; `~/.ssh`, `~/.aws` and `~/.gnupg` blocked by default. Windows runs unsandboxed.",
       },
       {
         axis: "Parallelism",
         rival: "One interactive session per terminal.",
         watchfire:
-          "One agent per project, many projects concurrently from a single daemon.",
+          "Several agents per project — sessions side by side in their own worktrees, plus parallel Run All — and many projects from a single daemon.",
       },
       {
         axis: "Git workflow",
         rival: "Auto-commits in your working tree as the conversation progresses.",
         watchfire:
-          "Each task lands a reviewable branch; auto-merge is opt-in and you can review before it touches `main`.",
+          "Each task lands on its own branch; a finish action decides what happens next — open a pull request, push, merge, keep it for review, or discard.",
       },
       {
         axis: "Autonomy",
@@ -85,7 +85,7 @@ export const comparisons: readonly Comparison[] = [
       {
         axis: "Local vs cloud",
         rival: "Local.",
-        watchfire: "Local — nothing leaves your machine unless you ship it.",
+        watchfire: "Local — the daemon, worktrees and state stay on your machine; your agent CLI still talks to its model provider.",
       },
       {
         axis: "Multi-project",
@@ -164,19 +164,19 @@ watchfire run all`,
         axis: "Sandbox",
         rival: "Editor-scoped.",
         watchfire:
-          "Seatbelt on macOS, Landlock or Bubblewrap on Linux; `~/.ssh`, credential stores, and `.git/hooks` blocked by default.",
+          "Seatbelt on macOS, Landlock or Bubblewrap on Linux; `~/.ssh`, `~/.aws` and `~/.gnupg` blocked by default. Windows runs unsandboxed.",
       },
       {
         axis: "Parallelism",
-        rival: "One agent at a time in the editor.",
+        rival: "Agents run inside the editor.",
         watchfire:
-          "One agent per project, many projects concurrently from a single daemon.",
+          "Several agents per project — sessions side by side in their own worktrees, plus parallel Run All — and many projects from a single daemon.",
       },
       {
         axis: "Git workflow",
         rival: "Edits your working tree; accept or reject inline.",
         watchfire:
-          "Reviewable branch per task; auto-merge is opt-in.",
+          "Branch per task; finish with a pull request, a push, a local merge, or keep it for review.",
       },
       {
         axis: "Autonomy",
@@ -187,7 +187,7 @@ watchfire run all`,
       {
         axis: "Local vs cloud",
         rival: "Local editor with cloud sync.",
-        watchfire: "Local — nothing leaves your machine unless you ship it.",
+        watchfire: "Local — the daemon, worktrees and state stay on your machine; your agent CLI still talks to its model provider.",
       },
       {
         axis: "Multi-project",
@@ -256,21 +256,21 @@ watchfire run all`,
       },
       {
         axis: "Sandbox",
-        rival: "Inherits your shell's `PATH`, `~/.ssh`, cloud credentials, and `.git/hooks`.",
+        rival: "Runs with your shell's access unless you configure the CLI's own sandbox or permission settings.",
         watchfire:
           "Seatbelt on macOS, Landlock or Bubblewrap on Linux; sensitive paths blocked by default.",
       },
       {
         axis: "Parallelism",
-        rival: "One terminal at a time.",
+        rival: "One session per terminal.",
         watchfire:
-          "One agent per project, many projects concurrently from a single daemon.",
+          "Several agents per project — sessions side by side in their own worktrees, plus parallel Run All — and many projects from a single daemon.",
       },
       {
         axis: "Git workflow",
         rival: "Edits the working tree; you commit by hand.",
         watchfire:
-          "Branch + worktree per task; review-then-merge (auto-merge opt-in).",
+          "Branch + worktree per task; finish with a pull request, a push, a local merge, or keep it for review.",
       },
       {
         axis: "Autonomy",
@@ -281,7 +281,7 @@ watchfire run all`,
       {
         axis: "Local vs cloud",
         rival: "Local.",
-        watchfire: "Local — nothing leaves your machine unless you ship it.",
+        watchfire: "Local — the daemon, worktrees and state stay on your machine; your agent CLI still talks to its model provider.",
       },
       {
         axis: "Multi-project",
@@ -290,7 +290,7 @@ watchfire run all`,
       },
       {
         axis: "Open source",
-        rival: "Varies (Codex CLI yes; others mixed).",
+        rival: "Varies by CLI.",
         watchfire: "Apache-2.0.",
       },
       {
@@ -366,13 +366,13 @@ watchfire run all`,
         axis: "Parallelism",
         rival: "Vendor-side; depends on the plan.",
         watchfire:
-          "One agent per project, many projects concurrently from a single daemon.",
+          "Several agents per project — sessions side by side in their own worktrees, plus parallel Run All — and many projects from a single daemon.",
       },
       {
         axis: "Git workflow",
         rival: "PR-based, vendor opens the PR.",
         watchfire:
-          "Reviewable branch per task; auto-merge is opt-in.",
+          "Branch per task; finish with a pull request, a push, a local merge, or keep it for review.",
       },
       {
         axis: "Autonomy",
@@ -383,7 +383,7 @@ watchfire run all`,
       {
         axis: "Local vs cloud",
         rival: "Cloud only.",
-        watchfire: "Local — your code and prompts never leave your machine unless you ship them.",
+        watchfire: "Local — the daemon, worktrees and state stay on your machine; your agent CLI still talks to its model provider.",
       },
       {
         axis: "Multi-project",
@@ -406,7 +406,7 @@ watchfire run all`,
     whenToPickWatchfire:
       "Pick Watchfire when your code, prompts, or credentials need to stay on your machine — for compliance, contractual, or simple privacy reasons. Watchfire runs on your laptop or workstation; the daemon, [worktrees](/docs/concepts/worktrees), and [sandboxes](/docs/concepts/sandboxing) all live locally, and nothing leaves unless you ship it. You also keep control of which agent CLI is on the other end — Claude Code, Codex, opencode, Gemini, Copilot CLI, or Cursor Agent — rather than a vendor-bundled one. If you want the autonomy of \"queue a task, come back to a PR\" but on your hardware, [Wildfire mode](/docs/concepts/agent-modes) is that loop.",
     coexistence:
-      "Yes, at different scopes. A cloud autonomous agent and Watchfire are good at different problems: the cloud agent for end-to-end tickets you are happy to hand off; Watchfire for work that needs to stay local or run on the agent CLI you already trust. Some teams use the cloud agent for greenfield prototypes and Watchfire for the production repo with the sensitive code. The two never directly touch — the cloud agent opens PRs in GitHub, Watchfire merges branches on your machine — so there is no operational overlap to manage.",
+      "Yes, at different scopes. A cloud autonomous agent and Watchfire are good at different problems: the cloud agent for end-to-end tickets you are happy to hand off; Watchfire for work that needs to stay local or run on the agent CLI you already trust. Some teams use the cloud agent for greenfield prototypes and Watchfire for the production repo with the sensitive code. The two never directly touch — the cloud agent works in its hosted runtime, Watchfire in worktrees on your machine — so there is no operational overlap to manage.",
     relatedDocs: [
       {
         href: "/docs/concepts/agent-modes",
@@ -458,13 +458,13 @@ watchfire run all`,
         axis: "Parallelism",
         rival: "One session per task in a hosted VM.",
         watchfire:
-          "One agent per project, many projects concurrently from a single daemon.",
+          "Several agents per project — sessions side by side in their own worktrees, plus parallel Run All — and many projects from a single daemon.",
       },
       {
         axis: "Git workflow",
         rival: "PR-based, lands on github.com.",
         watchfire:
-          "Reviewable branch per task on your machine; auto-merge opt-in.",
+          "Branch per task on your machine; finish with a pull request, a push, a local merge, or keep it for review.",
       },
       {
         axis: "Autonomy",
@@ -475,7 +475,7 @@ watchfire run all`,
       {
         axis: "Local vs cloud",
         rival: "Cloud only.",
-        watchfire: "Local — nothing leaves your machine unless you ship it.",
+        watchfire: "Local — the daemon, worktrees and state stay on your machine; your agent CLI still talks to its model provider.",
       },
       {
         axis: "Multi-project",
@@ -496,9 +496,9 @@ watchfire run all`,
     whenToPickRival:
       "Pick Copilot Workspace when your repo lives on GitHub and you want the lowest-friction way to go from an issue to a PR. Its tight GitHub integration is the point — issues in, PR out, no local install, nothing to run on your machine. The plan-first UX gives you a step before the code lands, which is a real safety mechanism for teams that want explicit review of intent before review of code. If your workflow already centres on github.com and you want hosted execution with GitHub-managed models, Copilot Workspace is the natural fit.",
     whenToPickWatchfire:
-      "Pick Watchfire when you need code on your machine — for private repos, compliance, or simple preference — and you want to choose your agent and model freely. Watchfire is local-first: the daemon, [worktrees](/docs/concepts/worktrees), and [sandboxes](/docs/concepts/sandboxing) all run on your hardware, so nothing leaves unless you ship it. You also pick the agent CLI on the other end — Claude Code, Codex, opencode, Gemini, Copilot CLI, or Cursor Agent — rather than GitHub-bundled models. If you want to drain a task queue across multiple local projects from one daemon, with optional autonomy via [Wildfire mode](/docs/concepts/agent-modes), Watchfire is the fit.",
+      "Pick Watchfire when you need code on your machine — for private repos, compliance, or simple preference — and you want to choose your agent and model freely. Watchfire is local-first: the daemon, [worktrees](/docs/concepts/worktrees), and [sandboxes](/docs/concepts/sandboxing) all run on your hardware, so nothing leaves unless you ship it. You also pick the agent CLI on the other end — Claude Code, Codex, opencode, Gemini, Copilot CLI, or Cursor Agent — rather than GitHub-bundled models. GitHub issues still fit: `watchfire task import` turns them into tasks, and a task finished with a pull request closes its issue. If you want to drain a task queue across multiple local projects from one daemon, with optional autonomy via [Wildfire mode](/docs/concepts/agent-modes), Watchfire is the fit.",
     coexistence:
-      "Yes — they don't overlap mechanically. Copilot Workspace opens PRs on github.com from a hosted VM; Watchfire merges branches on your machine. Some teams use Copilot Workspace for simple, GitHub-issue-shaped tasks where the hosted runtime is convenient, and Watchfire for work where the code should stay local or where they want a specific agent CLI in the loop. A repo can be the target of both — the receipts just show up in different places (a PR from Copilot, a merged worktree branch from Watchfire).",
+      "Yes — they don't overlap mechanically. Copilot Workspace opens PRs on github.com from a hosted VM; Watchfire runs the agent on your machine and either merges locally or opens the pull request itself. Some teams use Copilot Workspace for simple, GitHub-issue-shaped tasks where the hosted runtime is convenient, and Watchfire for work where the code should stay local or where they want a specific agent CLI in the loop. A repo can be the target of both — the receipts just show up in different places (a PR from Copilot, a merged branch or a pull request from Watchfire).",
     relatedDocs: [
       {
         href: "/docs/concepts/architecture",
@@ -546,21 +546,21 @@ watchfire run all`,
         rival:
           "No OS-level sandbox. Each file edit and command is gated by a per-step approval prompt inside VS Code (or auto-approved per tool, if you opt in).",
         watchfire:
-          "Seatbelt on macOS, Landlock or Bubblewrap on Linux; `~/.ssh`, credential stores, and `.git/hooks` blocked by default.",
+          "Seatbelt on macOS, Landlock or Bubblewrap on Linux; `~/.ssh`, `~/.aws` and `~/.gnupg` blocked by default. Windows runs unsandboxed.",
       },
       {
         axis: "Parallelism",
         rival:
           "One Cline task per VS Code window; multiple windows can run in parallel but each blocks its workspace.",
         watchfire:
-          "One agent per project, many projects concurrently from a single daemon.",
+          "Several agents per project — sessions side by side in their own worktrees, plus parallel Run All — and many projects from a single daemon.",
       },
       {
         axis: "Git workflow",
         rival:
           "Edits the working tree; commits if you ask. Per-step approval replaces branch isolation.",
         watchfire:
-          "Each task lands a reviewable branch; auto-merge is opt-in and you can review before it touches `main`.",
+          "Each task lands on its own branch; a finish action decides what happens next — open a pull request, push, merge, keep it for review, or discard.",
       },
       {
         axis: "Autonomy",
@@ -571,7 +571,7 @@ watchfire run all`,
       {
         axis: "Local vs cloud",
         rival: "Local extension; calls model APIs over the network.",
-        watchfire: "Local — nothing leaves your machine unless you ship it.",
+        watchfire: "Local — the daemon, worktrees and state stay on your machine; your agent CLI still talks to its model provider.",
       },
       {
         axis: "Multi-project",
@@ -647,12 +647,12 @@ watchfire run all`,
         axis: "Parallelism",
         rival: "One Continue session per IDE window.",
         watchfire:
-          "One agent per project, many projects concurrently from a single daemon.",
+          "Several agents per project — sessions side by side in their own worktrees, plus parallel Run All — and many projects from a single daemon.",
       },
       {
         axis: "Git workflow",
         rival: "Edits the working tree; you stage and commit yourself.",
-        watchfire: "Reviewable branch per task; auto-merge is opt-in.",
+        watchfire: "Branch per task; finish with a pull request, a push, a local merge, or keep it for review.",
       },
       {
         axis: "Autonomy",
@@ -664,7 +664,7 @@ watchfire run all`,
         axis: "Local vs cloud",
         rival:
           "Local extension; runs fully offline when paired with Ollama or any local model.",
-        watchfire: "Local — nothing leaves your machine unless you ship it.",
+        watchfire: "Local — the daemon, worktrees and state stay on your machine; your agent CLI still talks to its model provider.",
       },
       {
         axis: "Multi-project",
@@ -744,13 +744,13 @@ watchfire run all`,
         rival:
           "One conversation per browser session; multiple sessions are possible but each spawns its own container.",
         watchfire:
-          "One agent per project, many projects concurrently from a single daemon.",
+          "Several agents per project — sessions side by side in their own worktrees, plus parallel Run All — and many projects from a single daemon.",
       },
       {
         axis: "Git workflow",
         rival:
           "Edits files inside the container's mounted workspace; you commit and push yourself, or use the built-in GitHub issue-to-PR flow.",
-        watchfire: "Reviewable branch per task on your machine; auto-merge is opt-in.",
+        watchfire: "Branch per task on your machine; finish with a pull request, a push, a local merge, or keep it for review.",
       },
       {
         axis: "Autonomy",
@@ -761,7 +761,7 @@ watchfire run all`,
       {
         axis: "Local vs cloud",
         rival: "Self-hosted locally via Docker, or use the hosted OpenHands Cloud.",
-        watchfire: "Local — nothing leaves your machine unless you ship it.",
+        watchfire: "Local — the daemon, worktrees and state stay on your machine; your agent CLI still talks to its model provider.",
       },
       {
         axis: "Multi-project",
@@ -851,12 +851,12 @@ watchfire run all`,
         axis: "Parallelism",
         rival: "One Cody conversation per IDE window; Amp parallelism is plan-dependent.",
         watchfire:
-          "One agent per project, many projects concurrently from a single daemon.",
+          "Several agents per project — sessions side by side in their own worktrees, plus parallel Run All — and many projects from a single daemon.",
       },
       {
         axis: "Git workflow",
         rival: "Cody edits the working tree; Amp opens PRs through Sourcegraph.",
-        watchfire: "Reviewable branch per task; auto-merge is opt-in.",
+        watchfire: "Branch per task; finish with a pull request, a push, a local merge, or keep it for review.",
       },
       {
         axis: "Autonomy",
@@ -868,7 +868,7 @@ watchfire run all`,
         axis: "Local vs cloud",
         rival:
           "Hybrid — the extension runs locally, but retrieval and inference go through Sourcegraph's cloud or a self-hosted Sourcegraph instance.",
-        watchfire: "Local — nothing leaves your machine unless you ship it.",
+        watchfire: "Local — the daemon, worktrees and state stay on your machine; your agent CLI still talks to its model provider.",
       },
       {
         axis: "Multi-project",
@@ -941,18 +941,18 @@ watchfire run all`,
         rival:
           "No OS-level sandbox; tool calls (filesystem, shell, MCP extensions) are model-driven with per-call confirmation prompts.",
         watchfire:
-          "Seatbelt on macOS, Landlock or Bubblewrap on Linux; `~/.ssh`, credential stores, and `.git/hooks` blocked by default.",
+          "Seatbelt on macOS, Landlock or Bubblewrap on Linux; `~/.ssh`, `~/.aws` and `~/.gnupg` blocked by default. Windows runs unsandboxed.",
       },
       {
         axis: "Parallelism",
         rival: "One session per terminal or desktop window.",
         watchfire:
-          "One agent per project, many projects concurrently from a single daemon.",
+          "Several agents per project — sessions side by side in their own worktrees, plus parallel Run All — and many projects from a single daemon.",
       },
       {
         axis: "Git workflow",
         rival: "Edits the working tree; you commit yourself.",
-        watchfire: "Reviewable branch per task; auto-merge opt-in.",
+        watchfire: "Branch per task; finish with a pull request, a push, a local merge, or keep it for review.",
       },
       {
         axis: "Autonomy",
@@ -963,7 +963,7 @@ watchfire run all`,
       {
         axis: "Local vs cloud",
         rival: "Local.",
-        watchfire: "Local — nothing leaves your machine unless you ship it.",
+        watchfire: "Local — the daemon, worktrees and state stay on your machine; your agent CLI still talks to its model provider.",
       },
       {
         axis: "Multi-project",

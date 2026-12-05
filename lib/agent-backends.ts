@@ -128,7 +128,7 @@ export const agentBackends: readonly AgentBackend[] = [
     summary:
       "Cursor Agent CLI is the headless command-line companion to the Cursor editor. It runs autonomously via `cursor-agent --workspace ... --print` and reuses auth and config from `~/.cursor/`. It is distinct from the interactive agent inside the Cursor editor.",
     withWatchfire:
-      "Watchfire gives each Cursor Agent session its own home under `~/.watchfire/cursor-home/<project_id>/<session_id>/` and symlinks the real `~/.cursor/` auth and config files into it. The composed Watchfire system prompt is installed as `AGENTS.md` in the session home, and sessions launch headless with the yolo / trust flag behind the Watchfire sandbox.",
+      "Watchfire gives each Cursor Agent session its own home under `~/.watchfire/cursor-home/<session>/` and symlinks the real `~/.cursor/` auth and config files into it. The composed Watchfire system prompt is installed as `AGENTS.md` in the session home, and sessions launch headless with the yolo / trust flag behind the Watchfire sandbox.",
     installCommand: "watchfire init --agent cursor",
     quirks: [
       "Symlinks `~/.cursor/` auth/config files into the per-session home",

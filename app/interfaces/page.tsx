@@ -165,7 +165,7 @@ const matrix: MatrixRow[] = [
     capability: "Live terminal output streaming",
     cli: { kind: "partial", note: "Inline when you run a task; no split view." },
     tui: { kind: "yes", note: "Right pane streams the agent PTY." },
-    gui: { kind: "yes", note: "Primary chat pane streams from the daemon." },
+    gui: { kind: "yes", note: "Sessions tab streams each session's terminal." },
   },
   {
     capability: "Multi-project switching",
@@ -194,20 +194,26 @@ const matrix: MatrixRow[] = [
   {
     capability: "Built-in chat mode",
     cli: { kind: "yes", note: "watchfire run." },
-    tui: { kind: "yes", note: "Chat tab." },
-    gui: { kind: "yes", note: "Chat pane — the wide left pane of every project window." },
+    tui: { kind: "yes", note: "The project chat heads the Sessions tab." },
+    gui: { kind: "yes", note: "The project chat is the first row of the Sessions tab." },
+  },
+  {
+    capability: "Several sessions side by side",
+    cli: { kind: "yes", note: "watchfire session new / attach / finish." },
+    tui: { kind: "yes", note: "Sessions tab; n starts one, Enter attaches." },
+    gui: { kind: "yes", note: "Sessions tab with live terminals and History." },
   },
   {
     capability: "Wildfire mode launcher",
     cli: { kind: "yes", note: "watchfire wildfire (alias fire)." },
-    tui: { kind: "partial", note: "Falls back to the CLI command." },
-    gui: { kind: "yes", note: "Toolbar button above the terminal." },
+    tui: { kind: "yes", note: "w on the Sessions or Tasks tab." },
+    gui: { kind: "yes", note: "Confirm-gated control in the Sessions toolbar." },
   },
   {
     capability: "File-watching auto-merge surfacing",
     cli: { kind: "no", note: "Daemon does it; no live view." },
     tui: { kind: "partial", note: "Task status updates as the daemon fires." },
-    gui: { kind: "yes", note: "Branches tab shows merge/conflict state." },
+    gui: { kind: "yes", note: "Worktrees tab shows merge state per worktree." },
   },
 ];
 

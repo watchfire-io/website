@@ -34,6 +34,8 @@ When the agent marks the task as done, Watchfire automatically:
 - Merges the worktree branch (if auto-merge is enabled)
 - Cleans up the worktree (if auto-delete is enabled)
 
+If the project or the task sets a [finish action](/docs/concepts/sessions#finish-actions), that decides what happens instead: open a pull request, push, merge, keep the work, or wait for you to choose. Branch names then follow the project's [branch template](/docs/commands/workflow) (`watchfire/{number}-{slug}` by default).
+
 ### All Ready Tasks
 
 ```bash
@@ -42,12 +44,16 @@ watchfire run all
 
 Runs all tasks with `status: ready` sequentially. After each task completes, the next ready task is started automatically. This is equivalent to the Start All agent mode.
 
+Since v11, `--parallel N` works through the queue in N sessions at once. Each lane picks the next ready task nobody is working on. See [Parallel Run All](/docs/concepts/sessions#parallel-run-all).
+
 ## Flags
 
 | Flag | Description |
 |------|-------------|
 | `--sandbox <backend>` | Override the sandbox backend. Valid values: `auto`, `seatbelt`, `landlock`, `bubblewrap`, `none`. |
 | `--no-sandbox` | Shorthand for `--sandbox none` — disables sandboxing entirely. |
+| `--parallel <n>` | With `all`: the number of [sessions](/docs/concepts/sessions) working through the queue at once (v11). Default: the project's `max_parallel`, else one. |
+| `--alongside` | With a task number: run the task in a new session next to the running agent instead of in the project's main slot (v11). |
 
 Sandbox priority: CLI flag → project setting (`project.yaml`) → global default (`settings.yaml`).
 
@@ -81,6 +87,22 @@ watchfire run all
 ```
 
 Runs every `ready` task one at a time, merging each completed branch before starting the next. The chain stops on a merge conflict so a failing task can't poison the rest.
+
+### Drain the queue in three lanes
+
+```bash
+watchfire run all --parallel 3
+```
+
+Three sessions work through the ready queue at once, each in its own worktree. A project default set with `watchfire workflow --max-parallel 3` does the same without the flag.
+
+### Run a task next to the agent that is already working
+
+```bash
+watchfire run 9 --alongside
+```
+
+Starts task 9 in a new session and leaves the running agent alone. Without `--alongside`, a task run uses the project's main slot.
 
 ### Open a chat session in the project root
 

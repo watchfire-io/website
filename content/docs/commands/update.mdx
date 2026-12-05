@@ -28,6 +28,7 @@ watchfire update
 - Requires network access to reach GitHub Releases
 - The daemon is automatically stopped and restarted during the update
 - Both the CLI and daemon binaries are updated together
+- A daemon that keeps running an older version hides newer features: after upgrading to v11 by any other route (the GUI, Homebrew, a manual install), restart it with `watchfire daemon stop && watchfire daemon start`. The GUI, TUI and CLI tell you when they find an older daemon
 - The GUI application updates separately via its built-in `electron-updater`, which follows the **Updates** section of [Global Settings](/docs/components/gui) (check on startup, frequency, auto-download)
 
 ## Examples
@@ -53,4 +54,5 @@ Run before and after `watchfire update` to confirm the new release was actually 
 - **Permission denied on binary swap** — the update fails on a path the current process can't overwrite (typically `/usr/local/bin/`). *Fix:* re-run with the right permissions, or fall back to a source install — see [Installation → Build from Source](/docs/installation#build-from-source).
 - **Daemon does not restart cleanly** — the CLI is updated but `watchfire daemon status` reports the daemon is down. *Fix:* run `watchfire daemon start` manually, or `rm ~/.watchfire/daemon.yaml` if a stale connection-info file is in the way.
 - **GUI still shows the old version** — `watchfire update` only updates the CLI/daemon. *Fix:* the `Watchfire.app` bundle has its own auto-updater; install the latest `.dmg`/`.AppImage` from [GitHub Releases](https://github.com/watchfire-io/watchfire/releases) if it hasn't picked up the update yet.
+- **CLI dies with `Killed` after the GUI updated it (macOS)** — before 11.0.0 the GUI overwrote `watchfire` / `watchfired` in place, and if one was running macOS killed every later run. *Fix:* update the GUI to 11.0.0 or later; it installs by rename and repairs a CLI already in this state the next time it offers to update it.
 - **Linux GUI 10.2.0 won't launch** — the 10.2.0 AppImage/deb dies at startup with `Failed to load native module: pty.node`, so it can't update itself. *Fix:* install the 10.3.0 (or later) AppImage or deb by hand — see [Troubleshooting](/docs/troubleshooting#linux-gui-crashes-at-launch).

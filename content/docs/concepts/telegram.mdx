@@ -68,7 +68,9 @@ Each paired chat remembers its active project (`/use`, persisted across daemon r
 | `/wildfire` / `/wildfire off` | Start or stop the autonomous [Wildfire](/docs/concepts/agent-modes#wildfire) loop. Replaces a running agent like `/run` (an already-running wildfire is reported, not restarted). While watching, wildfire relays a milestone feed instead of a raw stream |
 | `/generate` / `/plan` | Generate the project definition / generate tasks from it; replaces a running agent like `/run` |
 | `/new` | Start a fresh chat session, clearing the conversation context. The one deliberate refusal: `/new` never displaces a *working* non-chat agent — it tells you to `/stop` first |
-| `/stop` | User-stop whatever is running — task, run-all or wildfire chain (the chain ends), or chat |
+| `/sessions` | The active project's [sessions](/docs/concepts/sessions), in the same two groups as the GUI — *Interactive* and *Automated* — with state, workspace and slot (11.0.0) |
+| `/session [main\|worktree] <prompt>` / `/session stop <slot>` | Start an interactive session next to the main agent — in its own worktree unless you say `main` — or stop one by slot. Never replaces what is running (11.0.0) |
+| `/stop` | User-stop the project's run — task, run-all or wildfire chain (the chain ends, every parallel Run All lane included), or chat. Sessions started by hand are left alone |
 | `/agent [name]` | Show or switch the project's default agent backend; applies to new sessions |
 | `/approve` / `/deny` / `/answer <n> [text]` | Answer the approval dialog a session is parked on — or just tap the inline button on the forwarded prompt. See [Approval prompts](#approval-prompts) (10.2.0) |
 | `/login` | Re-authenticate Claude from your phone — the bridge drives the session's own `/login` dialog, sends you the sign-in link, and pastes the code you send back. See [below](#re-authenticate-claude-from-your-phone) |
@@ -85,6 +87,12 @@ Each paired chat remembers its active project (`/use`, persisted across daemon r
 The replace-on-start semantics landed in 10.0.2; 10.0.0 shipped the starters with the MCP `run_task` "never queue, never replace" contract, which made sense for an agent caller and none for a human on a phone. The [MCP tools](/docs/components/mcp-server) keep that contract untouched.
 
 10.0.4 closed the last gap in that path. A replace kills the running agent and waits for the slot to empty before spawning the requested mode — and the GUI and TUI poll agent status every couple of seconds and auto-start a chat agent the moment they see nothing running. That poll could land inside the kill→spawn gap, take the slot, and leave your `/wildfire` answering "timed out waiting for previous agent to stop" with a fresh chat session where wildfire should have been. The daemon now marks the replace window and refuses opportunistic chat starts while it is open, so the slot belongs to the switch; the clients already treat that refusal as expected. If a switch does fail, the message now names which case it hit rather than calling everything a timeout.
+
+### Sessions from your phone
+
+Since [11.0.0 "Hearth"](/docs/changelog#1100-hearth) a project can have several agents at once. `/sessions` shows them all; `/session fix the flaky retry test` starts a new one in its own worktree, and `/session main update the README` starts one that edits the project checkout directly. `/session stop 3` stops the session in slot 3. A prompt that merely *begins* with "stop" — `/session Stop the flaky retry loop` — starts a session; only `stop <slot>` stops one.
+
+The live relay, `/say`, `/screen`, `/login` and the approval prompts still follow the project's **main agent**, so a session started from Telegram is followed from the GUI, TUI or `watchfire session attach`. A worktree session's work waits for a finish action when it ends — pick one from the GUI, TUI or [`watchfire session finish`](/docs/commands/session).
 
 ## Just type — the bridge is a conversation surface
 

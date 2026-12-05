@@ -79,6 +79,10 @@ Prerequisites: `gh` on `PATH` and `gh auth status` returning `0`. With both sati
 4. Render the PR body via `pr_body.md.tmpl`
 5. `gh api -X POST /repos/:owner/:repo/pulls` to open the PR
 
+<Callout title="v11: the `pr` finish action">
+Since v11 (Hearth) the more direct way to ship through pull requests is the project's finish action — `watchfire workflow --finish pr`. It pushes to `push_remote`, opens the pull request on `pr_base_repo` / `pr_base_branch` (as a draft with `pr_draft`), and never falls back to a local merge: if the push or the pull request fails, the work stays where it is and the task waits with the reason. The daemon then follows every pull request it opened — state, checks and review verdict, polled read-only through `gh` — and [`watchfire pr fix`](/docs/commands/pr) opens a follow-up session on the pull request's branch. GitHub issues come in the other way with `watchfire task import`. The `auto_pr` adapter described here is unchanged and keeps its own fall-back-to-merge behaviour. See [`watchfire workflow`](/docs/commands/workflow).
+</Callout>
+
 Sentinel errors distinguish silent fallback (one WARN per project lifetime when prerequisites are missing) from per-attempt failures (logged at WARN with retry on next task).
 
 ### Reliability primitives at a glance

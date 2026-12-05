@@ -53,7 +53,7 @@ const demos: Demo[] = [
     id: "tui",
     heading: "TUI",
     description:
-      "An interactive Bubbletea interface with a multi-project sidebar and live terminal output from every running agent. The same keystrokes work on macOS, Linux, and a remote SSH session.",
+      "An interactive Bubbletea interface that opens on a Sessions tab — everything at work in the project, past conversations included — with live terminal output from whichever session you select. The same keystrokes work on macOS, Linux, and a remote SSH session.",
     docsHref: "/docs/components/cli#tui-mode",
     docsLabel: "Read the TUI docs",
   },
@@ -61,7 +61,7 @@ const demos: Demo[] = [
     id: "gui",
     heading: "GUI",
     description:
-      "An Electron dashboard for juggling many projects at once. Drag and drop to reorder tasks, watch agent transcripts as they stream, and keep an eye on everything from the system tray.",
+      "A desktop app for juggling many projects and many agents at once. Each project opens on its Sessions tab — start sessions, watch their terminals live, resume past conversations, and choose how each one finishes — with the dashboard and the system tray keeping an eye on everything else.",
     docsHref: "/docs/components/gui",
     docsLabel: "Read the GUI docs",
   },

@@ -13,6 +13,7 @@ Quick definitions for Watchfire-specific terms. For deeper explanations follow t
 - [Blaze](#blaze)
 - [Bubblewrap](#bubblewrap)
 - [Chat mode](#chat-mode)
+- [Conversation](#conversation)
 - [CLI/TUI](#clitui)
 - [Daemon](#daemon)
 - [Diff viewer](#diff-viewer)
@@ -20,18 +21,23 @@ Quick definitions for Watchfire-specific terms. For deeper explanations follow t
 - [Echo server](#echo-server)
 - [Ember](#ember)
 - [Filter chips](#filter-chips)
+- [Finish action](#finish-action)
+- [Firestorm](#firestorm)
 - [Flare](#flare)
 - [Focus events](#focus-events)
+- [Follow-up](#follow-up)
 - [Forge](#forge)
 - [Generate Definition mode](#generate-definition-mode)
 - [Generate Tasks mode](#generate-tasks-mode)
 - [GitHub auto-PR](#github-auto-pr)
 - [GUI](#gui)
+- [Hearth](#hearth)
 - [Idempotency cache](#idempotency-cache)
 - [Inferno](#inferno)
 - [Insights](#insights)
 - [Landlock](#landlock)
 - [Layout toggle](#layout-toggle)
+- [Managed workspace](#managed-workspace)
 - [Metrics](#metrics)
 - [Notification bus](#notification-bus)
 - [Notification kind](#notification-kind)
@@ -42,6 +48,7 @@ Quick definitions for Watchfire-specific terms. For deeper explanations follow t
 - [Relay dispatcher](#relay-dispatcher)
 - [Sandbox](#sandbox)
 - [Seatbelt](#seatbelt)
+- [Session](#session)
 - [Signature verification](#signature-verification)
 - [Slack Block Kit](#slack-block-kit)
 - [Slash command router](#slash-command-router)
@@ -52,9 +59,11 @@ Quick definitions for Watchfire-specific terms. For deeper explanations follow t
 - [Task](#task)
 - [Task mode](#task-mode)
 - [Task YAML](#task-yaml)
+- [Torch](#torch)
 - [.watchfire directory](#watchfire-directory)
 - [Webhook adapter](#webhook-adapter)
 - [Wildfire mode](#wildfire-mode)
+- [Work repository](#work-repository)
 - [Worktree](#worktree)
 
 ## Release codenames
@@ -91,6 +100,18 @@ The 7.x release line — manual task reordering across the full stack (TUI `Shif
 
 The 8.x release line — the parallel-workspaces tentpole, built for supervising many projects at once. A multi-window Electron GUI (a main-process window registry, one independent window per project with per-window PTY routing and a single-notifier election, per-window state + session restore, a single-instance lock), a chat-primary Project View, wildfire mode in the GUI, a mission-control home window (cross-project needs-attention with click-through plus an always-on-top mini-monitor), a CodeMirror rich markdown editor, and code-output analytics (`<n>.metrics.yaml` commits/files/lines/merge-kind rolled up into project and fleet Insights, exports, and the weekly digest). [Changelog →](/docs/changelog)
 
+### Firestorm
+
+The 9.x release line — Watchfire becomes something agents drive: a stdio MCP server exposes the orchestrator to Claude Code, Codex, Gemini CLI, opencode and Copilot CLI. [MCP server →](/docs/components/mcp-server)
+
+### Torch
+
+The 10.x release line — the Telegram bridge (supervise every project from your phone, answer approval prompts there), the Retrofit Definition mode, and batch quick-add for tasks. [Telegram bridge →](/docs/concepts/telegram)
+
+### Hearth
+
+The 11.x release line — sessions: several agents side by side in one project, finish actions (pull request, push, merge, keep, discard), pull request tracking and follow-ups, GitHub issue import, session history and resume. [Sessions →](/docs/concepts/sessions)
+
 ## Agent modes
 
 ### Chat mode
@@ -103,7 +124,7 @@ Single-task execution where the agent receives a task's prompt and acceptance cr
 
 ### Start All mode
 
-Sequential execution of every `ready` task in turn, each in its own worktree. [Agent modes →](/docs/concepts/agent-modes#start-all)
+Execution of every `ready` task, each in its own worktree — one after another by default, or in several sessions at once with `watchfire run all --parallel N`. [Agent modes →](/docs/concepts/agent-modes#start-all)
 
 ### Wildfire mode
 
@@ -125,7 +146,7 @@ The always-on Go process (`watchfired`) that owns orchestration, PTY management,
 
 ### CLI/TUI
 
-The `watchfire` binary — project-scoped CLI commands plus a Bubbletea-based interactive split-view TUI. [CLI/TUI doc →](/docs/components/cli)
+The `watchfire` binary — project-scoped CLI commands plus a Bubbletea-based interactive TUI that opens on a Sessions tab. [CLI/TUI doc →](/docs/components/cli)
 
 ### GUI
 
@@ -155,21 +176,47 @@ A unit of work described by a YAML file in `.watchfire/tasks/`, flowing through 
 
 ### Project YAML
 
-The `project.yaml` file inside `.watchfire/` that holds project id, default agent, sandbox mode, auto-merge / auto-delete-branch / auto-start flags, and the project definition. [Projects and Tasks →](/docs/concepts/projects-and-tasks#project-configuration)
+The `project.yaml` file inside `.watchfire/` that holds project id, default agent, sandbox mode, auto-merge / auto-delete-branch / auto-start flags, the optional workflow settings (`finish_action`, `branch_template`, `base_ref`, `worktree_root`, `setup_command`, `max_parallel`, …), and the project definition. [Projects and Tasks →](/docs/concepts/projects-and-tasks#project-configuration)
 
 ### Task YAML
 
-A single `<n>.yaml` file inside `.watchfire/tasks/` that carries `task_id`, `task_number`, `title`, `prompt`, `acceptance_criteria`, `status`, `success`, and an optional per-task `agent` override. [Projects and Tasks →](/docs/concepts/projects-and-tasks#task-schema)
+A single `<n>.yaml` file inside `.watchfire/tasks/` that carries `task_id`, `task_number`, `title`, `prompt`, `acceptance_criteria`, `status`, `success`, an optional per-task `agent` override, and daemon-kept bookkeeping such as `branch`, `worktree_path`, `finish` and the `pr_*` fields. [Projects and Tasks →](/docs/concepts/projects-and-tasks#task-schema)
 
 ### .watchfire directory
 
 The per-project gitignored directory that holds `project.yaml`, `tasks/`, `memory.md`, `secrets/`, and active `worktrees/`. [Projects and Tasks →](/docs/concepts/projects-and-tasks#directory-structure)
 
+## Sessions
+
+### Session
+
+An agent at work in a project. **Interactive** sessions are the ones you chat with — the project's chat and sessions you start by hand with a prompt; **automated** ones run by themselves — wildfire, Run All, single task runs, Generate and Plan. A hand-started session runs next to whatever the project is already doing, in a new worktree or in the main checkout. Up to 16 agents per project. [Sessions →](/docs/concepts/sessions)
+
+### Conversation
+
+The thread a session belongs to. A resumed session joins the conversation it continues, so History lists one row per conversation with tokens and time summed. [Sessions →](/docs/concepts/sessions)
+
+### Finish action
+
+What happens to a session's or task's branch when the work is done: `ask`, `pr`, `push`, `merge`, `keep_branch`, `keep_worktree`, or `discard`. Set per project or per task; a failed pull request or push never falls back to a local merge. [`watchfire workflow` →](/docs/commands/workflow)
+
+### Managed workspace
+
+A worktree whose branch comes from a template (`watchfire/{number}-{slug}` by default), with an optional base ref, a location outside the repository (`worktree_root`), and a setup command run once before the agent. Recorded on the task the first time it runs and never recomputed. [Worktrees doc →](/docs/concepts/worktrees)
+
+### Follow-up
+
+A session opened on a pull request's own branch with the failing checks and review feedback as its prompt — "Follow up" in the GUI and TUI, or `watchfire pr fix <n>`. Always started by a person. [`watchfire pr` →](/docs/commands/pr)
+
+### Work repository
+
+A project initialised with `watchfire init --work-repo` for a repository you do not own: nothing is committed and `.watchfire/` is hidden through the local git exclude file. [`watchfire init` →](/docs/commands/init)
+
 ## Isolation
 
 ### Worktree
 
-A per-task git worktree at `.watchfire/worktrees/<task_number>/` on branch `watchfire/<task_number>`, where the agent makes changes without touching the main working tree. [Worktrees doc →](/docs/concepts/worktrees)
+A git worktree per task or session under `.watchfire/worktrees/` on its own branch (`watchfire/<task_number>` by default; a [managed workspace](#managed-workspace) names it from a template), where the agent makes changes without touching the main working tree. [Worktrees doc →](/docs/concepts/worktrees)
 
 ### Sandbox
 
@@ -215,7 +262,7 @@ The constant-time HMAC-SHA256 (GitHub, Slack) and Ed25519 (Discord) verifiers in
 
 ### Insights
 
-The per-project and cross-project aggregation surface that turns `<n>.metrics.yaml` files into KPIs, agent donuts, duration histograms, and rollup cards. [Insights doc →](/docs/concepts/insights)
+The per-project and cross-project aggregation surface that turns session logs and `<n>.metrics.yaml` files into KPIs — sessions run, lines changed, tokens spent, agent time — plus per-agent breakdowns and rollup cards. [Insights doc →](/docs/concepts/insights)
 
 ### Metrics
 

@@ -15,17 +15,17 @@ export interface TrustPillar {
 export const trustPillars: TrustPillar[] = [
   {
     title: "Local-first by default",
-    body: "The daemon, your tasks, and your secrets live on your machine. Watchfire doesn't proxy your code through our servers — there are no Watchfire servers. The only outbound traffic is what your chosen agent backend already does.",
+    body: "The daemon, your tasks, and your secrets live on your machine. Watchfire doesn't proxy your code through our servers — there is no Watchfire backend for it to go to. Besides your agent backend's own traffic and the integrations you configure, release builds send anonymous usage events and check GitHub for updates; see the privacy page.",
     icon: "HardDrive",
   },
   {
     title: "Sandboxed agent runs",
-    body: "Every agent process is wrapped in a platform-native sandbox — Seatbelt on macOS, Landlock or Bubblewrap on Linux. Credential directories and shell config are blocked at the kernel level, not by an honor system.",
+    body: "On macOS and Linux every agent process is wrapped in a platform-native sandbox — Seatbelt on macOS, Landlock or Bubblewrap on Linux. Credential directories (~/.ssh, ~/.aws, ~/.gnupg) and files (~/.netrc, ~/.npmrc) are blocked by the operating system, not by an honor system. On Windows agents run unsandboxed.",
     icon: "ShieldCheck",
   },
   {
     title: "Isolated git worktrees",
-    body: "Each task gets its own git worktree on its own branch. The agent can only touch that copy of the repo; merges back to your default branch happen through normal git flows that you review.",
+    body: "Each task gets its own git worktree on its own branch, so its changes stay off your checked-out branch until they are merged. What happens next is your setting: auto-merge (on by default), or a finish action that opens a pull request, pushes, or waits for you.",
     icon: "GitBranch",
   },
   {
@@ -41,7 +41,7 @@ export interface ThreatItem {
 
 export const threatsInScope: ThreatItem[] = [
   {
-    text: "An agent reading or exfiltrating credentials in ~/.ssh, ~/.aws, ~/.gnupg, .env, .netrc, or .npmrc.",
+    text: "An agent reading or exfiltrating credentials in ~/.ssh, ~/.aws, ~/.gnupg, ~/.netrc, or ~/.npmrc.",
   },
   {
     text: "An agent planting a .git/hooks payload that runs the next time you commit (enforced on macOS).",
@@ -53,7 +53,7 @@ export const threatsInScope: ThreatItem[] = [
     text: "A replayed inbound delivery executing the same slash command twice.",
   },
   {
-    text: "An agent escaping its worktree to scribble over the rest of the repo.",
+    text: "An agent writing outside the project directory, /tmp, and its tool caches.",
   },
 ];
 
@@ -89,13 +89,13 @@ export interface SandboxBoundary {
 
 export const sandboxBoundaries: SandboxBoundary[] = [
   {
-    resource: "Task worktree",
-    detail: ".watchfire/worktrees/{n}/ — the agent's working copy",
+    resource: "Project directory",
+    detail: "The project, including the task's worktree and its task file",
     level: "read-write",
   },
   {
-    resource: "/tmp",
-    detail: "Scratch space for tooling and build caches",
+    resource: "/tmp and tool caches",
+    detail: "Scratch space plus ~/.npm, ~/.cache, ~/.cargo, ~/go and similar",
     level: "read-write",
   },
   {
@@ -120,12 +120,12 @@ export const sandboxBoundaries: SandboxBoundary[] = [
   },
   {
     resource: "~/Desktop, ~/Documents, ~/Downloads",
-    detail: "Personal directories outside the project",
+    detail: "Personal directories outside the project (macOS)",
     level: "blocked",
   },
   {
     resource: ".env files and .git/hooks",
-    detail: "Pattern-blocked on macOS (Seatbelt regex denies)",
+    detail: "Write-protected on macOS (Seatbelt regex denies); still readable",
     level: "blocked",
   },
 ];

@@ -18,10 +18,10 @@ howto:
       text: Place API keys and service setup notes in .watchfire/secrets/instructions.md so agents can reach external services without hardcoded secrets.
       url: https://watchfire.io/docs/quickstart#configure-secrets
     - name: Launch the TUI
-      text: Run watchfire to open the split-pane TUI for managing tasks and watching the agent terminal live.
+      text: Run watchfire to open the TUI for managing sessions and tasks and watching the agent terminal live.
       url: https://watchfire.io/docs/quickstart#launch-the-tui
     - name: Run tasks from the CLI
-      text: Use watchfire run <n> for a single task or watchfire run all to execute every ready task sequentially.
+      text: Use watchfire run <n> for a single task or watchfire run all to execute every ready task (add --parallel N to work through the queue in several sessions at once).
       url: https://watchfire.io/docs/quickstart#run-tasks-from-the-cli
 ---
 
@@ -50,6 +50,8 @@ During initialization, you'll configure:
 - **Auto-merge** — Automatically merge completed work into your current branch
 - **Auto-delete branch** — Clean up task branches after merge
 - **Auto-start tasks** — Start the agent when a task is set to ready
+
+Prefer pull requests to local merges? Set a finish action afterwards with [`watchfire workflow`](/docs/commands/workflow) — for example `watchfire workflow --finish pr`. For a repository you do not own, `watchfire init --work-repo` sets the project up without committing anything to it.
 
 ## 2. Launch Wildfire
 
@@ -112,20 +114,22 @@ Start the interactive TUI to manage tasks and monitor agents:
 watchfire
 ```
 
-The TUI shows a split view with your task list on the left and the agent terminal on the right:
+The TUI has four tabs across the top — Sessions, Tasks, Definition, Settings (<kbd>1</kbd>–<kbd>4</kbd>) — and opens on **Sessions**: everything at work in the project on the left, the selected session's terminal on the right. The Tasks tab is the queue.
 
 ```
-┌──────────────────────────────────┬──────────────────────────────────┐
-│  Task List                       │  Agent Terminal                  │
-│                                  │                                  │
-│  Draft (2)                       │  > Starting session...           │
-│    #0001 Setup project structure │                                  │
-│    #0002 Implement login flow    │  Claude Code v2.1                │
+┌─────────────────────────────────────────────────────────────────────┐
+│ ● my-project  Sessions | Tasks | Definition | Settings      ● Idle │
+├──────────────────────────────────┬──────────────────────────────────┤
+│  Interactive                     │  Agent Terminal                  │
+│    Chat                          │                                  │
+│                                  │  > Starting session...           │
+│  Automated                       │                                  │
+│    #0001 Setup project structure │  Claude Code v2.1                │
 │                                  │  ~/source/my-project             │
-│  Ready (0)                       │                                  │
-│  Done (0)                        │  > Working on task...            │
+│  History                         │                                  │
+│                                  │  > Working on task...            │
 ├──────────────────────────────────┴──────────────────────────────────┤
-│ Ctrl+q quit  Ctrl+h help  Tab switch panel       a add  s start    │
+│ Ctrl+q quit  Ctrl+h help  Tab switch panel     n new session       │
 └─────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -135,8 +139,14 @@ The TUI shows a split view with your task list on the left and the agent termina
 # Run a single task
 watchfire run 1
 
-# Run all ready tasks sequentially
+# Run all ready tasks, one after another
 watchfire run all
+
+# ...or in three sessions at once
+watchfire run all --parallel 3
+
+# Start a session next to whatever is running, in its own worktree
+watchfire session new "Investigate the flaky retry test"
 
 # Interactive chat mode
 watchfire run
@@ -151,6 +161,7 @@ choosing between Wildfire and Start All, and keeping merges clean.
 - [Tips & Best Practices](/docs/tips) — Field guide for getting useful work out of Watchfire
 - [Recipes](/docs/recipes) — End-to-end walkthroughs for the workflows you'll hit first
 - [Secrets & Setup Instructions](/docs/concepts/secrets) — Give agents access to external services
+- [Sessions](/docs/concepts/sessions) — Run several agents side by side and choose how their work lands
 - [Agent Modes](/docs/concepts/agent-modes) — Learn about Chat, Task, Wildfire, and more
 - [Projects and Tasks](/docs/concepts/projects-and-tasks) — Understand the YAML schemas
 - [CLI Reference](/docs/components/cli) — Full command reference

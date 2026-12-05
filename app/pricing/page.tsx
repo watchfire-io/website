@@ -144,7 +144,7 @@ const realCostItems: CostItem[] = [
     body: (
       <>
         The unglamorous one, and the one that quietly dominates the others.
-        Every agent run produces a branch and a diff that needs a human to
+        Every task run produces a branch and a diff that needs a human to
         decide whether it ships. Watchfire is designed to make that review
         fast &mdash; the worktree, the transcript, the YAML task spec are
         all right there &mdash; but it does not remove the step. The
@@ -165,8 +165,8 @@ const notPayingFor: { title: string; body: string }[] = [
     body: "Wildfire mode can churn through dozens of sessions overnight. Watchfire charges nothing for any of them. The agent backend bills you directly; we are not in that loop.",
   },
   {
-    title: "No telemetry surcharge.",
-    body: "There is no telemetry that turns into an invoice. No usage you have to opt out of to avoid a bill.",
+    title: "No usage-based billing.",
+    body: "Nothing Watchfire measures turns into an invoice. There is no usage you have to opt out of to avoid a bill.",
   },
   {
     title: "No \"enterprise\" gate on features.",
@@ -193,7 +193,7 @@ const faqs: Faq[] = [
   {
     question: "What about commercial or enterprise use?",
     answer:
-      "Apache 2.0 permits commercial use, modification, redistribution, and embedding Watchfire inside your own tools, with no separate \"commercial\" license to negotiate. There is also an explicit patent grant. Companies are using it the same way a single developer would — clone the repo, install the binaries, point it at an agent backend. Read the LICENSE for the binding terms.",
+      "Apache 2.0 permits commercial use, modification, redistribution, and embedding Watchfire inside your own tools, with no separate \"commercial\" license to negotiate. There is also an explicit patent grant. A company can use it the same way a single developer would — clone the repo, install the binaries, point it at an agent backend. Read the LICENSE for the binding terms.",
   },
 ];
 

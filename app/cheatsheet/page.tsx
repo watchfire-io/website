@@ -327,6 +327,10 @@ export default function CheatsheetPage() {
                     left: "watchfire task restore <n>",
                     right: "Un-soft-delete.",
                   },
+                  {
+                    left: "watchfire task import",
+                    right: "Turn GitHub issues into tasks (drafts by default).",
+                  },
                 ]}
               />
 
@@ -345,7 +349,11 @@ export default function CheatsheetPage() {
                   },
                   {
                     left: "watchfire run all",
-                    right: "Drain every ready task sequentially.",
+                    right: (
+                      <>
+                        Drain every ready task; <code>--parallel N</code> for N lanes.
+                      </>
+                    ),
                   },
                   {
                     left: "watchfire wildfire",
@@ -441,7 +449,7 @@ export default function CheatsheetPage() {
                   { left: "j / k  ↓ / ↑", right: "Move selection." },
                   { left: "/", right: "Incremental search." },
                   { left: "Shift+↑/↓", right: "Reorder within status group." },
-                  { left: "1 / 2 / 3", right: "Tasks · Definition · Settings." },
+                  { left: "1 – 4", right: "Sessions · Tasks · Definition · Settings." },
                 ]}
               />
 
@@ -463,7 +471,25 @@ export default function CheatsheetPage() {
                   { left: "w", right: "Wildfire mode." },
                   { left: "!", right: "Start all ready tasks." },
                   { left: "i", right: "Per-project insights overlay." },
+                  { left: "g", right: "Import GitHub issues as tasks." },
                   { left: "x", right: "Soft-delete selected task." },
+                ]}
+              />
+
+              <p className="mb-2 mt-3 text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                Sessions tab
+              </p>
+              <MiniTable
+                rows={[
+                  {
+                    left: "Enter",
+                    right: "Attach to a running session · finish menu on waiting work · open a past conversation.",
+                  },
+                  { left: "Esc", right: "Back to the main agent's terminal." },
+                  { left: "n", right: "New session in its own worktree." },
+                  { left: "S / s", right: "Stop / resume a session." },
+                  { left: "f", right: "Finish menu (PR, push, merge, keep, discard)." },
+                  { left: "r", right: "Resume a past conversation (History)." },
                 ]}
               />
 
@@ -474,13 +500,9 @@ export default function CheatsheetPage() {
                 rows={[
                   {
                     left: "PgUp / PgDn",
-                    right: "Scroll terminal or log content.",
+                    right: "Scroll terminal or transcript.",
                   },
                   { left: "R", right: "Resume agent after an issue banner." },
-                  {
-                    left: "Enter / Esc",
-                    right: "Open / close log in Logs tab.",
-                  },
                 ]}
               />
 
@@ -594,6 +616,98 @@ export default function CheatsheetPage() {
               </p>
             </SectionCard>
 
+            {/* Sessions & PRs */}
+            <SectionCard
+              title="Sessions & pull requests"
+              href="/docs/concepts/sessions"
+              hrefLabel="docs →"
+            >
+              <MiniTable
+                rows={[
+                  {
+                    left: "watchfire session new",
+                    right: (
+                      <>
+                        Start a session in its own worktree; <code>--main</code>{" "}
+                        for the checkout, <code>--from &lt;ref&gt;</code> to branch
+                        off.{" "}
+                        <Link
+                          href="/docs/commands/session"
+                          className="print-hide text-fire-600 hover:underline dark:text-fire-400"
+                        >
+                          docs
+                        </Link>
+                      </>
+                    ),
+                  },
+                  {
+                    left: "watchfire session list",
+                    right: (
+                      <>
+                        Running sessions + work waiting to finish (<code>--all</code>{" "}
+                        projects).
+                      </>
+                    ),
+                  },
+                  {
+                    left: "watchfire session attach <ref>",
+                    right: "Follow a session by slot, id or task. Ctrl+] detaches.",
+                  },
+                  {
+                    left: "watchfire session stop <ref>",
+                    right: "Stop the agent; worktree and branch are kept.",
+                  },
+                  {
+                    left: "watchfire session finish <n>",
+                    right: (
+                      <>
+                        <code>--pr</code> · <code>--push</code> · <code>--merge</code> ·{" "}
+                        <code>--keep-branch</code> · <code>--keep-worktree</code> ·{" "}
+                        <code>--discard</code>
+                      </>
+                    ),
+                  },
+                  {
+                    left: "watchfire workflow",
+                    right: (
+                      <>
+                        Finish action, branch template, base ref, setup command, lanes.{" "}
+                        <Link
+                          href="/docs/commands/workflow"
+                          className="print-hide text-fire-600 hover:underline dark:text-fire-400"
+                        >
+                          docs
+                        </Link>
+                      </>
+                    ),
+                  },
+                  {
+                    left: "watchfire pr list",
+                    right: "State, checks and review of every PR Watchfire opened.",
+                  },
+                  {
+                    left: "watchfire pr fix <n>",
+                    right: (
+                      <>
+                        Follow-up session on the PR&rsquo;s branch; finish with{" "}
+                        <code>--push</code>.{" "}
+                        <Link
+                          href="/docs/commands/pr"
+                          className="print-hide text-fire-600 hover:underline dark:text-fire-400"
+                        >
+                          docs
+                        </Link>
+                      </>
+                    ),
+                  },
+                ]}
+              />
+              <p className="mt-3 text-[11.5px] text-zinc-500 dark:text-zinc-500">
+                Up to 16 agents per project. A main-checkout session has no branch and
+                nothing to finish.
+              </p>
+            </SectionCard>
+
             {/* Agent Modes */}
             <SectionCard
               title="Agent modes"
@@ -615,7 +729,7 @@ export default function CheatsheetPage() {
                   {
                     left: "Start All",
                     right:
-                      "Drain every ready task sequentially; stops on merge conflict.",
+                      "Drain every ready task — sequentially, or in N parallel lanes; stops on merge conflict.",
                   },
                   {
                     left: "Wildfire",
@@ -677,7 +791,15 @@ export default function CheatsheetPage() {
                     left: "/wildfire [off]",
                     right: "Start/stop the loop; watch relays a milestone feed.",
                   },
-                  { left: "/stop", right: "Stop whatever is running (chains end too)." },
+                  { left: "/stop", right: "Stop the project's run (chains and lanes end too)." },
+                  {
+                    left: "/sessions",
+                    right: "List the project's sessions, interactive and automated.",
+                  },
+                  {
+                    left: "/session [main] <prompt>",
+                    right: "Start a session next to the main agent; stop <slot> stops one.",
+                  },
                   { left: "/new", right: "Fresh chat session — clears context." },
                   {
                     left: "/login",

@@ -150,8 +150,8 @@ status: ready
       },
       {
         step: 3,
-        title: "Run the queue concurrently with Wildfire",
-        body: "Mark every task `ready` and turn on Wildfire mode. The daemon dispatches them across isolated worktrees, so a transform that goes sideways on package A never blocks package B — and the sandbox keeps each agent from reaching into its neighbour's files.",
+        title: "Run the queue in parallel",
+        body: "Mark every task `ready` and run `watchfire run all --parallel 3` (or use the lanes control next to Run All in the GUI). The daemon works through the queue in several sessions at once, each in its own isolated worktree, so a transform that goes sideways on package A never blocks package B — and each agent works on its own branch, so one slice's changes never land in another's diff.",
       },
       {
         step: 4,
@@ -195,7 +195,7 @@ status: ready
 `,
     whyWatchfire: [
       "Per-task worktrees mean concurrent migrations don't fight over the working tree — package A and package B run side by side on their own branches.",
-      "The sandbox blocks each agent from reading or writing outside the project, so a runaway codemod on one slice can't accidentally rewrite another team's files.",
+      "The sandbox blocks each agent from writing outside the project, so a runaway codemod on one slice can't accidentally rewrite another team's files.",
       "Each task's acceptance criteria nail the slice's contract — 'no v4 options remain', 'lockfile committed' — so 'looks done' isn't enough to close the task.",
       "If one package's transform is dirty, you re-queue just that task. The clean ones merge immediately instead of waiting for the laggard.",
       "The daemon tracks every transcript, so when a reviewer asks 'why this approach for package C?' the answer is one click away.",
@@ -245,7 +245,7 @@ status: ready
       {
         step: 3,
         title: "Run inside the sandboxed worktree",
-        body: "Watchfire spins the task up in its own worktree with the sandbox on. The agent can run the test runner, read coverage reports, and iterate locally — but it can't ssh out or rewrite global config. You get coverage that came from real test runs, not made-up assertions.",
+        body: "Watchfire spins the task up in its own worktree with the sandbox on. The agent can run the test runner, read coverage reports, and iterate locally — but it can't read your SSH keys or rewrite global config. You get coverage that came from real test runs, not made-up assertions.",
       },
       {
         step: 4,
@@ -293,7 +293,7 @@ status: ready
     whyWatchfire: [
       "Acceptance criteria pin the test bar in machine-checkable form — coverage thresholds, named cases, runner exit code — so 'I added a test' isn't the same as 'the task is done'.",
       "The agent runs the test runner inside the worktree, so the coverage numbers come from real runs you can re-verify, not from the agent's belief that the tests probably pass.",
-      "Sandboxing keeps the agent from monkey-patching CI config or coverage exclusions to 'fix' the threshold — the path to passing is to actually add the test.",
+      "A measurable criterion and a reviewable diff make it obvious if the agent edited CI config or coverage exclusions to 'fix' the threshold instead of adding the test.",
       "Each module can have its own task, so you can run a coverage sweep across half a dozen modules in parallel without stepping on each other's runs.",
       "The transcript records exactly which cases the agent considered and which it skipped, so a reviewer can spot 'oh, you never tested CRLF' before merge instead of after.",
     ],
@@ -322,7 +322,7 @@ status: ready
     slug: "parallel-work",
     title: "Run several features in flight at once",
     tagline:
-      "Queue background work and let Wildfire keep it moving while you ship the main thing.",
+      "Queue background work, run it in parallel sessions, and keep shipping the main thing.",
     tag: "Parallel work",
     icon: "Layers",
     intent:
@@ -335,18 +335,18 @@ status: ready
       },
       {
         step: 2,
-        title: "Turn on Wildfire mode",
-        body: "Flip Wildfire on in the TUI or GUI. The daemon picks ready tasks off the queue, refines drafts that aren't tight enough, and even drafts new tasks from the project definition when the queue runs dry. You stop being the dispatcher.",
+        title: "Start the queue in parallel",
+        body: "Run `watchfire run all --parallel 3`, or pick the number of lanes next to Run All in the GUI. Each lane takes the next ready task nobody else is working on, in its own worktree. Prefer hands-off? Wildfire works the queue one task at a time, refines drafts that aren't tight enough, and drafts new tasks from the project definition when the queue runs dry. Either way you stop being the dispatcher.",
       },
       {
         step: 3,
         title: "Keep coding on `main`",
-        body: "While Wildfire chews on the queue, your working tree is untouched — every task lives in its own `watchfire/<n>` worktree. You can keep editing on `main`, commit, push, even rebase, without colliding with any in-flight agent session.",
+        body: "While the queue drains, your working tree is untouched — every task lives in its own worktree and branch. You can keep editing on `main`, commit, push, even rebase, without colliding with any in-flight agent session.",
       },
       {
         step: 4,
         title: "Review what landed when you come up for air",
-        body: "Background tasks merge into reviewable branches (or auto-merge if you trust the criteria). When you're ready, you do a single review pass over the batch instead of context-switching one PR at a time — and the messy ones go back as new tasks with sharper criteria.",
+        body: "Set the finish action to match how you review: `watchfire workflow --finish pr` opens a pull request per task and Watchfire follows its checks and reviews, while the default merges locally when the task succeeds. When you're ready, you do a single review pass over the batch instead of context-switching mid-flow — and the messy ones go back as new tasks with sharper criteria.",
       },
     ],
     taskExample: `task_id: para0009
@@ -394,7 +394,7 @@ status: ready
     whyWatchfire: [
       "Per-task git worktrees mean background tasks can't touch the file you're editing on `main` — there's no 'oh, the agent stomped my work' failure mode.",
       "Wildfire mode keeps the queue moving on its own, refining drafts and starting the next ready task as soon as one finishes, so the background pile actually drains instead of stalling.",
-      "Each task gets its own sandbox, so a feature that wedges a process, opens a port, or spawns a watcher only wedges its own session.",
+      "Each task gets its own worktree and agent process, so a feature that wedges a process only wedges its own session.",
       "The daemon survives client restarts — close the TUI, reboot the laptop, the background tasks keep running and pick back up.",
       "When a feature lands, it's on its own reviewable branch with the full transcript attached, so you can context-switch in for a focused review without losing your place on the main thread.",
     ],
@@ -437,7 +437,7 @@ status: ready
       {
         step: 3,
         title: "Run them in parallel, one page per branch",
-        body: "Hit start across the queue. Each page lands as its own diff on its own `watchfire/<n>` branch. You can ship the clean ones immediately and send the messy ones back for another pass without holding up the rest of the sprint.",
+        body: "Start the queue with `watchfire run all --parallel 3`. Each page lands as its own diff on its own branch. You can ship the clean ones immediately and send the messy ones back for another pass without holding up the rest of the sprint.",
       },
       {
         step: 4,
@@ -674,7 +674,7 @@ status: ready
     whyWatchfire: [
       "Same agent, same login, same model — Watchfire wraps the CLI you already trust instead of replacing it.",
       "The agent runs in a worktree on its own branch, so you can keep editing and committing on `main` without an 'oops, the agent overwrote my file' moment.",
-      "Sandboxing blocks `~/.ssh`, credential stores, and `.git/hooks` by default, so a misfired prompt can't reach out and grab something it shouldn't.",
+      "Sandboxing blocks `~/.ssh`, `~/.aws` and `~/.gnupg` by default on macOS and Linux, so a misfired prompt can't reach out and grab something it shouldn't.",
       "Acceptance criteria mean the agent has a definition of done — you stop having to interrupt mid-run to nudge it back on track.",
       "When a task fails, you re-queue it. You don't restart a long REPL session and reconstruct the context from memory.",
     ],

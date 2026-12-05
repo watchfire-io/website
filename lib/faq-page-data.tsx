@@ -178,8 +178,10 @@ export const faqCategories: FaqCategory[] = [
         answer: (
           <>
             Chat is an interactive session for exploration. Task runs one
-            specific task from the task list. Start All sequentially runs every
-            ready task. Wildfire is the autonomous loop &mdash; it executes
+            specific task from the task list. Start All runs every ready task
+            &mdash; one after another, or in several parallel sessions with{" "}
+            <code className={codeClass}>watchfire run all --parallel N</code>.
+            Wildfire is the autonomous loop &mdash; it executes
             ready tasks, refines drafts, and generates new tasks from the
             project definition until you stop it. Use Chat for prototyping,
             Task or Start All when you&rsquo;ve written tasks yourself, and
@@ -224,11 +226,12 @@ export const faqCategories: FaqCategory[] = [
             <code className={codeClass}>~/.ssh</code>,{" "}
             <code className={codeClass}>~/.aws</code>,{" "}
             <code className={codeClass}>~/.gnupg</code>,{" "}
-            <code className={codeClass}>~/.netrc</code>,{" "}
-            <code className={codeClass}>~/.npmrc</code>, and{" "}
-            <code className={codeClass}>.git/hooks</code> by default.
-            Enforcement is at the kernel level, so it does not rely on the
-            agent being well-behaved.{" "}
+            <code className={codeClass}>~/.netrc</code> and{" "}
+            <code className={codeClass}>~/.npmrc</code> by default. On macOS,{" "}
+            <code className={codeClass}>.env</code> files and{" "}
+            <code className={codeClass}>.git/hooks</code> are also
+            write-protected. Enforcement is done by the operating system, so
+            it does not rely on the agent being well-behaved.{" "}
             <Link href="/docs/concepts/sandboxing" className={linkClass}>
               Sandboxing details
             </Link>
@@ -247,7 +250,35 @@ export const faqCategories: FaqCategory[] = [
             <code className={codeClass}>watchfire init</code>). If auto-merge
             is off, the task lands on its branch and waits for you to review
             and merge it yourself. Either way, nothing rewrites your default
-            branch silently.
+            branch silently. Since v11 a project can instead set a{" "}
+            <em>finish action</em> with{" "}
+            <code className={codeClass}>watchfire workflow</code> &mdash; open
+            a pull request, push, merge, keep the branch, or wait for you to
+            decide &mdash; and Watchfire never falls back to a local merge when
+            a pull request or push fails.{" "}
+            <Link href="/docs/commands/workflow" className={linkClass}>
+              Workflow settings
+            </Link>
+            .
+          </>
+        ),
+      },
+      {
+        id: "sessions",
+        question: "Can a project run more than one agent at once?",
+        answer: (
+          <>
+            Yes. A <em>session</em> is an agent at work in a project, and a
+            session you start by hand runs next to whatever the project is
+            already doing &mdash; in its own worktree and branch, or directly
+            in the main checkout. Run All can also work through the queue in
+            parallel. Up to 16 agents per project; Wildfire stays single-lane.
+            When a worktree session ends you choose what happens to its work:
+            pull request, push, merge, keep, or discard.{" "}
+            <Link href="/docs/concepts/sessions" className={linkClass}>
+              Sessions
+            </Link>
+            .
           </>
         ),
       },
@@ -357,8 +388,8 @@ export const faqCategories: FaqCategory[] = [
         question: "What does Wildfire mode loop through?",
         answer: (
           <>
-            Wildfire alternates between three phases until you stop it or the
-            queue is empty: <strong>execute</strong> any ready tasks,{" "}
+            Wildfire alternates between three phases until you stop it or it
+            has no new tasks to add: <strong>execute</strong> any ready tasks,{" "}
             <strong>refine</strong> draft tasks (sharpening the prompt and
             acceptance criteria), and <strong>generate</strong> new draft
             tasks from the definition. It&rsquo;s the closest Watchfire gets
@@ -472,9 +503,11 @@ export const faqCategories: FaqCategory[] = [
         question: "Does anything I do in Watchfire leave my machine?",
         answer: (
           <>
-            Watchfire itself doesn&rsquo;t phone home &mdash; the daemon and
-            every client are local-first with no Watchfire-operated server in
-            the path. The agent backend you configure still talks to its own
+            Your code, prompts and task content don&rsquo;t &mdash; the daemon
+            and every client run locally with no Watchfire-operated server in
+            the path. Release builds do send anonymous usage events (event
+            names, the Watchfire version and a random installation ID) and
+            check GitHub for updates. The agent backend you configure still talks to its own
             model provider exactly the way it would if you ran it directly;
             that traffic is between you and that vendor.{" "}
             <Link href="/privacy" className={linkClass}>
@@ -551,9 +584,8 @@ export const faqCategories: FaqCategory[] = [
         question: "Why is there no sandbox on Windows?",
         answer: (
           <>
-            Windows doesn&rsquo;t expose a kernel primitive equivalent to
-            Seatbelt or Landlock that we can use without major caveats, so
-            Watchfire runs agent processes unsandboxed there today. For
+            The sandbox is not implemented on Windows yet, so Watchfire runs
+            agent processes unsandboxed there today. For
             security-sensitive work prefer macOS or a recent Linux kernel.
             This is called out plainly in the install docs and on{" "}
             <Link href="/security" className={linkClass}>
@@ -568,12 +600,18 @@ export const faqCategories: FaqCategory[] = [
         question: "What stops a rogue agent from doing something destructive?",
         answer: (
           <>
-            Three things, in layers: the sandbox (no access to credentials or
-            directories outside the project), the worktree (writes land on a{" "}
+            Three things, in layers: the sandbox on macOS and Linux (no access
+            to credential directories, and no writes outside the project,{" "}
+            <code className={codeClass}>/tmp</code> and tool caches), the
+            worktree (writes land on a{" "}
             <code className={codeClass}>watchfire/&lt;n&gt;</code> branch, not
-            on your default branch), and you (nothing merges without a review
-            you triggered, unless you turned auto-merge on). Restart protection
-            also caps runaway loops before they burn budget.{" "}
+            on your checked-out branch), and your finish setting: auto-merge
+            is on by default, so turn it off or use the{" "}
+            <code className={codeClass}>ask</code> or{" "}
+            <code className={codeClass}>pr</code> finish action if you want
+            to review before anything lands. Restart protection stops
+            chaining when the same task restarts three times without
+            completing.{" "}
             <Link href="/security" className={linkClass}>
               Threat model
             </Link>
@@ -616,9 +654,10 @@ export const faqCategories: FaqCategory[] = [
             You can &mdash; and you should, for one-off prompts in a repo
             you already have open. Watchfire adds three things over the raw
             CLI: per-task git worktrees so failed runs never touch{" "}
-            <code className={codeClass}>main</code>, a platform sandbox that
-            blocks <code className={codeClass}>~/.ssh</code> and credential
-            stores, and parallelism across projects from one daemon. Same
+            <code className={codeClass}>main</code>, a platform sandbox on macOS
+            and Linux that blocks <code className={codeClass}>~/.ssh</code>{" "}
+            and <code className={codeClass}>~/.aws</code>, and several agents
+            per project across many projects from one daemon. Same
             agent, safer boundary.{" "}
             <Link href="/compare/raw-cli" className={linkClass}>
               Watchfire vs raw CLI
@@ -652,12 +691,13 @@ export const faqCategories: FaqCategory[] = [
           "How does Watchfire compare to Devin and other cloud autonomous agents?",
         answer: (
           <>
-            Devin-style products are vendor-hosted: code, prompts, and
-            credentials live on their infrastructure. Watchfire is the local
+            Devin-style products are vendor-hosted: the agent runs on their
+            infrastructure. Watchfire is the local
             equivalent &mdash; your laptop is the runtime, the worktrees and
             sandboxes live on disk, and you choose the agent CLI on the other
             end. Pick a cloud agent for hands-off hosted tickets; pick
-            Watchfire when the code or prompts can&rsquo;t leave the machine.{" "}
+            Watchfire when you want the runtime and the repository to stay on
+            your machine.{" "}
             <Link href="/compare/devin" className={linkClass}>
               Watchfire vs Devin
             </Link>

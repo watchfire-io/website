@@ -8,7 +8,7 @@ import { siteUrl } from "@/lib/site";
 import { buildAbsoluteBlogOgUrl } from "@/lib/og-url";
 
 const description =
-  "Notes, releases, and deep dives from the team building Watchfire, the remote control for AI coding agents running in sandboxed git worktrees.";
+  "Notes, releases, and deep dives from the team building Watchfire, mission control for AI coding agents running in sandboxed git worktrees.";
 
 const ogImage = buildAbsoluteBlogOgUrl({
   title: "Watchfire Blog",

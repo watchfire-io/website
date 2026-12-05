@@ -1,5 +1,5 @@
 import { getOrderedDocEntries } from "@/lib/llms";
-import { siteUrl, socialLinks } from "@/lib/site";
+import { siteDescription, siteUrl, socialLinks } from "@/lib/site";
 import { taskTemplates } from "@/lib/task-templates";
 
 export const dynamic = "force-static";
@@ -7,9 +7,9 @@ export const revalidate = false;
 
 const HEADER = `# Watchfire
 
-> Better context. Better code. Watchfire turns clear specs into scoped tasks, then lets Claude Code, OpenAI Codex, opencode, Gemini CLI, GitHub Copilot CLI, or Cursor Agent build them in sandboxed git worktrees.
+> ${siteDescription}
 
-Watchfire is an open-source orchestrator for AI coding agents. A daemon (\`watchfired\`) manages projects, tasks, git worktrees, and sandboxed agent sessions; a CLI/TUI and an Electron GUI connect to it over gRPC.
+Watchfire is an open-source orchestrator for AI coding agents. A daemon (\`watchfired\`) manages projects, tasks, git worktrees, and sandboxed agent sessions — several side by side per project, each finished as a pull request, a push, a merge, or kept for review; a CLI/TUI and an Electron GUI connect to it over gRPC, an MCP server lets other agents drive it, and a Telegram bridge reaches it from a phone.
 `;
 
 const COMPONENT_URLS = new Set([

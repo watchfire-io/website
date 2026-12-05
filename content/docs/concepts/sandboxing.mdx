@@ -68,6 +68,8 @@ Read **and** write access is denied to:
 
 <Callout type="info">
 **Projects inside protected directories work correctly.** The sandbox profile is generated dynamically — if your project is located inside a protected folder (e.g., `~/Documents/my-project`), the deny rule for that folder is automatically skipped so the agent can access the project files. This was fixed in v1.0.0 ([#17](https://github.com/watchfire-io/watchfire/issues/17)).
+
+**Sessions and worktrees outside the project.** Every session — the primary agent, parallel Run All lanes and sessions started by hand — runs in its own sandbox. When a project keeps its worktrees elsewhere (`worktree_root`), that worktree is added to the sandbox's writable paths. A project's `setup_command` runs inside the PTY and the sandbox, before the agent. A chained or parallel task keeps the sandbox the run was started with.
 </Callout>
 
 ## Linux — Landlock
@@ -97,6 +99,7 @@ Same policy as macOS (derived from the shared `SandboxPolicy`), except:
 
 - No regex-based pattern blocking (Landlock operates on file paths, not patterns)
 - Personal directories (`~/Desktop`, `~/Documents`, etc.) are not blocked (these are macOS-specific paths)
+- The standard device nodes stay writable even though `/` is read-only — git needs to open `/dev/null` for writing. (Before 11.0.0 every git command a Landlock-sandboxed agent ran failed on this.)
 
 ## Linux — Bubblewrap (Fallback)
 

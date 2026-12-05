@@ -190,8 +190,10 @@ git status
 git branch --list 'watchfire/*'
 ```
 
-If the default branch is dirty, commit or stash, then merge the task
-branch by hand:
+Since 11.0.0 the merge is **refused** while the checkout has
+uncommitted tracked changes, instead of resetting them away — so a
+dirty checkout is now the most common cause. Commit or stash, then
+merge the task branch by hand:
 
 ```bash
 git merge watchfire/<task_number>
@@ -208,7 +210,12 @@ If you'd rather review every merge by hand instead of fighting the
 auto-merge path, set `auto_merge: false` in `.watchfire/project.yaml`
 ([reference](/docs/concepts/projects-and-tasks#project-settings)). The
 agent still finishes its work in `watchfire/<task_number>`; you merge
-when you're ready.
+when you're ready. Since 11.0.0 you can also pick a different
+[finish action](/docs/concepts/sessions#finish-actions) — open a pull
+request, push, or keep the branch — with
+[`watchfire workflow --finish`](/docs/commands/workflow). If a pull
+request or push cannot be completed, the work stays exactly where it is
+and the task waits with the reason; it is never merged locally instead.
 
 ## Agent backend not authenticated
 
@@ -465,6 +472,69 @@ and install it by hand. From 10.3.0 the Linux GUI is built in a pinned
 Debian 12 container (glibc 2.36 floor), and a native-module failure only
 disables the in-app terminal instead of taking the whole app down — so
 the updater keeps working.
+
+## Sessions are missing after upgrading to 11.0
+
+You installed 11.0.0, but the GUI shows a "daemon is older than this
+app" notice, the Sessions tab and Worktrees tab are missing, or
+`watchfire session` / `watchfire pr` refuse to run.
+
+### Cause
+
+The daemon that was already running is still the old one. Upgrading
+replaces the binaries on disk, not the process. The clients detect a
+daemon older than 11.0 and hide the new surfaces until it is replaced;
+everything from v10 keeps working meanwhile.
+
+### Fix
+
+Restart the daemon:
+
+```bash
+watchfire daemon stop && watchfire daemon start
+```
+
+Stopping the daemon stops every running agent, so pick a quiet moment.
+The GUI re-reads what the daemon supports every 15 seconds, so the
+notice clears on its own once the new daemon is up — and open windows
+reconnect to it even if it comes back on a new port.
+
+## CLI dies with "Killed" after the GUI updated it (macOS)
+
+Every `watchfire` or `watchfired` command exits immediately with
+`Killed` (exit code 137) after the GUI offered to update the CLI.
+
+### Cause
+
+Before 11.0.0 the GUI copied the new binaries over the installed files
+in place. If one of them was running at the time — the daemon, or
+`watchfire mcp serve` under an MCP client — macOS kept a stale code
+signature for the file and killed every later run of it.
+
+### Fix
+
+Update the GUI to 11.0.0 or later and accept its offer to update the
+CLI: it now writes the new binary next to the old one and renames it
+into place, and a CLI already in this state is repaired by that update.
+To fix it by hand, reinstall the CLI the way you first installed it
+(see [Installation](/docs/installation)) — a fresh file, not an
+in-place overwrite.
+
+## Every git command fails inside the Linux sandbox
+
+On Linux with the Landlock sandbox, an agent's git commands fail —
+git cannot open `/dev/null` for writing.
+
+### Cause
+
+Before 11.0.0 the Landlock profile made `/` read-only, device nodes
+included, so git could not open `/dev/null`.
+
+### Fix
+
+Upgrade to 11.0.0 or later: the standard device nodes stay writable
+inside the sandbox. On an older release, run the session with
+`--no-sandbox` or `--sandbox bwrap` as a stopgap.
 
 ## Where to ask for help
 

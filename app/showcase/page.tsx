@@ -14,7 +14,7 @@ import { buildBlogOgUrl } from "@/lib/og-url";
 import type { BreadcrumbList } from "@/lib/jsonld-types";
 
 const description =
-  "A gallery of real projects built with Watchfire — every page on this site, the Watchfire daemon and clients themselves, and the open-source repositories where the loop is the workflow.";
+  "A gallery of real projects built with Watchfire — this site, the Watchfire daemon and clients themselves, and the open-source repositories where the loop is the workflow.";
 
 const ogImage = buildBlogOgUrl({
   title: "Built with Watchfire",

@@ -29,10 +29,10 @@ export const showcaseEntries: readonly ShowcaseEntry[] = [
     name: "watchfire.io",
     tagline: "The marketing and documentation site for Watchfire — built by Watchfire.",
     description:
-      "Every page, blog post, and SVG illustration on this site was shipped by a Watchfire task running in an isolated git worktree. The directory listing under .watchfire/tasks/ is the project's own design history, and every diff is reviewable against the YAML brief that produced it.",
+      "Most of this site — pages, blog posts, and SVG illustrations — was shipped by Watchfire tasks running in isolated git worktrees. The directory listing under .watchfire/tasks/ is the project's own design history, and each task's diff is reviewable against the YAML brief that produced it.",
     repoUrl: "https://github.com/watchfire-io/watchfire-website",
     siteUrl: "https://watchfire.io",
-    tasksMerged: 131,
+    tasksMerged: 180,
     category: "dogfooding",
     tags: ["Next.js", "Tailwind", "MDX", "Claude Code"],
   },

@@ -47,6 +47,14 @@ export const metadata: Metadata = {
 // Deep-dive blog posts that map to a specific release. Only entries that
 // actually exist in content/blog/ — verify before adding.
 const DEEP_DIVES: Record<string, { slug: string; label: string }> = {
+  "11.0.0": {
+    slug: "2026-12-05-hearth-11-0-many-agents-one-fire",
+    label: "Hearth: many agents, one fire",
+  },
+  "10.2.0": {
+    slug: "2026-11-12-torch-10-2-the-agent-that-was-waiting-for-you",
+    label: "The agent that was waiting for you",
+  },
   "10.0.0": {
     slug: "2026-08-21-torch-10-0-watchfire-in-your-pocket",
     label: "Torch: Watchfire in your pocket",

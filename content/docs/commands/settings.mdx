@@ -18,6 +18,8 @@ watchfire config       # alias
 
 Global Watchfire settings (the default agent for new projects and custom binary paths) are managed from the GUI Settings panel and persisted to `~/.watchfire/settings.yaml`. The CLI configure command only edits the per-project file.
 
+Workflow settings — finish action, branch template, base ref, push remote, pull request target, worktree location, setup command and parallel lanes — have their own command: [`watchfire workflow`](/docs/commands/workflow). In the GUI they are the Workflow section of project settings.
+
 ## Configurable Settings
 
 | Setting | Description | Default |
@@ -28,6 +30,8 @@ Global Watchfire settings (the default agent for new projects and custom binary 
 | **Auto-start tasks** | Start an agent automatically when a task status is set to ready | `true` |
 | **Default agent** | Project default backend (`claude-code`, `codex`, `opencode`, `gemini`, or `copilot`) | Inherited from global default |
 | **Project color** | Hex color used to identify the project in the GUI | — |
+
+Auto-merge and auto-delete branch apply while the project sets no finish action. Once `finish_action` is set with `watchfire workflow`, that decides what happens to completed work instead; `watchfire workflow --reset` returns the project to these two toggles.
 
 The **Default agent** picker writes to `default_agent` in `.watchfire/project.yaml`. Leave it unset and Watchfire falls back to the global default agent (and ultimately to `claude-code` if no default is configured anywhere).
 
@@ -77,7 +81,7 @@ Opens the interactive prompt for each row in the configurable-settings table —
 watchfire config
 ```
 
-When prompted for **Auto-merge**, set it to `false` if you want completed tasks to stay on their `watchfire/<n>` branches for review (typically paired with the [GitHub auto-PR adapter](/docs/concepts/integrations#github-auto-pr)). All other settings keep their existing values.
+When prompted for **Auto-merge**, set it to `false` if you want completed tasks to stay on their `watchfire/<n>` branches for review (typically paired with the [GitHub auto-PR adapter](/docs/concepts/integrations#github-auto-pr)). All other settings keep their existing values. To have each completed task pushed and opened as a pull request instead, use `watchfire workflow --finish pr`.
 
 ### What `project.yaml` looks like after configuring
 

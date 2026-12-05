@@ -320,8 +320,12 @@ feature branch, without that work being touched.
    with no arguments runs in the project root, not a worktree,
    so it could touch your in-flight changes. For investigation
    that needs isolation, use a task instead — tasks always run
-   in `.watchfire/worktrees/<n>/` on a fresh
-   `watchfire/<n>` branch off the current HEAD.
+   in their own worktree on a fresh branch off the current HEAD.
+   (If you would rather talk the investigation through than
+   write a task, `watchfire session new "<prompt>"` starts an
+   interactive [session](/docs/concepts/sessions) in its own
+   worktree with the same isolation, and asks what to do with
+   the branch when you stop it.)
 
 2. **Add an investigation task.** The acceptance criteria are
    "produce a written diagnosis," not "ship a fix":
@@ -360,7 +364,7 @@ feature branch, without that work being touched.
 
 ### What you'll see
 
-The Chat tab streams the agent's exploration. The Inspect tab
+The agent terminal streams the exploration. The Inspect tab
 shows the new `INVESTIGATION.md` file as a single-file diff
 against your current HEAD.
 
@@ -383,9 +387,10 @@ worktree absorbs every dead-end edit.
 
 Drain a backlog of one-line fixes (dep bump, typo, missing log
 line, tighter signature) without context-switching for each
-one. Within a single project the queue runs one task at a time;
-true parallelism comes from spreading similar fixes across
-several projects.
+one. Within a single project `watchfire run all --parallel N`
+works through the queue in several sessions at once, and
+spreading similar fixes across several projects multiplies
+that.
 
 ### Prerequisites
 
@@ -420,34 +425,42 @@ several projects.
 2. **Drain the queue.**
 
    ```bash
-   watchfire run all
+   watchfire run all              # one task at a time
+   watchfire run all --parallel 3 # three sessions at once
    ```
 
-   Watchfire works through the `ready` queue one task at a time
-   per project (see [Multi-Project
-   Management](/docs/concepts/projects-and-tasks#multi-project-management)),
-   merging each completed branch before starting the next. The
-   chain stops on a merge conflict so a bad task can't poison
-   the rest.
+   Watchfire works through the `ready` queue, each task in its
+   own worktree, merging each completed branch as it finishes.
+   Parallel lanes never pick the same task. The chain stops on
+   a merge conflict so a bad task can't poison the rest — small
+   fixes that touch the same files are safer one at a time.
 
-3. **Spread across projects for true parallelism.** If you
+3. **Spread across projects for more parallelism.** If you
    have the same kind of fixes queued in several projects,
    open the [Beacon dashboard](/docs/components/gui#dashboard) —
    one card per project, each running its own task at the same
    time. The screenshot at the top of the GUI page shows this
    layout in action.
 
-4. **Disable auto-merge if you want a review gate.** For fixes
-   that should ship through PRs instead, flip
-   `auto_merge: false` in `project.yaml` and pair with the
-   [GitHub auto-PR adapter](/docs/concepts/integrations#github-auto-pr).
-   The completed tasks stay on their `watchfire/<n>` branches
-   for you to review.
+4. **Finish with pull requests if you want a review gate.** For
+   fixes that should ship through PRs instead, set the project's
+   finish action:
+
+   ```bash
+   watchfire workflow --finish pr
+   ```
+
+   Each completed task is pushed and opened as a pull request
+   instead of merged locally, and Watchfire follows its checks
+   and reviews (`watchfire pr list`). See
+   [`watchfire workflow`](/docs/commands/workflow) and
+   [`watchfire pr`](/docs/commands/pr).
 
 ### What you'll see
 
 In the TUI, tasks move through Draft → Ready → Done as the
-chain advances; the Chat tab shows the live agent for the
+chain advances; the Sessions tab lists each running task and
+the terminal follows the one you select, showing the live agent for the
 currently-running task. In the GUI, the dashboard's elapsed-
 time badge ticks for each project that has an agent active.
 

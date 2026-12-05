@@ -31,8 +31,7 @@ const macLines = [
   { prompt: false, text: "" },
   { prompt: false, text: "# Set up your project and go" },
   { prompt: true, text: "watchfire init" },
-  { prompt: true, text: 'watchfire task add "Build the login page"' },
-  { prompt: true, text: "watchfire start --all" },
+  { prompt: true, text: 'watchfire session new "Build the login page"' },
 ];
 
 const linuxLines = [
@@ -44,8 +43,7 @@ const linuxLines = [
   { prompt: false, text: "" },
   { prompt: false, text: "# Set up your project and go" },
   { prompt: true, text: "watchfire init" },
-  { prompt: true, text: 'watchfire task add "Build the login page"' },
-  { prompt: true, text: "watchfire start --all" },
+  { prompt: true, text: 'watchfire session new "Build the login page"' },
 ];
 
 const windowsLines = [
@@ -57,8 +55,7 @@ const windowsLines = [
   { prompt: false, text: "" },
   { prompt: false, text: "# Set up your project and go" },
   { prompt: true, text: "watchfire init" },
-  { prompt: true, text: 'watchfire task add "Build the login page"' },
-  { prompt: true, text: "watchfire start --all" },
+  { prompt: true, text: 'watchfire session new "Build the login page"' },
 ];
 
 const platformData: Record<
@@ -138,13 +135,13 @@ export default function FinalCTA({
           Ready to go
         </span>
         <h2 className="mt-4 text-3xl font-bold tracking-tight text-zinc-900 dark:text-white sm:text-5xl">
-          Get started with{" "}
+          Your agents are ready.{" "}
           <span className="bg-gradient-to-r from-fire-400 to-ember-500 bg-clip-text text-transparent">
-            Watchfire
+            Take the controls.
           </span>
         </h2>
         <p className="mt-4 text-lg text-zinc-600 dark:text-zinc-400">
-          Install in seconds. Define tasks. Let agents ship code for you.
+          Install in a minute, start your first session, and see every agent you run on one screen. Free and open source.
         </p>
 
         {/* Platform-aware download button */}

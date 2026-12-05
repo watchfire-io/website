@@ -235,7 +235,7 @@ export default function AnimatedTerminal({
       ref={containerRef}
       className="relative w-full max-w-2xl mx-auto"
       role="img"
-      aria-label="Animated demonstration of a Watchfire terminal session: init, add tasks, list, then wildfire executes them."
+      aria-label="Animated demonstration of a Watchfire terminal session: start a session next to the running agents, list everything at work, finish one as a pull request, then check its status."
     >
       <div
         aria-hidden="true"

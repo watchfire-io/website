@@ -113,7 +113,7 @@ export function Footer() {
               </span>
             </div>
             <p className="max-w-xs text-sm leading-relaxed text-zinc-500 dark:text-zinc-400">
-              Better context. Better code.
+              Mission control for your coding agents.
             </p>
           </div>
 

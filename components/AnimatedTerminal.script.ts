@@ -18,152 +18,115 @@ export type TerminalLine =
   | { type: "output"; segments: OutputSegment[]; pauseAfter?: number }
   | { type: "blank"; pauseAfter?: number };
 
+// A v11 session flow. Commands and output shapes follow the real CLI
+// (internal/cli/session.go and pr.go in the watchfire repo): the
+// "Session #NNNN started" block, the `session list` and `pr list` tables,
+// and the one-line finish summary.
 export const defaultScript: TerminalLine[] = [
-  { type: "command", text: "watchfire init" },
+  {
+    type: "command",
+    text: 'watchfire session new --detach "Fix the flaky retry test"',
+  },
   {
     type: "output",
     segments: [
-      { text: "✓ ", color: "green" },
-      { text: "Created " },
-      { text: ".watchfire/project.yaml", color: "muted" },
+      { text: "Session #0043 started: ", color: "green" },
+      { text: "Fix the flaky retry test" },
     ],
   },
   {
     type: "output",
     segments: [
-      { text: "✓ ", color: "green" },
-      { text: "Daemon connected on " },
-      { text: ":7766", color: "ember" },
-    ],
-  },
-  { type: "blank" },
-  { type: "command", text: "watchfire task add" },
-  {
-    type: "output",
-    segments: [
-      { text: "  Title: ", color: "muted" },
-      { text: "Add dark mode toggle" },
+      { text: "  Slot      ", color: "muted" },
+      { text: "2", color: "ember" },
     ],
   },
   {
     type: "output",
     segments: [
-      { text: "✓ ", color: "green" },
-      { text: "Created task " },
-      { text: "0001", color: "fire" },
-      { text: " ", color: "muted" },
-      { text: "(ready)", color: "muted" },
+      { text: "  Branch    ", color: "muted" },
+      { text: "watchfire/43-fix-the-flaky-retry-test", color: "fire" },
     ],
-    pauseAfter: 350,
+    pauseAfter: 450,
   },
   { type: "blank" },
-  { type: "command", text: "watchfire task add" },
+  { type: "command", text: "watchfire session list" },
   {
     type: "output",
     segments: [
-      { text: "  Title: ", color: "muted" },
+      { text: "SLOT  STATE            TASK    AGENT        TITLE", color: "muted" },
+    ],
+  },
+  {
+    type: "output",
+    segments: [
+      { text: "1     " },
+      { text: "running          ", color: "fire" },
+      { text: "-       ", color: "muted" },
+      { text: "claude-code  " },
+      { text: "Chat" },
+    ],
+  },
+  {
+    type: "output",
+    segments: [
+      { text: "2     " },
+      { text: "running          ", color: "fire" },
+      { text: "#0043   ", color: "muted" },
+      { text: "claude-code  " },
+      { text: "Fix the flaky retry test" },
+    ],
+  },
+  {
+    type: "output",
+    segments: [
+      { text: "3     " },
+      { text: "running          ", color: "fire" },
+      { text: "#0042   ", color: "muted" },
+      { text: "codex        " },
       { text: "Wire up MDX search" },
     ],
   },
   {
     type: "output",
     segments: [
-      { text: "✓ ", color: "green" },
-      { text: "Created task " },
-      { text: "0002", color: "fire" },
-      { text: " ", color: "muted" },
-      { text: "(ready)", color: "muted" },
-    ],
-    pauseAfter: 350,
-  },
-  { type: "blank" },
-  { type: "command", text: "watchfire task list" },
-  {
-    type: "output",
-    segments: [
-      { text: "  0001  ", color: "muted" },
-      { text: "ready  ", color: "fire" },
+      { text: "-     " },
+      { text: "ready_to_finish  ", color: "ember" },
+      { text: "#0041   ", color: "muted" },
+      { text: "claude-code  " },
       { text: "Add dark mode toggle" },
     ],
+    pauseAfter: 600,
   },
+  { type: "blank" },
+  { type: "command", text: "watchfire session finish 41 --pr" },
   {
     type: "output",
     segments: [
-      { text: "  0002  ", color: "muted" },
-      { text: "ready  ", color: "fire" },
-      { text: "Wire up MDX search" },
-    ],
-  },
-  {
-    type: "output",
-    segments: [
-      { text: "  0003  ", color: "muted" },
-      { text: "done   ", color: "green" },
-      { text: "Add OG image generation" },
+      { text: "#0041: pull request opened", color: "green" },
+      { text: " — ", color: "muted" },
+      { text: "github.com/acme/site/pull/128", color: "blue" },
     ],
     pauseAfter: 500,
   },
   { type: "blank" },
-  { type: "command", text: "watchfire wildfire" },
+  { type: "command", text: "watchfire pr list" },
   {
     type: "output",
     segments: [
-      { text: "→ ", color: "ember" },
-      { text: "Phase 1: ", color: "ember" },
-      { text: "execute" },
+      { text: "TASK    PR    STATE  CHECKS   REVIEW    TITLE", color: "muted" },
     ],
   },
   {
     type: "output",
     segments: [
-      { text: "→ ", color: "ember" },
-      { text: "Agent " },
-      { text: "claude-code", color: "fire" },
-      { text: " spawned in " },
-      { text: ".watchfire/worktrees/0001", color: "muted" },
+      { text: "#0041   ", color: "muted" },
+      { text: "#128  ", color: "fire" },
+      { text: "open   " },
+      { text: "passing  ", color: "green" },
+      { text: "approved  ", color: "green" },
+      { text: "Add dark mode toggle" },
     ],
-    pauseAfter: 320,
-  },
-  {
-    type: "output",
-    segments: [
-      { text: "  Reading ", color: "muted" },
-      { text: "components/Header.tsx" },
-    ],
-    pauseAfter: 280,
-  },
-  {
-    type: "output",
-    segments: [
-      { text: "  Editing ", color: "muted" },
-      { text: "app/globals.css" },
-    ],
-    pauseAfter: 280,
-  },
-  {
-    type: "output",
-    segments: [{ text: "  Running build…", color: "muted" }],
-    pauseAfter: 350,
-  },
-  {
-    type: "output",
-    segments: [
-      { text: "  ✓ ", color: "green" },
-      { text: "Tests passed" },
-    ],
-    pauseAfter: 250,
-  },
-  { type: "blank" },
-  {
-    type: "output",
-    segments: [
-      { text: "✓ ", color: "green" },
-      { text: "0001 done", color: "fire" },
-      { text: " · ", color: "muted" },
-      { text: "0002 done", color: "fire" },
-      { text: " · merged into ", color: "muted" },
-      { text: "main", color: "ember" },
-    ],
-    pauseAfter: 1200,
+    pauseAfter: 1400,
   },
 ];

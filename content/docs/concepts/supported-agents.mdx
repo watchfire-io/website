@@ -170,7 +170,7 @@ If Watchfire cannot find the binary, set an explicit path in the Watchfire globa
 **How Watchfire uses it**
 
 - Watchfire looks for `cursor-agent` in settings, then on `PATH`, then in common local install locations
-- Each Watchfire session gets its own home under `~/.watchfire/cursor-home/<project_id>/<session_id>/`
+- Each Watchfire session gets its own home under `~/.watchfire/cursor-home/<session>/`
 - Watchfire symlinks the user's real `~/.cursor/` auth/config files into that session home (missing files are skipped)
 - The composed Watchfire system prompt is installed as `AGENTS.md` in the session home
 - Sessions launch headless via `cursor-agent --workspace <worktree> --print` with the yolo / trust flag; the Watchfire sandbox is the boundary

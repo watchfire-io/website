@@ -3,7 +3,7 @@ title: Watchfire
 description: Watchfire documentation — turn specs into scoped tasks, hand each one to Claude Code, Codex, opencode, Gemini, Copilot, or Cursor in a sandboxed worktree.
 ---
 
-Watchfire orchestrates coding agent sessions based on task files. It supports **Claude Code**, **OpenAI Codex**, **opencode**, **Gemini CLI**, **GitHub Copilot CLI**, and **Cursor Agent**. The daemon runs **one agent per project** at a time, but coordinates **many projects concurrently**, spawning each session in a sandboxed PTY with git worktree isolation. Thin clients (CLI/TUI and GUI) connect over gRPC.
+Watchfire orchestrates coding agent sessions based on task files. It supports **Claude Code**, **OpenAI Codex**, **opencode**, **Gemini CLI**, **GitHub Copilot CLI**, and **Cursor Agent**. The daemon runs **several agents per project** — the main agent working through the task queue, and [sessions](/docs/concepts/sessions) you start next to it — and coordinates **many projects concurrently**, spawning each session in a sandboxed PTY with git worktree isolation. When the work is done you choose what happens to it: merge, push, open a pull request, keep or discard. Thin clients (CLI/TUI and GUI) connect over gRPC.
 
 ## Components
 
@@ -19,9 +19,9 @@ Watchfire orchestrates coding agent sessions based on task files. It supports **
 2. **Create tasks** describing what you want built
 3. **Start agents** that work in isolated git worktrees (one branch per task)
 4. **Monitor** progress through the TUI or GUI with live terminal output
-5. **Review and merge** completed work
+5. **Review and finish** completed work — merge it, push it, or open a pull request that Watchfire then follows
 
-The daemon watches task files for changes. When an agent marks a task as done, Watchfire automatically stops the agent, merges the worktree (if auto-merge is enabled), and chains to the next task.
+The daemon watches task files for changes. When an agent marks a task as done, Watchfire automatically stops the agent, applies the project's finish action (by default, merges the worktree if auto-merge is enabled), and chains to the next task.
 
 ## Quick Example
 
@@ -37,6 +37,7 @@ watchfire wildfire    # Agents generate tasks, code, and merge — autonomously
 - [Supported Agents](/docs/concepts/supported-agents) — Choose a backend and set up auth
 - [Quick Start](/docs/quickstart) — Get up and running in minutes
 - [Architecture](/docs/concepts/architecture) — Understand how the pieces fit together
+- [Sessions](/docs/concepts/sessions) — Run several agents side by side and choose what happens to their work
 - [Tips & Best Practices](/docs/tips) — Field guide to writing tasks, sizing work, and picking modes
 - [Keyboard Shortcuts](/docs/keyboard-shortcuts) — Printable cheat sheet of every TUI and GUI binding
 - [Cheatsheet](/cheatsheet) — One-page printable reference for the whole workflow (CLI, TUI, YAML, modes, gotchas)

@@ -102,9 +102,7 @@ const softwareApplicationLd = {
   softwareVersion,
   screenshot: [
     `${siteUrl}/screenshots/dashboard.webp`,
-    `${siteUrl}/screenshots/project-tasks.webp`,
-    `${siteUrl}/screenshots/chat-active.webp`,
-    `${siteUrl}/screenshots/task-edit.webp`,
+    `${siteUrl}/screenshots/sessions.webp`,
   ],
   sameAs: [socialLinks.github, socialLinks.bluesky, socialLinks.x],
   offers: {

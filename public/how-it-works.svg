@@ -39,5 +39,5 @@
   <!-- Box 4: Review & Merge -->
   <rect class="box" x="680" y="30" width="140" height="100" fill="#e0704018" stroke="#e07040"/>
   <text class="icon" x="750" y="72" text-anchor="middle" fill="#e07040">✅</text>
-  <text class="label" x="750" y="105" text-anchor="middle" fill="#ccc">Review &amp; Merge</text>
+  <text class="label" x="750" y="105" text-anchor="middle" fill="#ccc">Review &amp; Finish</text>
 </svg>

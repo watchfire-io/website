@@ -1,0 +1,74 @@
+---
+title: watchfire pr
+description: watchfire pr follows the pull requests Watchfire opened — state, checks and reviews — and opens a follow-up session on a pull request's branch to fix what it needs.
+---
+
+Follow the pull requests Watchfire opened, and fix what they need.
+
+## Usage
+
+```bash
+watchfire pr <subcommand>
+```
+
+When a [finish action](/docs/concepts/sessions#finish-actions) opens a pull request, the daemon keeps track of it through the `gh` CLI, using the same login that opened it. This is read-only towards GitHub and needs no webhook or admin rights.
+
+PR commands need a v11 daemon. Against an older one they refuse to run and say how to restart it.
+
+## Subcommands
+
+### pr list
+
+Re-read this project's pull requests and show the state, checks and review for each.
+
+```bash
+watchfire pr list
+```
+
+Aliases: `pr ls`, `pr status`.
+
+| Flag | Description |
+|------|-------------|
+| `--cached` | Show the last known status without asking GitHub. |
+
+What is tracked for each pull request:
+
+| Field | Values |
+|-------|--------|
+| State | `open`, `draft`, `merged`, `closed` |
+| Checks | `pending`, `passing`, `failing` |
+| Review | `approved`, `changes_requested` |
+
+An open pull request with failing checks or requested changes is listed under **Needs attention** in the GUI and TUI, and raises a notification. When a pull request is merged, the local branch kept for it is deleted.
+
+### pr fix
+
+Open a follow-up session on a pull request's branch.
+
+```bash
+watchfire pr fix <task-number> [instruction]
+```
+
+Alias: `pr follow-up`.
+
+The session's prompt is built from your instruction, the failing checks and the review feedback. Nothing is pushed until you finish the session. Finish it with push to update the pull request:
+
+```bash
+watchfire pr fix 12 "address the review comments"
+watchfire session finish 14 --push
+```
+
+| Flag | Description |
+|------|-------------|
+| `--agent <backend>` | Agent backend for the follow-up. Default: the original task's. |
+| `--detach` | Start the follow-up without attaching the terminal. |
+| `--sandbox <backend>` | Sandbox backend: `auto`, `seatbelt`, `landlock`, `bwrap`, `none`. |
+| `--no-sandbox` | Disable sandboxing for this session. |
+
+There is one follow-up per pull request at a time, and a follow-up is always started by a person.
+
+## Related
+
+- [Sessions](/docs/concepts/sessions#pull-requests-and-follow-ups)
+- [`watchfire session`](/docs/commands/session)
+- [`watchfire workflow`](/docs/commands/workflow) — set `--finish pr` to open pull requests by default

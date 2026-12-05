@@ -126,3 +126,13 @@ watchfire daemon status
 If you plan to run tasks immediately, also verify that your chosen agent backend is installed and authenticated outside Watchfire first.
 
 If anything in this flow fails — daemon won't start, GUI shows "no daemon", agent backend reports an auth error — see [Troubleshooting](/docs/troubleshooting).
+
+## Upgrading
+
+The daemon keeps running in the background, so after an upgrade it may still be the old version. Restart it once:
+
+```bash
+watchfire daemon stop && watchfire daemon start
+```
+
+The GUI, TUI and CLI tell you when they find a daemon older than they are, and hide newer features — in v11, sessions — until it has been restarted. Existing projects need no migration: a project that sets none of the v11 [workflow options](/docs/commands/workflow) behaves exactly as before.

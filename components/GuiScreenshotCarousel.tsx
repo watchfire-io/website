@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import {
+  type ReactNode,
   useCallback,
   useEffect,
   useRef,
@@ -9,28 +10,33 @@ import {
   useSyncExternalStore,
 } from "react";
 
-type Slide = { src: string; alt: string };
+type Slide = { key: string; alt: string; src?: string; node?: ReactNode };
 
 const SLIDES: Slide[] = [
   {
+    key: "sessions",
+    src: "/screenshots/sessions.webp",
+    alt: "Watchfire GUI project view: the Sessions tab with the session list and the selected session's terminal",
+  },
+  {
+    key: "session-finish",
+    src: "/screenshots/session-finish.webp",
+    alt: "A worktree session with its finish actions: open a pull request, push, merge, keep or discard",
+  },
+  {
+    key: "session-history",
+    src: "/screenshots/session-history.webp",
+    alt: "A past session opened from History as a readable conversation, with a Resume button",
+  },
+  {
+    key: "dashboard",
     src: "/screenshots/dashboard.webp",
-    alt: "Watchfire GUI dashboard showing multiple project cards",
+    alt: "Watchfire GUI dashboard with fleet insights above the project list",
   },
   {
-    src: "/screenshots/project-tasks.webp",
-    alt: "Watchfire GUI project view with the task list and live agent output",
-  },
-  {
-    src: "/screenshots/task-edit.webp",
-    alt: "Watchfire GUI task editor with prompt and acceptance criteria fields",
-  },
-  {
-    src: "/screenshots/project-logs.webp",
-    alt: "Watchfire GUI project logs streaming live output from a running agent",
-  },
-  {
-    src: "/screenshots/chat-active.webp",
-    alt: "Watchfire GUI active chat session with a coding agent",
+    key: "insights",
+    src: "/screenshots/insights.webp",
+    alt: "Project insights: sessions run, tokens spent and a sessions-per-day calendar",
   },
 ];
 
@@ -109,7 +115,7 @@ export default function GuiScreenshotCarousel() {
       ref={rootRef}
       role="group"
       aria-roledescription="carousel"
-      aria-label="Watchfire GUI screenshots"
+      aria-label="Watchfire GUI views"
       tabIndex={0}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
@@ -119,19 +125,25 @@ export default function GuiScreenshotCarousel() {
       <div className="relative flex-1 overflow-hidden">
         {SLIDES.map((slide, i) => (
           <div
-            key={slide.src}
+            key={slide.key}
             aria-hidden={i !== index}
             className="absolute inset-0 transition-opacity duration-500 motion-reduce:transition-none"
             style={{ opacity: i === index ? 1 : 0 }}
           >
-            <Image
-              src={slide.src}
-              alt={slide.alt}
-              fill
-              sizes="(min-width: 880px) 880px, 100vw"
-              priority={false}
-              className="object-cover object-top"
-            />
+            {slide.src ? (
+              <Image
+                src={slide.src}
+                alt={slide.alt}
+                fill
+                sizes="(min-width: 880px) 880px, 100vw"
+                priority={false}
+                className="object-cover object-top"
+              />
+            ) : (
+              <div className="absolute inset-0 flex items-center justify-center p-4">
+                {slide.node}
+              </div>
+            )}
           </div>
         ))}
         <span className="sr-only" aria-live="polite">
@@ -143,9 +155,9 @@ export default function GuiScreenshotCarousel() {
           const active = i === index;
           return (
             <button
-              key={slide.src}
+              key={slide.key}
               type="button"
-              aria-label={`Show screenshot ${i + 1} of ${SLIDES.length}`}
+              aria-label={`Show view ${i + 1} of ${SLIDES.length}`}
               aria-current={active ? "true" : undefined}
               onClick={() => goTo(i)}
               className={`h-1.5 rounded-full transition-all duration-300 ${

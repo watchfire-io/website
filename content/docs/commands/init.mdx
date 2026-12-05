@@ -46,7 +46,25 @@ If you leave agent selection unset at the project level, Watchfire resolves the 
 3. Global default agent
 4. `claude-code`
 
+## Flags
+
+| Flag | Description |
+|------|-------------|
+| `--work-repo` | Preset for a repository you do not own (v11): hides `.watchfire/` through `.git/info/exclude`, keeps worktrees outside the repository (`~/.watchfire/worktrees`), and finishes work by opening a pull request instead of merging into your checkout. |
+| `--git-exclude` | Hide `.watchfire/` through `.git/info/exclude` instead of committing a `.gitignore` change. |
+
+`init` also accepts the [`watchfire workflow`](/docs/commands/workflow) flags (`--finish`, `--base`, `--push-remote`, …) to set or override individual workflow settings. All of them can be changed later with `watchfire workflow`.
+
 ## Examples
+
+### Initialise in a repository you do not own
+
+```bash
+cd ~/src/some-upstream-project
+watchfire init --work-repo
+```
+
+Nothing is committed and nothing in the repository changes: `.watchfire/` is hidden through the local git exclude file, worktrees are created outside the checkout, and finished work becomes a pull request. See [Sessions](/docs/concepts/sessions#working-in-a-repository-you-do-not-own).
 
 ### Initialise inside an existing repo
 

@@ -1,9 +1,9 @@
 ---
 title: Architecture
-description: Understand Watchfire's architecture — a daemon orchestrates coding agents while thin clients connect over gRPC.
+description: Understand Watchfire's architecture — one daemon runs every agent session, and thin clients (CLI/TUI, GUI, MCP server, Telegram) connect to it.
 ---
 
-Watchfire follows a daemon + thin client architecture. A single daemon process (`watchfired`) manages all orchestration, while lightweight clients (CLI/TUI and GUI) connect over gRPC to display state and accept user input.
+Watchfire follows a daemon + thin client architecture. A single daemon process (`watchfired`) manages all orchestration — every agent [session](/docs/concepts/sessions), its worktree and what happens to its branch — while lightweight clients (CLI/TUI and GUI) connect over gRPC to display state and accept user input. The [MCP server](/docs/components/mcp-server) and the [Telegram bridge](/docs/concepts/telegram) are two more ways in to the same daemon.
 
 > New to the vocabulary? Every term used here — daemon, PTY, worktree, sandbox, agent backend — is defined in plain English in the [Glossary →](/glossary).
 
@@ -14,6 +14,9 @@ Watchfire follows a daemon + thin client architecture. A single daemon process (
 | **Daemon** | `watchfired` | Orchestration, PTY management, terminal emulation, git workflows, gRPC server, system tray, desktop notifications | Go |
 | **CLI/TUI** | `watchfire` | CLI commands + TUI mode. Project-scoped thin client | Go + Bubbletea |
 | **GUI** | `Watchfire.app` | Multi-window, multi-project thin client — a persistent home (mission control) window plus one window per project, and an optional always-on-top mini-monitor | Electron |
+| **MCP server** | `watchfire mcp serve` | stdio [MCP](/docs/components/mcp-server) façade over the daemon — lets an external coding agent create tasks, run them and start sessions | Go + MCP Go SDK |
+
+The [Telegram bridge](/docs/concepts/telegram) is not a separate binary: it runs inside the daemon and reaches Telegram by long polling, so nothing listens for inbound connections.
 
 ## Data Flow
 
@@ -21,15 +24,51 @@ Watchfire follows a daemon + thin client architecture. A single daemon process (
 graph LR
     U[User] --> C[CLI/TUI]
     U --> G[GUI]
+    X[External agent] -->|MCP stdio| M[MCP server]
+    U -->|Telegram| D
     C -->|gRPC| D[Daemon]
     G -->|gRPC-Web| D
-    D -->|PTY| A[Coding Agent]
+    M -->|gRPC| D
+    D -->|PTY, one per session| A[Coding Agents]
     D --> W[Git Worktrees]
     D --> F[File Watching]
     D --> S[Sandbox]
 `} />
 
 The daemon is the single source of truth. Clients are stateless views that subscribe to updates.
+
+## Agent slots and sessions
+
+Since [11.0.0 "Hearth"](/docs/changelog#1100-hearth) a project is no longer limited to one agent at a time. Every agent at work is a [session](/docs/concepts/sessions):
+
+| Aspect | Behavior |
+|--------|----------|
+| **Main agent** | Each project has one primary slot — the one chat, task runs, Run All, Wildfire and the generate modes use, and the one every pre-v11 client and MCP tool addresses. Starting a mode in it replaces whatever is running there |
+| **Additional sessions** | Hand-started sessions and parallel Run All lanes run next to the main agent, each with its own session ID. They are never replaced; a task can run in only one session at a time. Chat, Wildfire and the generate modes always use the main agent |
+| **Limit** | Up to 16 agents per project |
+| **Slots** | Every running agent gets the smallest free slot number, exported to it as `WATCHFIRE_SESSION_SLOT` (for port offsets) alongside `WATCHFIRE_PROJECT_ROOT`, `WATCHFIRE_WORKTREE`, `WATCHFIRE_BRANCH` and `WATCHFIRE_TASK_NUMBER` |
+| **Stop** | Stopping a project (Telegram `/stop`, the tray, MCP `stop_agent`) stops its run — the main agent and every parallel Run All lane. Sessions you started by hand are left alone; stop them one by one |
+
+Completion work — merging, pushing, opening pull requests — is serialised per project, because several sessions can finish at once and share one checkout.
+
+### Workspaces and finish actions
+
+A project that sets no workflow option keeps the v10 layout: worktree `.watchfire/worktrees/<task_number>/`, branch `watchfire/<task_number>`, merged by the daemon when the task is done. Once a project sets a finish action, branch template, worktree root or base ref — or the work is a hand-started session — the workspace is *managed*:
+
+| Aspect | Behavior |
+|--------|----------|
+| **Recorded once** | Branch and worktree path are chosen the first time the work runs and stored on the task (`branch`, `worktree_path`). They are never recomputed |
+| **Branch name** | From `branch_template`; default `watchfire/{number}-{slug}`. If the name is taken a suffix is added — a managed workspace never takes over a branch it did not create |
+| **Location** | `<project>/.watchfire/worktrees/<NNNN>-<slug>`, or `<worktree_root>/<project_id>/<NNNN>-<slug>` when a worktree root is set |
+| **Setup command** | `setup_command` runs once per worktree, inside the sandbox, before the agent starts |
+| **Finish action** | Resolved task → project; a hand-started session defaults to `ask`. If a pull request or push cannot be completed, the work stays where it is — there is no fallback to a local merge |
+| **Task file integrity** | The daemon snapshots its bookkeeping fields when an agent starts and restores them before the finish action runs, in case the agent rewrote the task file |
+
+Pull requests opened by a finish action are polled through the `gh` CLI — first 30 seconds after the daemon starts, then every 3 minutes — and only while they are open. See [Sessions](/docs/concepts/sessions) for the finish actions and [`watchfire workflow`](/docs/commands/workflow) for the settings.
+
+### Version skew
+
+The daemon reports a version and an API level. A client newer than the daemon hides session features and asks for a daemon restart; an older client against a v11 daemon works unchanged, because every agent request without a session ID addresses the main agent.
 
 ## Pluggable Agent Backends
 
@@ -66,7 +105,7 @@ Five of the six backends get an isolated per-session home so the Watchfire syste
 | **opencode** | `OPENCODE_CONFIG_DIR` + `OPENCODE_DATA_DIR` | `~/.watchfire/opencode-home/<session>/` | `AGENTS.md`, permission config, per-message JSON | Auth/providers/agents symlinked from `~/.config/opencode/` |
 | **Gemini** | `GEMINI_SYSTEM_MD` | `~/.watchfire/gemini-home/<session>/system.md` | Watchfire system prompt | Auth, settings, hierarchical `GEMINI.md` from `~/.gemini/` |
 | **GitHub Copilot CLI** | `COPILOT_HOME` + `COPILOT_CUSTOM_INSTRUCTIONS_DIRS` | `~/.watchfire/copilot-home/<session>/` | `AGENTS.md`, per-session state | GitHub login, MCP config, and session history symlinked from `~/.copilot/` |
-| **Cursor Agent** | per-session home | `~/.watchfire/cursor-home/<project_id>/<session_id>/` | `AGENTS.md`, per-session state | `~/.cursor/` auth/config files symlinked in |
+| **Cursor Agent** | per-session home | `~/.watchfire/cursor-home/<session>/` | `AGENTS.md`, per-session state | `~/.cursor/` auth/config files symlinked in |
 
 ### Adding a Backend
 
@@ -95,7 +134,23 @@ The screen buffer is a 2D grid of cells, each with character, foreground/backgro
 | **Port** | Dynamic allocation (OS assigns free port) |
 | **Discovery** | Connection info written to `~/.watchfire/daemon.yaml` (only after the gRPC port is accepting connections) |
 | **Health check** | `Ping` RPC — lightweight empty-to-empty call for connection verification |
-| **Clients** | CLI/TUI use native gRPC, GUI uses gRPC-Web |
+| **Clients** | CLI/TUI and the MCP server use native gRPC, GUI uses gRPC-Web |
+
+### gRPC services
+
+| Service | Purpose |
+|---------|---------|
+| `ProjectService` | Project CRUD |
+| `TaskService` | Task CRUD, bulk operations, GitHub issue import |
+| `AgentService` | Agent control and terminal streaming. Requests carry an optional session ID; empty means the main agent |
+| `SessionService` | List sessions, start one by hand, stop, apply finish actions, refresh pull requests, start follow-ups |
+| `BranchService` | Worktree and branch management |
+| `LogService` | Session logs |
+| `DaemonService` | Daemon status, shutdown |
+| `SettingsService` | Global settings |
+| `NotificationService` | Live notification stream |
+| `InsightsService` | Per-project and fleet insights, task diffs, report exports |
+| `IntegrationsService` | Outbound integrations, inbound endpoints, Telegram pairing |
 
 ## File Watching
 
@@ -115,7 +170,7 @@ The daemon uses `fsnotify` to watch for changes to task files:
 
 | Scenario | Behavior |
 |----------|----------|
-| **Daemon crashes mid-task** | On restart, user must manually restart task |
+| **Daemon crashes mid-task** | On restart, user must manually restart task; the agent reads the worktree to pick up where things stand. Live sessions do not survive a daemon restart (their processes are children of the daemon); ended ones stay in History and can be resumed (Claude Code) |
 | **Agent crashes** | Daemon detects PTY exit, stops task |
 
 ## JSONL Transcript Logging
@@ -131,13 +186,25 @@ Session logs capture the agent's structured JSONL transcript in addition to raw 
 | **opencode** | Per-message JSON under `<OPENCODE_DATA_DIR>/storage/message/` collated into a synthesized `transcript.jsonl` |
 | **Gemini** | `~/.gemini/tmp/<project_hash>/chats/session-*.jsonl` (or legacy `logs.json`) |
 | **GitHub Copilot CLI** | Per-session JSONL inside `<COPILOT_HOME>/session-state/` |
-| **Cursor Agent** | Per-session JSONL inside `~/.watchfire/cursor-home/<project_id>/<session_id>/` |
+| **Cursor Agent** | Per-session JSONL inside `~/.watchfire/cursor-home/<session>/` |
 
 The backend copies or synthesizes a JSONL file into the Watchfire logs directory.
 
 **Log viewing:** The `ReadLog` RPC prefers the `.jsonl` transcript and dispatches to the backend's `FormatTranscript` to render it as a readable User/Assistant conversation with tool-call summaries. If no JSONL transcript is available, it falls back to the `.log` PTY scrollback.
 
 Both file types are stored side-by-side in `~/.watchfire/logs/<project_id>/` — see the directory structure below for details.
+
+## Issue Detection
+
+The daemon scans each agent's terminal output as it arrives and raises an issue on that session, which every client shows:
+
+| Issue | Raised when | Agent state |
+|-------|-------------|-------------|
+| `auth_required` | The agent reports an expired or missing login | Keeps running, so you can log in from its terminal; clears on success |
+| `rate_limited` | The agent reports a rate limit. The reset time is parsed when present | Keeps running; resume it to retry early |
+| `input_required` | Claude Code shows an approval or question dialog — matched on the rendered screen, not the output stream, and never answered automatically | Waits for you; the session shows as needing input |
+| `trust_dialog` | Claude Code's folder-trust prompt comes back after the daemon's one-time accept | Waits for you |
+| `sandbox_denied` | The project lives under a folder the sandbox denies. Checked before start | No agent is started |
 
 ## Restart Protection
 
@@ -181,7 +248,7 @@ Per-backend session homes live alongside `logs/`:
 ├── opencode-home/<session>/       # Per-session config + data dirs (opencode)
 ├── gemini-home/<session>/         # Per-session system.md (Gemini)
 ├── copilot-home/<session>/        # Per-session COPILOT_HOME (Copilot)
-└── cursor-home/<project_id>/<session_id>/   # Per-session home (Cursor Agent)
+└── cursor-home/<session>/   # Per-session home (Cursor Agent)
 ```
 
 ### Per-Project (`<project>/.watchfire/`)
@@ -198,7 +265,10 @@ Per-backend session homes live alongside `logs/`:
 │   ├── memory.md       # Persistent project knowledge across agent sessions
 │   ├── secrets/        # Secrets and setup instructions
 │   │   └── instructions.md
-│   └── worktrees/      # Git worktrees (one per active task)
-│       └── <task_number>/
+│   └── worktrees/      # Git worktrees, one per task run or session
+│       ├── <task_number>/         # legacy layout (no workflow settings)
+│       └── <NNNN>-<slug>/         # managed layout (v11)
 └── <project files>
 ```
+
+`watchfire init` adds `.watchfire/` to the project's `.gitignore` and commits that change. With `--git-exclude` (or the `--work-repo` preset) it is hidden through `.git/info/exclude` instead, so nothing is committed to the repository. With a `worktree_root` set, worktrees live under `<worktree_root>/<project_id>/` rather than inside the project.

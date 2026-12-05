@@ -7,6 +7,8 @@ Watchfire supports seven modes for running AI coding agents, ranging from intera
 
 For a narrative on when to choose each mode, see [Which mode when?](/blog/2026-05-21-which-mode-when).
 
+Each mode runs as a [session](/docs/concepts/sessions) — an agent at work in a project. Since [11.0.0 "Hearth"](/docs/changelog#1100-hearth) a project is no longer limited to one: the modes below run in the project's **main agent** slot (starting one replaces whatever the main agent was doing), and sessions you start by hand run next to it, each in its own worktree or in the main checkout — up to 16 agents per project. Chat and hand-started sessions are *interactive*; Task, Start All, Wildfire and the generate modes are *automated*.
+
 ## Chat
 
 Interactive session with the coding agent. No task context — the agent starts in the project root directory and you communicate directly through the terminal.
@@ -44,6 +46,16 @@ Run all ready tasks sequentially. Each task gets its own agent session and workt
 watchfire run all
 ```
 
+### Parallel Run All (v11)
+
+Work through the ready queue in N sessions at once — each lane picks the next ready task nobody is working on, in its own worktree, and chains independently:
+
+```bash
+watchfire run all --parallel 3
+```
+
+In the GUI, the lanes control next to Run All sets the same thing; `max_parallel` in [`watchfire workflow`](/docs/commands/workflow) sets the project default. Stopping the run stops every lane. Wildfire stays single-lane: its refine and generate phases read merged results.
+
 The chain stops if:
 - All ready tasks are complete
 - A merge conflict occurs (prevents cascading failures)
@@ -61,7 +73,7 @@ The flagship mode. A fully autonomous three-phase loop that can plan, execute, a
 watchfire wildfire
 ```
 
-Since v8.0 "Inferno", Wildfire can also be started from the GUI: the Project View header has a Wildfire control with a confirm-before-start modal (Wildfire runs unattended and spends tokens continuously), a live Execute → Refine → Generate phase indicator, and a Stop control. In the TUI, press <kbd>w</kbd> from the task list.
+Since v8.0 "Inferno", Wildfire can also be started from the GUI: the Sessions tab toolbar (the Project View header before 11.0.0) has a Wildfire control with a confirm-before-start modal (Wildfire runs unattended and spends tokens continuously), a live Execute → Refine → Generate phase indicator, and a Stop control. In the TUI, press <kbd>w</kbd> from the task list.
 
 ### Phase 1: Execute
 
@@ -135,7 +147,7 @@ Also available from the GUI (Definition tab → "Retrofit from completed tasks")
 |------|-----------|----------|----------|
 | **Chat** | No | No | Interactive exploration |
 | **Task** | Yes | Yes | Single task execution |
-| **Start All** | Yes | Yes | Sequential batch execution |
+| **Start All** | Yes | Yes | Batch execution — sequential, or N lanes with `--parallel` |
 | **Wildfire** | Fully | Yes | End-to-end autonomous development |
 | **Generate Definition** | Yes | No | Bootstrap project context |
 | **Generate Tasks** | Yes | No | Bootstrap task list |

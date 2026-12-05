@@ -205,9 +205,9 @@ export default function PlatformInstall({
   }
 
   return (
-    <div className="mt-8 flex w-full flex-col items-center gap-4 overflow-visible md:items-start">
+    <div className="flex w-full flex-col items-center gap-4 overflow-visible">
       {/* Download buttons row */}
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center justify-center gap-3">
         {/* Primary CTA — always a download link */}
         <a
           href={primaryHref}
@@ -274,7 +274,7 @@ export default function PlatformInstall({
       </div>
 
       {/* Terminal card with install command */}
-      <div className="w-full max-w-full overflow-hidden rounded-lg border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950 md:max-w-xl">
+      <div className="w-full max-w-full overflow-hidden rounded-lg border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950 md:max-w-2xl">
         <div className="flex items-center justify-between border-b border-zinc-200 px-3 py-1.5 dark:border-zinc-800">
           <div className="flex items-center gap-3">
             <div className="flex gap-1.5">

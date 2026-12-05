@@ -19,8 +19,39 @@ These bindings are active anywhere in the TUI, regardless of which panel is focu
 | <kbd>Ctrl</kbd>+<kbd>f</kbd> | Open fleet (cross-project) insights overlay |
 | <kbd>Ctrl</kbd>+<kbd>e</kbd> | Export report (CSV or Markdown) |
 | <kbd>Ctrl</kbd>+<kbd>i</kbd> | Open integrations overlay |
+| <kbd>Ctrl</kbd>+<kbd>b</kbd> | Open branches overlay |
+| <kbd>Ctrl</kbd>+<kbd>t</kbd> | Toggle text-select mode (drops mouse capture for drag-select) |
+| <kbd>Ctrl</kbd>+<kbd>n</kbd> / <kbd>Ctrl</kbd>+<kbd>p</kbd> | Next / previous session — works while the terminal has focus |
 | <kbd>Tab</kbd> | Switch focus between left and right panel |
 | <kbd>Shift</kbd>+drag | Select text (copy) |
+
+## TUI — Sessions tab
+
+The tab the TUI opens on (v11). It lists Interactive and Automated sessions and the History of past conversations. These keys need a v11 daemon.
+
+| Shortcut | Action |
+|----------|--------|
+| <kbd>j</kbd> / <kbd>k</kbd> | Move through sessions |
+| <kbd>n</kbd> | Start a new session (own worktree, optional prompt) |
+| <kbd>Enter</kbd> | Attach the terminal to a running session · open the finish menu on waiting work · read a History row |
+| <kbd>r</kbd> | On a History row: resume that conversation in a live session |
+| <kbd>s</kbd> | Resume a stopped session · run a task alongside (workflow projects) |
+| <kbd>S</kbd> | Stop the selected session |
+| <kbd>f</kbd> | Finish menu — open PR, push, merge, keep branch, keep worktree, discard |
+| <kbd>]</kbd> / <kbd>[</kbd> | Next / previous running session |
+| <kbd>Esc</kbd> | Back to the primary agent · close a transcript |
+| <kbd>F</kbd> | Follow up on the selected task's open pull request |
+| <kbd>P</kbd> | Refresh pull request status now |
+| <kbd>w</kbd> / <kbd>!</kbd> | Start wildfire / start all ready tasks |
+
+### Finish menu
+
+| Shortcut | Action |
+|----------|--------|
+| <kbd>j</kbd> / <kbd>k</kbd> | Move through the actions |
+| <kbd>Enter</kbd> | Apply the action |
+| <kbd>y</kbd> / <kbd>n</kbd> | Confirm / cancel Discard |
+| <kbd>Esc</kbd> / <kbd>q</kbd> | Close |
 
 ## TUI — task list navigation
 
@@ -43,6 +74,7 @@ Available when the task list is focused. <kbd>d</kbd> is context-sensitive — o
 | Shortcut | Action |
 |----------|--------|
 | <kbd>a</kbd> | Add a new task |
+| <kbd>A</kbd> | Quick add — one task per bullet |
 | <kbd>e</kbd> / <kbd>Enter</kbd> | Edit the selected task |
 | <kbd>s</kbd> | Start agent on the selected task |
 | <kbd>S</kbd> | Stop the running agent |
@@ -53,6 +85,23 @@ Available when the task list is focused. <kbd>d</kbd> is context-sensitive — o
 | <kbd>d</kbd> | Mark Done · or open the diff overlay if already Done |
 | <kbd>i</kbd> | Open per-project insights overlay |
 | <kbd>x</kbd> | Soft-delete the selected task |
+| <kbd>D</kbd> | Toggle the trash view |
+| <kbd>u</kbd> | Restore (trash view) |
+| <kbd>g</kbd> | Import GitHub issues as tasks |
+
+The Sessions-tab keys <kbd>n</kbd>, <kbd>f</kbd>, <kbd>]</kbd> / <kbd>[</kbd>, <kbd>F</kbd> and <kbd>P</kbd> work on the Tasks tab too.
+
+### Issue import overlay
+
+| Shortcut | Action |
+|----------|--------|
+| <kbd>j</kbd> / <kbd>k</kbd> | Move through issues |
+| <kbd>Space</kbd> | Check / uncheck an issue |
+| <kbd>a</kbd> | Check all |
+| <kbd>t</kbd> | Toggle import as draft / ready |
+| <kbd>/</kbd> | Filter |
+| <kbd>Enter</kbd> | Import the checked issues |
+| <kbd>Esc</kbd> / <kbd>q</kbd> | Close |
 
 ## TUI — task form
 
@@ -69,19 +118,21 @@ The Add / Edit Task overlay. The agent field is a cycling selector — <kbd>Spac
 
 ## TUI — left panel tabs
 
-Switching between Tasks, Definition, and Settings. Works whenever the left panel is focused.
+Switching between Sessions, Tasks, Definition, and Settings. Works whenever the left panel is focused.
 
 | Shortcut | Action |
 |----------|--------|
-| <kbd>1</kbd> | Tasks |
-| <kbd>2</kbd> | Definition |
-| <kbd>3</kbd> | Settings |
+| <kbd>1</kbd> | Sessions |
+| <kbd>2</kbd> | Tasks |
+| <kbd>3</kbd> | Definition |
+| <kbd>4</kbd> | Settings |
 
 ### Definition tab
 
 | Shortcut | Action |
 |----------|--------|
 | <kbd>e</kbd> / <kbd>Enter</kbd> | Edit definition in `$EDITOR` |
+| <kbd>r</kbd> | Retrofit the definition from completed tasks |
 | <kbd>j</kbd> / <kbd>↓</kbd> | Scroll down |
 | <kbd>k</kbd> / <kbd>↑</kbd> | Scroll up |
 
@@ -94,28 +145,25 @@ Switching between Tasks, Definition, and Settings. Works whenever the left panel
 | <kbd>Space</kbd> | Toggle a boolean field |
 | <kbd>Enter</kbd> | Edit a text field |
 
-## TUI — right panel tabs
+## TUI — right panel
 
-The right panel hosts Chat (live agent terminal) and Logs (per-task session history). The right panel does not currently expose keyboard tab switching — click a tab in the header to switch. Once a tab is focused, the keys below apply.
+The right panel shows the selected session's live terminal, or the transcript of a past session opened from History (<kbd>Esc</kbd> returns to the terminal). The pre-v11 Chat / Logs tabs are gone.
 
-### Chat / terminal
+### Terminal
 
 | Shortcut | Action |
 |----------|--------|
 | (type) | Input streams directly to the agent |
-| <kbd>PgUp</kbd> / <kbd>PgDn</kbd> | Scroll terminal scrollback |
+| <kbd>PgUp</kbd> / <kbd>PgDn</kbd> | Scroll terminal (page) |
+| <kbd>Shift</kbd>+<kbd>↑</kbd> / <kbd>↓</kbd> | Scroll terminal (line) |
 | <kbd>R</kbd> | Resume agent after an issue banner |
 
-### Logs
+### Past-session transcript
 
 | Shortcut | Action |
 |----------|--------|
-| <kbd>j</kbd> / <kbd>↓</kbd> | Move down in log list |
-| <kbd>k</kbd> / <kbd>↑</kbd> | Move up in log list |
-| <kbd>Enter</kbd> | Open the selected log |
-| <kbd>Esc</kbd> | Back to log list |
-| <kbd>PgUp</kbd> / <kbd>PgDn</kbd> | Scroll log content |
-| <kbd>d</kbd> | Delete the selected log |
+| <kbd>PgUp</kbd> / <kbd>PgDn</kbd> | Scroll the transcript |
+| <kbd>Esc</kbd> | Back to the live terminal |
 
 ## TUI — integrations overlay
 
@@ -210,6 +258,8 @@ Project View shortcuts. The integrated terminal toggle is global to the project 
 | Shortcut | Action |
 |----------|--------|
 | <kbd>Cmd</kbd>+<kbd>`</kbd> / <kbd>Ctrl</kbd>+<kbd>`</kbd> | Toggle the integrated terminal panel |
+| <kbd>Cmd</kbd>+<kbd>,</kbd> / <kbd>Ctrl</kbd>+<kbd>,</kbd> | Open project settings |
+| <kbd>Cmd</kbd>+<kbd>Enter</kbd> / <kbd>Ctrl</kbd>+<kbd>Enter</kbd> | Start the session (in the New session dialog) |
 | <kbd>Esc</kbd> | Close any modal or slide-out panel |
 
 ### Inspect tab

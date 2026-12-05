@@ -15,7 +15,7 @@ import {
 import type { BreadcrumbList } from "@/lib/jsonld-types";
 
 const description =
-  "This site was built by Watchfire. Every page, every doc, every post, every illustration — shipped as a tracked task in this very repo. Browse the receipts.";
+  "This site was built with Watchfire. Most pages, docs, posts and illustrations shipped as tracked tasks in this very repo. Browse the receipts.";
 
 const ogImage = buildBlogOgUrl({
   title: "Built with Watchfire",
@@ -233,7 +233,7 @@ export default function BuiltWithWatchfirePage() {
               Built with Watchfire.
             </h1>
             <p className="mt-5 text-base leading-relaxed text-zinc-600 dark:text-zinc-400 sm:text-lg">
-              Every page on this site started as a Watchfire task. We
+              Most of this site started as Watchfire tasks. We
               don&rsquo;t talk about dogfooding &mdash; we show you the task
               list.
             </p>

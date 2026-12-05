@@ -325,9 +325,9 @@ export default function ManifestoPage() {
             <p className="mt-6 text-[17px] leading-[1.7] text-zinc-700 dark:text-zinc-300">
               Watchfire is not a cloud agent runner &mdash; your code stays on
               the machine that runs the daemon. It is not a Claude wrapper
-              &mdash; five backends ship today, more are coming, and none of
+              &mdash; six backends ship today, and none of
               them get special treatment. It is not a chat-only product
-              &mdash; chat is one mode of six. And it is not a SaaS &mdash;
+              &mdash; chat is one mode among several. And it is not a SaaS &mdash;
               the source is on GitHub and the binary runs on your laptop.
             </p>
           </div>

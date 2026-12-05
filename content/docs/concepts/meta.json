@@ -5,6 +5,7 @@
     "architecture",
     "projects-and-tasks",
     "agent-modes",
+    "sessions",
     "worktrees",
     "sandboxing",
     "secrets",

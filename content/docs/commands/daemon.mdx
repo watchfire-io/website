@@ -93,10 +93,10 @@ watchfire daemon stop
 watchfire daemon start
 ```
 
-Use this pair after a Watchfire upgrade or when the connection-info file has gone stale and the CLI hangs on `connection refused`.
+Use this pair after a Watchfire upgrade — a running daemon keeps running the old version, and v11's session features stay hidden until it is restarted — or when the connection-info file has gone stale and the CLI hangs on `connection refused`.
 
 ## Common pitfalls
 
 - **Daemon already running** — `watchfire daemon start` exits because `watchfired` is already up. *Fix:* run `watchfire daemon status` first; only stop/start if you actually want a fresh process.
-- **Stop terminates every active session** — `watchfire daemon stop` kills every connected agent across every project, not just the current one. *Fix:* let in-flight tasks finish first, or stop only the specific session via the TUI/GUI.
+- **Stop terminates every active session** — `watchfire daemon stop` kills every connected agent across every project, not just the current one. *Fix:* let in-flight tasks finish first, or stop only the specific session via the TUI/GUI or [`watchfire session stop`](/docs/commands/session).
 - **Stale `~/.watchfire/daemon.yaml`** — CLI reports `connection refused` even though the daemon "should" be up. *Fix:* see [CLI/TUI can't connect to daemon](/docs/troubleshooting#cli-tui-cant-connect-to-daemon).

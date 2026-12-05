@@ -1,9 +1,19 @@
 ---
 title: Insights & Metrics
-description: Beacon captures per-task metrics, aggregates them per project and across the fleet, and exports CSV or Markdown reports. Inferno adds code-output analytics — commits, lines, and merges shipped per task.
+description: Insights lead with sessions run, lines changed and tokens spent — counted from every agent run, not just tasks — then per-task metrics, code-output analytics, CSV/Markdown exports and the weekly digest.
 ---
 
 Beacon (v4.0.0) turns every completed agent session into a structured metrics record, then aggregates those records into per-project and cross-project Insights views. Reports can be exported as CSV or Markdown, and a weekly digest summarises the fleet automatically. Inferno (v8.0.0) extends the same records with **code-output analytics** — what the agents actually shipped (commits, files, lines, merges), not just how many tasks closed.
+
+## Sessions and Tokens (v11 Hearth)
+
+Since [11.0.0](/docs/changelog#1100-hearth), every Insights surface leads with **sessions run**, **lines changed** and **tokens spent** instead of tasks done. Tasks done is a planning figure; a session is a unit of work — and a lot of real work (chats, hand-started [sessions](/docs/concepts/sessions)) never becomes a task.
+
+- **A session is one agent run.** Every run — a chat, a hand-started session, a task run, a wildfire phase, a generate mode — leaves one session log under `~/.watchfire/logs/<project_id>/`, so the logs are the count. A session is windowed and bucketed by when it ended. Chats and hand-started sessions count as *interactive*, everything else as *automated*.
+- **Tokens come from the session's transcript.** When a session ends, its input, output, cache-read and cache-write tokens are summed from the agent's JSONL transcript and stored next to the log as `<logID>.usage.json`, so a rollup never re-parses a transcript. Sessions that ended before 11.0.0 are counted the first time Insights are opened.
+- **Partial data says so.** Only Claude Code transcripts carry usage today, and a session nobody typed into has no transcript. Every surface says how many sessions a token total is built from ("tokens from N of M sessions") when it isn't all of them.
+
+The headline row is **Sessions run** (interactive / automated), **Lines changed** (added / removed), **Tokens spent** and **Agent time**. Tasks done, success rate and merge rate moved to the second row. The always-empty Cost figure is gone. The per-agent breakdown and the dashboard's top projects are ranked by sessions, so a project that only ran chats is now listed. The same figures reach the TUI overlays and MCP [`get_insights`](/docs/components/mcp-server#inspect-tools) (new `sessions` and `tokens` objects).
 
 ## Per-Task Metrics Capture
 
@@ -66,14 +76,14 @@ Copilot is explicitly a stub. Until upstream exposes per-message token usage, Co
 
 The view contains:
 
-- **KPI strip** — totals for tasks, duration, tokens, and cost over the selected window
-- **Code KPI strip (v8)** — Commits, Net lines (signed, with the `+added / −removed` pair as a sub-line), Files touched, and Merge rate (merged / total, with a `· N via PR` hint)
-- **Stacked-bar tasks-per-day** — completed tasks per day, stacked by exit reason
+- **Headline row (v11)** — Sessions run (interactive / automated), Lines changed (added / removed), Tokens spent and Agent time over the selected window
+- **Second row** — Commits, Net lines (signed, with the `+added / −removed` pair as a sub-line), Files touched, Tasks done, success rate and Merge rate (merged / total, with a `· N via PR` hint)
+- **Sessions-per-day calendar grid (v11)** — one square per day, a column per week, shaded by how many sessions ended that day, filling the width of the card. Weekly, monthly and "vs lines" views keep the bars
 - **Code-churn-by-day chart (v8)** — lines added stacked over lines removed per day, drawn next to the tasks-per-day bars
 - **Agent donut** — share of tasks per backend
-- **Agent breakdown (v8)** — the per-agent table gains Commits and Net columns, so output per agent is comparable, not just task count
+- **Agent breakdown** — sessions, tokens, commits and net lines per backend, so output per agent is comparable, not just task count
 - **Duration histogram** — distribution of task durations
-- **Time-window selector** — `7d` / `30d` / `90d` / `All`. The selection persists to `localStorage[wf-insights-window]` so it sticks across reloads
+- **Time-window selector** — `7d` / `30d` / `90d` / `All`. Since v11 it opens on **All** (per-day view); a window you pick persists to `localStorage[wf-insights-window]` so it sticks across reloads
 - **`<ExportPill>`** — header action that opens the export dialog scoped to the current project
 
 The Project View Insights tab is documented in the [GUI doc](/docs/components/gui#insights).
@@ -84,13 +94,15 @@ The Project View Insights tab is documented in the [GUI doc](/docs/components/gu
 
 Surfaces:
 
-- **GUI Dashboard rollup card** — sits alongside the Beacon status bar at the top of the Dashboard. In v8 it gains a compact Commits / Net lines / Merge rate strip, a "Churn" top-projects row (ranked by net lines shipped, alongside the task-count "Top" row), and per-agent net-line figures in the agent legend. See the [GUI Dashboard doc](/docs/components/gui#dashboard) for the visual layout
+- **GUI Dashboard rollup card** — opens on the **All** window and leads with sessions, lines and tokens since v11; its per-day view is the same calendar grid. Sits alongside the Beacon status bar at the top of the Dashboard. In v8 it gains a compact Commits / Net lines / Merge rate strip, a "Churn" top-projects row (ranked by net lines shipped, alongside the task-count "Top" row), and per-agent net-line figures in the agent legend. See the [GUI Dashboard doc](/docs/components/gui#dashboard) for the visual layout
 - **TUI fleet overlay** — bound to <kbd>Ctrl</kbd>+<kbd>f</kbd>, mirrors the GUI rollup
 - **Top-projects pill list** — names the projects driving fleet activity in the selected window
 - **`tasks_missing_cost` caveat** — banner that appears whenever a non-trivial slice of tasks is missing cost (typically Copilot sessions), so fleet-level cost numbers are never read as totals when they're really "what we could measure"
 - **`MetricsMissingCode` caveat (v8)** — every code surface is gated on real data and shows an honest "Code stats based on N of M tasks" caption; a fleet of pre-v8.0 tasks gets a quiet empty state instead of a wall of zeros
 
 ## Report Export (CSV + Markdown)
+
+Exports and the weekly digest still report **tasks** — sessions and tokens are not in them yet.
 
 Reports flow through a single RPC: `InsightsService.ExportReport`. The request carries a `oneof` `scope` — `project_id`, `global`, or `single_task` — and a `format` (`CSV` or `MARKDOWN`). The response carries `filename`, `content` (UTF-8 bytes), and `mime` (`text/csv` or `text/markdown`).
 

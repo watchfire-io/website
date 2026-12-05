@@ -151,13 +151,14 @@ edits are where the project's actual conventions land.
 ## 4. Choosing an agent mode
 
 Six modes are documented on the [Agent Modes page](/docs/concepts/agent-modes).
-Day to day, you'll pick between four:
+Day to day, you'll pick between five ways of working:
 
 | Mode | When to use | When not to |
 |------|-------------|-------------|
 | **Chat** | Exploring, asking questions, throwaway edits | Anything you want merged — Chat doesn't run in a worktree |
+| **Session** | Conversational work you want on its own branch, next to whatever is already running ([sessions](/docs/concepts/sessions)) | Work with a clear finished state — write a task so it has acceptance criteria |
 | **Task** | One well-scoped change you've reviewed | Batches — start them all and walk away |
-| **Start All** | A handful of `ready` tasks you've reviewed | An empty queue — you need tasks first |
+| **Start All** | A handful of `ready` tasks you've reviewed — add `--parallel N` when they don't touch the same files | An empty queue — you need tasks first |
 | **Wildfire** | A trusted definition, time to step away | An empty or low-quality definition — Wildfire will generate slop |
 
 **Generate Definition** and **Generate Tasks** are bootstrap commands you run
@@ -166,6 +167,7 @@ once or twice when starting a project, not modes you live in.
 ### Rule of thumb
 
 - Reviewed it? **Task** or **Start All**.
+- Want to talk it through on a branch of its own? A **session**.
 - Haven't reviewed it but trust the definition? **Wildfire**.
 - Don't trust the definition yet? Refine it first — Wildfire's output is only
   as good as the context you give it.
@@ -210,6 +212,17 @@ until you merge them yourself. Use the [Inspect
 tab](/docs/components/gui#inspect) or the TUI's <kbd>d</kbd> binding to review
 the diff before merging.
 
+### Or pick a finish action
+
+Since v11 the cleaner way to get a review gate is a **finish action**:
+`watchfire workflow --finish pr` pushes each completed task and opens a pull
+request, `--finish ask` keeps branch and worktree and waits for you, and
+`push`, `merge`, `keep_branch` and `keep_worktree` cover the rest. A task can
+override the project's choice. If a pull request or push fails, the work stays
+exactly where it is — Watchfire never merges locally instead. With no finish
+action set, `auto_merge` and `auto_delete_branch` behave as they always have.
+See [`watchfire workflow`](/docs/commands/workflow).
+
 ## 6. Working with multiple agent backends
 
 Watchfire ships with adapters for Claude Code, Codex, opencode, Gemini CLI,
@@ -242,14 +255,14 @@ rollup](/docs/concepts/insights#cross-project-insights-rollup) chart these by
 backend, so running the same task twice on different agents gives you a side-by-side
 read.
 
-### Cost and latency at a glance
+### Tokens and time at a glance
 
-The agent donut on the Insights tab shows distribution of completed tasks by
-backend; the duration histogram shows wall-clock spread. Cost is summed in the
-KPI strip when the backend reports it — Copilot is a [stub
-parser](/docs/concepts/insights#metrics-package) today and contributes
-duration only, surfaced via the `tasks_missing_cost` banner so you don't read
-the rollup as a complete total.
+The [Insights tab](/docs/concepts/insights) leads with sessions run, lines
+changed, tokens spent and agent time, and breaks sessions and tokens down per
+agent. Token usage is summed from each session's transcript, and only Claude
+Code transcripts carry it today — so every surface says how many sessions the
+total is built from when it is not all of them. Don't read a token total as
+complete across backends.
 
 ## 7. Beacon dashboard hygiene
 

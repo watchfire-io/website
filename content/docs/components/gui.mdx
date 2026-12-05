@@ -3,17 +3,15 @@ title: GUI (Watchfire.app)
 description: A guided tour of Watchfire.app, the Electron multi-window client for managing tasks, monitoring agents, and reviewing work across many projects at once.
 ---
 
-import GuiLayoutSvg from "@/components/GuiLayoutSvg";
-
 The GUI is a multi-window, multi-project client built with Electron. Unlike the CLI/TUI (which is project-scoped), the GUI shows every registered project and connects to the daemon over gRPC-Web. v8 "Inferno" replaced the single-window-with-sidebar-navigation model with **independent OS windows**: a persistent **home window** (mission control) anchors the set, each project opens in its **own window** that can live on a separate monitor, and an optional always-on-top **mini-monitor** gives an ambient fleet view.
 
 > Looking for a single-page reference? The [Keyboard Shortcuts](/docs/keyboard-shortcuts) cheat sheet lists every GUI binding in printable form.
 
 <img
   src="/screenshots/dashboard.webp"
-  alt="Watchfire home window showing four project cards with task counts and progress bars"
+  alt="Watchfire home window: fleet insights with sessions run, lines changed, tokens spent and a sessions-per-day calendar, above the project list"
   width="2000"
-  height="1355"
+  height="1529"
   loading="lazy"
   decoding="async"
   className="my-6 h-auto w-full rounded-xl border border-zinc-200 dark:border-zinc-800"
@@ -76,7 +74,7 @@ The **Insights rollup card** (cross-project KPIs, top projects, and a global `<E
 
 ### Needs attention
 
-A panel above the insights rollup aggregates issues **across all projects** in one place: live agent issues (auth-required / rate-limited) and failed tasks, listed as `project · kind · #task · detail` with a count badge. Clicking an entry opens (or focuses, never duplicates) the offending project's own window — failed tasks land on the Tasks tab with the task deep-linked; agent issues focus the window, where the issue banner and Resume live in the chat pane. When nothing is wrong, a clean empty state shows: "All clear — nothing needs your attention."
+A panel above the insights rollup aggregates issues **across all projects** in one place: live agent issues (auth-required / rate-limited) and failed tasks, listed as `project · kind · #task · detail` with a count badge. Since v11 it also lists work waiting on you — a finish that could not be completed, and pull requests with failing checks or requested changes (with a **Follow up** action). Clicking an entry opens (or focuses, never duplicates) the offending project's own window — failed tasks land on the Tasks tab with the task deep-linked; agent issues focus the window on the Sessions tab, where the issue banner and Resume live above the session's terminal. When nothing is wrong, a clean empty state shows: "All clear — nothing needs your attention."
 
 The system tray's Needs-attention / Working / Idle sections route clicks the same way — a tray click for project A surfaces project A's window.
 
@@ -119,6 +117,7 @@ A three-step wizard for adding new projects:
 - Delete branch after merge
 - Auto-start tasks
 - Coding agent — picker populated from the daemon's `SettingsService.ListAgents` RPC (Claude Code, Codex, opencode, Gemini, Copilot, Cursor, plus any future backends). Seeds `project.default_agent`.
+- **Work repository (leave no trace)** — for a repository you do not own or share with others: `.watchfire/` is hidden through `.git/info/exclude` instead of a committed `.gitignore` change, finished work opens a pull request, and worktrees live outside the checkout. The GUI twin of `watchfire init --work-repo`.
 
 ### Step 3 — Project Definition
 - The rich [markdown editor](#rich-markdown-editor) for project context
@@ -126,67 +125,81 @@ A three-step wizard for adding new projects:
 
 ## Project View
 
-Each project window is one project's cockpit. v8 flipped the layout to **chat-primary** — the agent is the work surface, the rest is reference: the agent chat/terminal is the wide **left** pane, and Tasks, Definition, Insights, Secrets, Trash, and Settings live in a tabbed reference region on the **right**. A slim header carries the project name, an "Open another project" affordance, and a Settings toggle, so global Settings stays reachable without leaving the window.
+Each project window is one project's cockpit. Since v11 "Hearth" it is **one row of tabs** — **Sessions**, **Tasks**, **Definition**, **Insights**, **Worktrees** — with **Secrets**, **Trash** and **Settings** as icons at the end of the row. A project opens on **Sessions**. A slim header carries the project name, the live run status (wildfire phase, current task, Stop), an "Open another project" affordance and a Settings shortcut (<kbd>Cmd</kbd>+<kbd>,</kbd>). The integrated terminal stays docked as a footer bar (toggle with <kbd>Cmd</kbd>+<kbd>`</kbd>) — see [Integrated Terminal](#integrated-terminal).
 
-<GuiLayoutSvg className="my-8 block w-full overflow-hidden rounded-xl border border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-[#16181d]" />
+This replaces the v8–v10 split layout (agent chat on the left, a tabbed reference panel on the right) and its "focus chat" toggle. The old Branches and Logs sub-tabs of the chat pane are gone too: worktrees have their own [tab](#worktrees), and past sessions live in the Sessions tab's [History](#history).
 
-- **Chat pane (left, primary)** — the live agent terminal, with **Branches** and **Logs** as sibling tabs. The header carries the mode badge and the [wildfire control](#wildfire).
-- **Reference region (right)** — a tabbed panel: Tasks, Definition, Insights, Secrets, Trash, Settings. Resizable via a drag divider (~560px first-run default, persisted in `localStorage[wf-right-panel-width]`), and hideable.
-- **Integrated terminal** — docked as a footer bar (toggle with <kbd>Cmd</kbd>+<kbd>`</kbd>). See [Integrated Terminal](#integrated-terminal).
+### Sessions
 
-**Focus chat:** the header toggle (`Maximize2`/`Minimize2`) — or double-clicking the divider — hides the right reference region so chat goes full-width. Chat-left is the only layout; there is no side-swap toggle. The focus state persists per project (`wf-chat-focus-<projectId>`), and a tray focus-request for Tasks reveals the reference region if it was collapsed.
+A **session** is an agent at work in the project. See [Sessions](/docs/concepts/sessions) for the model; this tab is where you start, follow and finish them.
 
 <img
-  src="/screenshots/project-tasks.webp"
-  alt="Project window with the agent chat pane on the left and the Tasks reference tab open on the right"
+  src="/screenshots/sessions.webp"
+  alt="Sessions tab with interactive sessions, the automated group and History on the left, and the selected session’s terminal on the right"
   width="2000"
-  height="1355"
+  height="1529"
   loading="lazy"
   decoding="async"
   className="my-6 h-auto w-full rounded-xl border border-zinc-200 dark:border-zinc-800"
 />
 
-### Chat Pane
+- **Toolbar** — **New session** on the left starts an interactive session. On the right, under *Automate*, sit the automated modes: [Wildfire](#wildfire) (fire-orange and confirm-gated), **Generate**, **Plan** and **Run All**. When the project has a workflow configured, a **lanes** control next to Run All picks how many ready tasks run at once (parallel Run All).
+- **Session list** — grouped *Interactive* (the project's chat, always the first row, plus sessions you started by hand) and *Automated* (task runs, Run All lanes, wildfire, Generate, Plan, and work waiting to be finished). Each row shows state, workspace (main checkout or branch), agent and slot, with **Stop**, **Resume** and **Finish…** where they apply. The list is resizable.
+- **Terminal** — the selected session's live terminal fills the right side; type into it to talk to that agent.
 
-#### Chat
+The tab carries a count of sessions that are running or waiting to be finished, turning amber when one needs you (an approval prompt, a failed finish, a pull request with failing checks).
 
-The Chat tab streams the live agent terminal from the daemon (`AgentService.SubscribeScreen`), and you can type input directly. Tasks the agent creates during chat appear in real-time in the Tasks tab without a manual refresh.
+#### New session
+
+The **New session** dialog asks where the session works:
+
+| Workspace | What you get |
+|-----------|--------------|
+| **New worktree** | Its own branch and folder; nothing touches your checkout. A **Start from** list picks any local or remote branch to start from — a pull request opened when the session finishes targets that branch. When you stop it, the work waits for a finish action. |
+| **Existing worktree** | Picks up a stopped session where it left off: same branch, same folder, and its last conversation when the agent can continue it. |
+| **Main checkout** | Works directly in the project folder, on the branch checked out there. No branch and nothing to finish — its edits are simply there. |
+
+You write the opening prompt, optionally pick a different agent, and start (<kbd>Cmd</kbd>/<kbd>Ctrl</kbd>+<kbd>Enter</kbd>). A hand-started session runs **next to** whatever the project is already doing — it never replaces the running agent. Up to 16 agents can run per project.
 
 <img
-  src="/screenshots/chat-active.webp"
-  alt="Project window with a live Chat session — agent output streaming in the left pane while the task list updates on the right"
+  src="/screenshots/session-new.webp"
+  alt="New session dialog with New worktree selected, a Start from branch list, an optional prompt and an agent picker"
   width="2000"
-  height="1355"
+  height="1529"
   loading="lazy"
   decoding="async"
   className="my-6 h-auto w-full rounded-xl border border-zinc-200 dark:border-zinc-800"
 />
 
-The toolbar above the terminal exposes the agent modes — **Generate**, **Plan**, **Run All**, and **Stop**. Wildfire is deliberately absent from this menu: it starts only through its own confirm-gated control (below).
+#### Finishing work
 
-#### Branches
-
-A live view of every active worktree and branch with status (in development, merged, conflict) and inline actions to merge, delete, or open in your editor.
+Work in a worktree ends with a [finish action](/docs/concepts/sessions#finish-actions): **Open PR**, **Push branch**, **Merge locally**, **Keep branch**, **Keep worktree** or **Discard** (behind a confirm). A finish bar appears above the terminal of a session that is waiting, and **Finish…** on its row opens the same choices. If a pull request or push cannot be completed, the daemon's reason is shown inline and the work stays exactly where it is — it is never merged locally instead.
 
 <img
-  src="/screenshots/branches.webp"
-  alt="Branches tab listing watchfire worktrees with merge status badges"
+  src="/screenshots/session-finish.webp"
+  alt="A worktree session with the finish actions Open PR, Push branch, Merge locally, Keep branch, Keep worktree and Discard above its terminal"
   width="2000"
-  height="1355"
+  height="1529"
   loading="lazy"
   decoding="async"
   className="my-6 h-auto w-full rounded-xl border border-zinc-200 dark:border-zinc-800"
 />
 
-#### Logs
+#### Pull requests and follow-ups
 
-Per-task session history. The Logs tab renders formatted conversation transcripts (User/Assistant messages with tool call summaries) for every supported backend — Claude Code, Codex, opencode, Gemini, Copilot, Cursor — and falls back to raw PTY scrollback when no transcript is available.
+Tasks and sessions whose finish opened a pull request carry a **PR badge** with its state, checks and review verdict, refreshed by the daemon through `gh`. A pull request with failing checks or requested changes is listed under Needs attention; **Follow up** opens a session on the pull request's own branch with the failing checks and review feedback as its prompt — finish it with **Push branch** to update the pull request.
+
+#### History
+
+Sessions that have ended stay listed under **History**, newest first — one row per conversation, with when it ended, how long it ran, the agent and the tokens it used (a resumed chat shows a "resumed N×" note instead of appearing twice). Picking one shows its transcript in place of the terminal, drawn as a conversation: your messages set apart like prompt lines, the agent's replies as formatted text with code blocks, and runs of tool calls folded into one line ("Bash ×3 · Read"). History is read from the session logs on disk, so it survives a daemon or app restart. Chats that were opened and closed without anything said are folded behind a "Show N empty chats" link.
+
+A past session has a **Resume** button: it starts a live session that continues that conversation, in the folder it ran in. Resume works for Claude Code sessions that left a transcript, and is refused with the reason when the folder is gone or there is no conversation to continue.
 
 <img
-  src="/screenshots/project-logs.webp"
-  alt="Logs tab listing past task and chat sessions with timestamps and statuses"
+  src="/screenshots/session-history.webp"
+  alt="A past chat opened from History as a formatted conversation with folded tool calls and a Resume button"
   width="2000"
-  height="1355"
+  height="1529"
   loading="lazy"
   decoding="async"
   className="my-6 h-auto w-full rounded-xl border border-zinc-200 dark:border-zinc-800"
@@ -194,25 +207,24 @@ Per-task session history. The Logs tab renders formatted conversation transcript
 
 ### Wildfire
 
-Autonomous [wildfire mode](/docs/concepts/agent-modes#wildfire) — the Execute → Refine → Generate loop — is a first-class control in the Project View header:
+Autonomous [wildfire mode](/docs/concepts/agent-modes#wildfire) — the Execute → Refine → Generate loop — is a first-class control in the Sessions toolbar:
 
 - **Start** goes through a **confirm-before-start modal**: wildfire is autonomous, runs unattended, and spends tokens continuously, so there is no one-click start.
-- While running, a live **phase stepper** shows Execute → Refine → Generate with a flame pulsing on the active phase, plus the current task being worked and a **Stop** control.
+- While running, the project header shows a live **phase stepper** — Execute → Refine → Generate with a flame pulsing on the active phase — plus the current task being worked and a **Stop** control.
 - A compact single-line variant (`Wildfire · Execute`) surfaces on mission-control cards/rows and in the mini-monitor, so the loop is visible from anywhere.
 
-The control drives the same gRPC surface as the TUI (`StartAgent` with `mode = "wildfire"`, phase read from `AgentStatus.wildfire_phase`) — GUI and TUI wildfire are the same daemon feature.
+The control drives the same gRPC surface as the TUI (`StartAgent` with `mode = "wildfire"`, phase read from `AgentStatus.wildfire_phase`) — GUI and TUI wildfire are the same daemon feature. Wildfire stays single-lane.
 
-### Reference Region
+### Tasks
 
-#### Tasks
 
-Tasks are grouped by status (Draft, Ready, Done) with search, filters, and a "New Task" button. Each row shows a compact agent badge when its `agent` field overrides the project default. Active rows ("In Development" / "Todo") carry a `GripVertical` handle on the left for drag-to-reorder; the row body itself stays click-to-open so a single click still launches the edit modal. The "Failed" and "Done" groups render non-sortable rows.
+The Tasks tab is the queue: tasks grouped by status (Draft, Ready, Done) with search, filters, a "New Task" button, and **Import** — which lists the repository's GitHub issues (through `gh`) and turns the ones you check into tasks, as drafts by default. A pull request opened for an imported task closes its issue. Running work is followed in the [Sessions](#sessions) tab, not here. Each row shows a compact agent badge when its `agent` field overrides the project default. Active rows ("In Development" / "Todo") carry a `GripVertical` handle on the left for drag-to-reorder; the row body itself stays click-to-open so a single click still launches the edit modal. The "Failed" and "Done" groups render non-sortable rows.
 
 <img
   src="/screenshots/task-list.webp"
-  alt="Task list grouped into In Development and Done sections, with status badges on each row"
+  alt="Tasks tab listing a project’s tasks with status badges, and Quick Add, Import and New Task in the toolbar"
   width="2000"
-  height="1355"
+  height="1529"
   loading="lazy"
   decoding="async"
   className="my-6 h-auto w-full rounded-xl border border-zinc-200 dark:border-zinc-800"
@@ -220,76 +232,77 @@ Tasks are grouped by status (Draft, Ready, Done) with search, filters, and a "Ne
 
 Opening a task brings up the task editor — title, prompt, acceptance criteria, status, and an agent picker with a leading **Project default** option. The `prompt` and `acceptance_criteria` fields use the rich [markdown editor](#rich-markdown-editor); the title stays a plain input. The form preserves its contents during background polling, so edits aren't lost when the task list refreshes.
 
-<img
-  src="/screenshots/task-edit.webp"
-  alt="Task edit modal with title, prompt, acceptance criteria, status toggle, and agent selector"
-  width="2000"
-  height="1355"
-  loading="lazy"
-  decoding="async"
-  className="my-6 h-auto w-full rounded-xl border border-zinc-200 dark:border-zinc-800"
-/>
-
 The task modal also carries an **Inspect** tab — done tasks land on it directly — rendering the task's diff as an inline file-by-file viewer:
 
-- **Pre-merge** — diffs are computed as `<merge-base>...HEAD` on the `watchfire/<n>` branch.
+- **Pre-merge** — diffs are computed as `<merge-base>...HEAD` on the task's branch (recorded on the task the first time it runs).
 - **Post-merge** — the diff is reconstructed by locating the merge commit via `git log --grep`.
 - **Output** — a structured `FileDiffSet`, `cap at 10000 lines`.
 - **Cache** — results are cached at `~/.watchfire/diff-cache/<project_id>/<task_number>.json`.
 
 Backed by the `internal/daemon/diff` package.
 
-#### Definition
+### Definition
 
 The project definition — the persistent context every agent reads before starting work — edited in the rich [markdown editor](#rich-markdown-editor) with debounced autosave. Use it for architecture, key files, conventions, and constraints.
 
 <img
   src="/screenshots/project-definition.webp"
-  alt="Project Definition tab showing the Watchfire definition rendered as markdown"
+  alt="Definition tab with the project definition open in the Markdown editor"
   width="2000"
-  height="1355"
+  height="1529"
   loading="lazy"
   decoding="async"
   className="my-6 h-auto w-full rounded-xl border border-zinc-200 dark:border-zinc-800"
 />
 
-#### Insights
+### Insights
 
-{/* TODO: capture project-insights.png on a Beacon GUI */}
+A per-project view of agent activity. Since v11 it leads with **sessions** — one agent run each: a chat, a hand-started session, a task run, a wildfire phase — counted from the session logs, so work that never became a task is counted too. The tab header carries an `<ExportPill>` that opens the export dialog scoped to the current project (CSV or Markdown via `InsightsService.ExportReport`; exports still report tasks).
 
-A per-project view of agent activity, aggregated from the `<n>.metrics.yaml` records under `.watchfire/tasks/`. The tab header carries an `<ExportPill>` that opens the export dialog scoped to the current project (CSV or Markdown via `InsightsService.ExportReport`).
+<img
+  src="/screenshots/insights.webp"
+  alt="Insights tab showing sessions run, lines changed, tokens spent and agent time, the sessions-per-day calendar, the agent breakdown and task durations"
+  width="2000"
+  height="1529"
+  loading="lazy"
+  decoding="async"
+  className="my-6 h-auto w-full rounded-xl border border-zinc-200 dark:border-zinc-800"
+/>
 
 Layout, top to bottom:
 
-- **KPI strip** — totals for tasks completed, duration, tokens, and cost in the selected window
-- **Code KPI strip** — what the agents *shipped*: **Commits**, **Net lines** (signed, with the `+added / −removed` pair as a sub-line), **Files touched**, and **Merge rate** (with a `· N via PR` hint)
-- **Stacked-bar tasks-per-day** — one bar per day, stacked by exit reason
-- **Code-churn-by-day** — lines added stacked over lines removed, per day, next to the tasks-per-day bars
-- **Agent donut** — share of tasks by backend
-- **Agent breakdown** — the per-agent table includes **Commits** and **Net** columns, so output per agent is comparable, not just task count
-- **Duration histogram** — distribution of task durations
+- **Headline KPIs** — **Sessions run** (interactive / automated), **Lines changed** (added / removed), **Tokens spent** and **Agent time**
+- **Second row** — tasks done, success rate and merge rate
+- **Sessions per day** — a calendar grid: one square per day, a column per week, shaded by how many sessions ended that day. Weekly, monthly and "vs lines" views keep bars.
+- **Code-churn-by-day** — lines added stacked over lines removed, per day
+- **Agent breakdown** — sessions, tokens, commits and net lines per backend
+- **Duration histogram** — distribution of session durations
 
-Code surfaces only render when real data exists, with an honest **"Code stats based on N of M tasks"** caption — tasks completed before v8.0 have no code metrics and are counted as missing rather than skewing totals to zero.
+Tokens are summed from each session's transcript when it ends; only Claude Code transcripts carry usage today, so the tab says how many sessions the total is built from when it is not all of them. Code surfaces carry the same honest **"based on N of M"** caption.
 
-The header includes a window selector with `7d` / `30d` / `90d` / `All` options. The selection persists across reloads via `localStorage[wf-insights-window]`.
+The header includes a window selector with `7d` / `30d` / `90d` / `All` options. It opens on **All** (per-day view); a window you pick is remembered via `localStorage[wf-insights-window]`.
 
-See the [Insights concept page](/docs/concepts/insights) for the underlying metrics package, the per-task record schema, and how the rollup composes.
+See the [Insights concept page](/docs/concepts/insights) for the underlying metrics package, the per-session and per-task records, and how the rollup composes.
 
-#### Secrets
+### Worktrees
+
+Every worktree Watchfire made for the project — folder, branch, task and merge status. Worktrees a running session is working in are marked, and merge and remove are disabled for them. Inline actions merge a branch into the checked-out branch, remove a worktree, or **prune** worktrees whose folder no longer exists. Branches whose worktree is already gone are listed underneath, so they can still be merged or deleted. Replaces the pre-v11 Branches sub-tab.
+
+### Secrets
 
 Agent-readable instructions for accessing external services — CLI tools that need to be authenticated, environment variables, API keys, and where to find them.
 
 <img
   src="/screenshots/project-secrets.webp"
-  alt="Project Secrets tab showing Markdown setup instructions for CLI tools, env vars, and credentials"
+  alt="Secrets view with its Markdown editor for setup instructions, shown empty"
   width="2000"
-  height="1355"
+  height="1529"
   loading="lazy"
   decoding="async"
   className="my-6 h-auto w-full rounded-xl border border-zinc-200 dark:border-zinc-800"
 />
 
-#### Trash
+### Trash
 
 Soft-deleted tasks live here until you restore or permanently delete them.
 
@@ -297,21 +310,34 @@ Soft-deleted tasks live here until you restore or permanently delete them.
   src="/screenshots/project-trash.webp"
   alt="Project Trash tab in its empty state"
   width="2000"
-  height="1355"
+  height="1529"
   loading="lazy"
   decoding="async"
   className="my-6 h-auto w-full rounded-xl border border-zinc-200 dark:border-zinc-800"
 />
 
-#### Settings
+### Settings
 
 Per-project configuration — name, color (which propagates everywhere instantly), default agent, and the automation toggles for auto-merge, auto-delete branches, and auto-start tasks. The Danger Zone unregisters the project; no files are deleted.
 
+The **Workflow** section (v11, hidden against an older daemon) sets how sessions branch, where they work and how they finish — the GUI twin of [`watchfire workflow`](/docs/commands/workflow):
+
+| Field | Meaning |
+|-------|---------|
+| **When done** | The project's [finish action](/docs/concepts/sessions#finish-actions): ask, open PR, push, merge, keep branch, keep worktree — or the legacy auto-merge path. Setting one overrides the Auto-merge / Auto-delete toggles. |
+| **Open PRs as draft** | Open pull requests as drafts |
+| **Base ref** | Where new branches start, e.g. `upstream/main` (fetched first) |
+| **Branch name template** | `{number}` `{slug}` `{issue}` `{id}`; default `watchfire/{number}-{slug}` |
+| **Push remote** / **PR base repo** / **PR base branch** | Where branches are pushed and which repository and branch pull requests target — for fork workflows |
+| **Worktree root** | Create worktrees outside the project |
+| **Setup command** | Runs once in each new worktree before the agent starts |
+| **Max parallel** | Default lanes for parallel Run All |
+
 <img
   src="/screenshots/project-settings.webp"
-  alt="Project Settings tab showing name, color picker, agent dropdown, automation toggles, and a Danger Zone"
+  alt="Project settings showing name, color picker, agent dropdown, automation toggles and the Workflow section"
   width="2000"
-  height="1355"
+  height="1529"
   loading="lazy"
   decoding="async"
   className="my-6 h-auto w-full rounded-xl border border-zinc-200 dark:border-zinc-800"
@@ -341,7 +367,7 @@ An always-on-top floating mini-window for a glanceable, ambient view of the whol
 
 ## Integrated Terminal
 
-Each project window includes a built-in shell terminal, separate from the agent Chat terminal. It appears as a footer bar at the bottom of the Project View.
+Each project window includes a built-in shell terminal, separate from the agents' session terminals. It appears as a footer bar at the bottom of the Project View.
 
 ### Opening the Terminal
 
@@ -360,7 +386,7 @@ The footer bar expands upward into a resizable bottom panel. Drag the top edge t
 | **Nerd Font support** | Rich terminal rendering with icons and glyphs |
 | **Session cleanup** | Sessions persist across panel collapse; closing a tab (X) or the window tears down only that window's sessions |
 
-This is a general-purpose shell — use it for running builds, git commands, or anything else without leaving the GUI. The agent Chat terminal in the chat pane streams the coding agent's output from the daemon and is a separate interface.
+This is a general-purpose shell — use it for running builds, git commands, or anything else without leaving the GUI. The session terminals in the Sessions tab stream the coding agents' output from the daemon and are a separate interface.
 
 ## Task Status Display
 
@@ -380,9 +406,9 @@ The surface uses a macOS-style two-pane layout: the left sidebar lists eight cat
 
 <img
   src="/screenshots/global-settings.webp"
-  alt="Global Settings showing Appearance theme picker, defaults for new projects, and agent binary paths with auto-detection status"
+  alt="Global Settings on the Integrations pane, with the Telegram bot bridge configured"
   width="2000"
-  height="1355"
+  height="1529"
   loading="lazy"
   decoding="async"
   className="my-6 h-auto w-full rounded-xl border border-zinc-200 dark:border-zinc-800"

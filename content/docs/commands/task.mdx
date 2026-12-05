@@ -45,6 +45,38 @@ The parser is shared with the GUI's Quick Add modal and the TUI overlay (<kbd>A<
 
 Everything is written through the validated `TaskService` batch path — every task is validated before **any** is written, and numbering is atomic — so a quick-added task can't reproduce the malformed-YAML class of bug, and positions preserve your input order.
 
+### task import
+
+Create tasks from GitHub issues (v11). Uses the `gh` CLI's login.
+
+```bash
+watchfire task import 412 415
+watchfire task import --label bug --assignee @me
+watchfire task import --query "flaky test" --all
+```
+
+With issue numbers, it imports exactly those. Without numbers, it lists the issues matching the filters and asks which to import.
+
+Issues are read from the project's pull request base repository when one is set, otherwise from the repository its push remote points at.
+
+| Flag | Description |
+|------|-------------|
+| `--repo <owner/name>` | Repository to read issues from |
+| `--query <terms>` | Free-text search terms (GitHub issue search syntax) |
+| `--label <label>` | Only issues with this label (repeatable) |
+| `--assignee <login>` | Only issues assigned to this login (`@me` for yourself) |
+| `--state <state>` | Issue state: `open` (default), `closed` or `all` |
+| `--limit <n>` | Maximum issues to list, 1–100 (default 30) |
+| `--all` | Import every listed issue without asking |
+| `--ready` | Create the tasks as `ready` instead of `draft` |
+| `--comments` | Include the issue's comments in the task prompt |
+| `--finish <action>` | [Finish action](/docs/concepts/sessions#finish-actions) for the created tasks |
+| `--list` | Only list the matching issues; import nothing |
+
+Tasks are created as **drafts** unless `--ready` is given. Issue text is written by other people, so read it before an agent acts on it. An issue that already has a task is skipped. With the `pr` finish action, the pull request closes the issue.
+
+The TUI's <kbd>g</kbd> and **Import** in the GUI's Tasks tab do the same.
+
 ### task list
 
 List all tasks in the project.

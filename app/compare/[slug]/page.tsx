@@ -345,6 +345,11 @@ export default async function CompareSlugPage(props: PageProps) {
                 {comparison.rivalHomepage.replace(/^https?:\/\//, "")}
               </a>
             </p>
+            <p className="mt-3 text-xs text-zinc-500 dark:text-zinc-500">
+              What we say about {comparison.rivalName} reflects our
+              understanding when this page was written and may be out of
+              date. Check its own documentation before deciding.
+            </p>
           </div>
         </section>
 

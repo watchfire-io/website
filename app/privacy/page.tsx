@@ -14,12 +14,12 @@ import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { siteUrl } from "@/lib/site";
 
-const LAST_UPDATED = "2026-05-04";
+const LAST_UPDATED = "2026-12-05";
 
 export const metadata: Metadata = {
   title: "Privacy",
   description:
-    "Watchfire's privacy policy: no telemetry or analytics in the software, GA4-only on the site, no cross-site tracking, and clear opt-out instructions.",
+    "Watchfire's privacy policy: your code, prompts and tasks stay on your machine; release builds send anonymous usage events; the site uses GA4 only, with no cross-site tracking.",
   alternates: {
     canonical: `${siteUrl}/privacy`,
   },
@@ -118,11 +118,12 @@ export default function PrivacyPage() {
               Privacy
             </h1>
             <p className="mt-4 text-base leading-relaxed text-zinc-600 dark:text-zinc-400 sm:text-lg">
-              Watchfire is a developer tool that runs on your machine. The
-              software does not phone home, does not collect telemetry, and
-              does not send your code anywhere unless you wire it up to do
-              so. This page explains what that means in practice, and what
-              the website at watchfire.io does with visitor data.
+              Watchfire is a developer tool that runs on your machine. It
+              does not send your code, prompts or tasks anywhere unless you
+              wire it up to do so. Release builds do send a small set of
+              anonymous usage events, described below. This page explains
+              what that means in practice, and what the website at
+              watchfire.io does with visitor data.
             </p>
             <p className="mt-3 font-mono text-xs text-zinc-500 dark:text-zinc-500">
               Last updated: {LAST_UPDATED}
@@ -172,11 +173,26 @@ export default function PrivacyPage() {
             </Lede>
             <Body>
               <p>
-                Watchfire itself does not phone home. There is no telemetry,
-                no analytics, no usage reporting, no crash reporting, and no
-                automatic update check that sends your data anywhere. The
-                daemon does not open an outbound connection on your behalf
-                unless you have explicitly configured one.
+                <strong>Anonymous usage events.</strong> Release builds of
+                the daemon send usage events to PostHog (EU region). Each
+                event carries an event name (daemon started; project
+                created, unregistered or re-identified; agent started or
+                stopped; session started or finished; settings updated; MCP
+                client installed), which client it came from (CLI, TUI, GUI
+                or API), the Watchfire version, and a random installation ID
+                stored in <code>~/.watchfire/installation_id</code>. Some
+                events add the agent mode, whether a session ran in the main
+                checkout, the finish action chosen, or the MCP client name.
+                No code, prompts, file paths, project names or task content
+                are included. There is currently no setting that turns
+                these events off; a daemon built from source without a
+                PostHog key sends none.
+              </p>
+              <p>
+                <strong>Update checks.</strong> Watchfire checks GitHub
+                Releases for new versions according to the update settings
+                in <code>~/.watchfire/settings.yaml</code>. You can turn the
+                startup check off there. There is no crash reporting.
               </p>
               <p>
                 Project files, task YAML, prompts, terminal transcripts, and
@@ -188,7 +204,7 @@ export default function PrivacyPage() {
               </p>
               <p>
                 When you invoke an agent backend &mdash; Claude Code, OpenAI
-                Codex, opencode, Gemini CLI, or GitHub Copilot CLI &mdash;
+                Codex, opencode, Gemini CLI, GitHub Copilot CLI, or Cursor Agent &mdash;
                 the prompts, file contents, and tool outputs that backend
                 needs are sent to that backend&apos;s provider, governed by
                 that provider&apos;s own terms and privacy policy. Watchfire
@@ -229,7 +245,8 @@ export default function PrivacyPage() {
                 only when you configure a destination URL, bot token, or
                 signing secret through the GUI, the CLI, or your project
                 configuration. With no integrations configured, the daemon
-                makes no outbound calls of any kind.
+                makes no outbound calls beyond the usage events and update
+                checks described in section 1.
               </p>
               <p>
                 Outbound webhooks are signed with HMAC-SHA256 over the raw

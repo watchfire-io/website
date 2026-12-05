@@ -43,7 +43,7 @@ export async function GET(request: Request) {
   const title = url.searchParams.get("title") || "Documentation";
   const description =
     url.searchParams.get("description") ||
-    "Better context. Better code. Watchfire turns clear specs into scoped tasks for AI coding agents.";
+    "Mission control for your coding agents. Every agent, every project, one place.";
   const section = url.searchParams.get("section") || sectionLabel(slug);
 
   // `art` opts a card into per-post artwork. Blog posts pass their slug so the

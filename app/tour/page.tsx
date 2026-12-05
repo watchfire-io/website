@@ -87,7 +87,7 @@ const howToLd: HowTo = {
       "@type": "HowToStep",
       position: 3,
       name: "Launch the TUI",
-      text: "Open the TUI to browse tasks, switch projects, and watch the live agent terminal. Every panel is keyboard-driven.",
+      text: "Open the TUI to see every session at work, browse tasks, and watch the live agent terminal. Every panel is keyboard-driven.",
       url: `${siteUrl}/tour#step-3`,
     },
     {
@@ -101,14 +101,14 @@ const howToLd: HowTo = {
       "@type": "HowToStep",
       position: 5,
       name: "Watch it run",
-      text: "The daemon spins up one git worktree per task on watchfire/<n>, sandboxes the agent, streams its terminal, and merges the branch back to main when it's done.",
+      text: "The daemon spins up one git worktree per task on watchfire/<n>, sandboxes the agent, streams its terminal, and when it's done merges the branch back to main — or opens a pull request, if that is the project's finish action.",
       url: `${siteUrl}/tour#step-5`,
     },
     {
       "@type": "HowToStep",
       position: 6,
       name: "Manage every project at once",
-      text: "Open Watchfire.app to run every project in its own window, follow live agent transcripts, and watch the whole fleet from the mission-control dashboard.",
+      text: "Open Watchfire.app to run every project in its own window, start sessions side by side, follow live agent terminals, and watch the whole fleet from the mission-control dashboard.",
       url: `${siteUrl}/tour#step-6`,
     },
   ],
@@ -239,7 +239,7 @@ const agentModes = [
   },
   {
     name: "Start All",
-    summary: "Drain every ready task sequentially, one worktree per task.",
+    summary: "Drain every ready task, one worktree per task — one at a time or in parallel lanes.",
   },
   {
     name: "Wildfire",
@@ -702,7 +702,7 @@ export default function TourPage() {
           number={3}
           label="Launch the TUI"
           heading="Drive the whole thing from the terminal."
-          intro="watchfire opens a Bubbletea TUI: task list on the left, live agent terminal on the right, status bar at the bottom. Everything is keyboard-driven and works the same over SSH."
+          intro="watchfire opens a Bubbletea TUI on its Sessions tab: everything at work in the project on the left, the selected session&rsquo;s live terminal on the right, status bar at the bottom. Everything is keyboard-driven and works the same over SSH."
           visual={
             <div className="aspect-[400/280] w-full">
               <TuiPreviewSvg className="h-full w-full" />
@@ -710,10 +710,12 @@ export default function TourPage() {
           }
           callouts={
             <>
-              <Callout index={1} title="Task list">
-                Every task in the current project, grouped by status. Press{" "}
-                <code>j</code>/<code>k</code> to move, <code>s</code> to start
-                the selected one.{" "}
+              <Callout index={1} title="Sessions">
+                Interactive sessions, automated runs and History — one row per
+                past conversation. <code>Enter</code> attaches to a running
+                session, <code>n</code> starts a new one, <code>r</code>{" "}
+                resumes a past one. The task queue is one tab over
+                (<code>2</code>).{" "}
                 <Link
                   href="/docs/components/cli"
                   className="text-fire-600 underline-offset-2 hover:underline dark:text-fire-400"
@@ -722,8 +724,8 @@ export default function TourPage() {
                 </Link>
               </Callout>
               <Callout index={2} title="Agent terminal">
-                The right pane streams the running agent&rsquo;s PTY — exactly
-                what you&rsquo;d see if you ran the CLI by hand.{" "}
+                The right pane streams the selected session&rsquo;s PTY —
+                exactly what you&rsquo;d see if you ran the CLI by hand.{" "}
                 <Link
                   href="/docs/keyboard-shortcuts"
                   className="text-fire-600 underline-offset-2 hover:underline dark:text-fire-400"
@@ -829,7 +831,7 @@ export default function TourPage() {
           number={5}
           label="Watch it run"
           heading="One worktree per task. The daemon is the conductor."
-          intro="When a task starts, the daemon creates a fresh git worktree on watchfire/<n>, sandboxes the agent inside it, and streams its terminal. When the agent finishes, the branch merges back to main."
+          intro="When a task starts, the daemon creates a fresh git worktree on watchfire/<n>, sandboxes the agent inside it, and streams its terminal. When the agent finishes, the branch merges back to main — or becomes a pull request, if you set that finish action."
           visual={
             <div className="aspect-[460/280] w-full">
               <WorktreeDiagram />
@@ -846,9 +848,11 @@ export default function TourPage() {
                 <code>~/.ssh</code>, <code>~/.aws</code>, and{" "}
                 <code>.env</code> are off-limits.
               </Callout>
-              <Callout index={3} title="Auto-merge">
+              <Callout index={3} title="Finish your way">
                 When <code>success: true</code> lands in the task file, the
-                daemon merges the branch back to main and deletes the worktree.
+                daemon merges the branch back to main and deletes the worktree
+                — or, with a finish action set, opens a pull request, pushes,
+                or keeps the work for you to decide.
               </Callout>
               <p className="text-[12px] text-zinc-500 dark:text-zinc-500">
                 Architecture deep-dive:{" "}
@@ -872,7 +876,7 @@ export default function TourPage() {
           number={6}
           label="Multi-project"
           heading="Run many projects, each in its own window."
-          intro="Watchfire.app is an Electron client over the same daemon — a mission-control home window for the whole fleet, plus an independent window per project with the agent chat as the wide main pane and a tabbed reference panel beside it."
+          intro="Watchfire.app is an Electron client over the same daemon — a mission-control home window for the whole fleet, plus an independent window per project that opens on its Sessions tab: every agent at work, the selected one&rsquo;s terminal beside it."
           visual={
             <div className="aspect-[800/460] w-full">
               <GuiLayoutSvg className="h-full w-full" />
@@ -885,15 +889,17 @@ export default function TourPage() {
                 dashboard — what&rsquo;s running, what needs attention. Click a
                 project to open it in its own window.
               </Callout>
-              <Callout index={2} title="Chat up front">
-                The agent terminal is the wide left pane of each project
-                window. Pick a backend, start any mode — Wildfire included —
-                and watch it stream.
+              <Callout index={2} title="Sessions up front">
+                Start an interactive session with a prompt — in a new worktree
+                or the main checkout — or kick off Wildfire, Generate, Plan or
+                Run All. Sessions run side by side; pick one to watch its
+                terminal, and choose Finish&hellip; to open a pull request,
+                push, merge, keep or discard its work.
               </Callout>
-              <Callout index={3} title="Reference tabs">
-                Tasks, Definition, Insights, Secrets, Trash, Settings — a
-                tabbed panel on the right. Hide it when you want the chat
-                full-width.
+              <Callout index={3} title="One row of tabs">
+                Sessions, Tasks, Definition, Insights, Worktrees — plus
+                Secrets, Trash and Settings as icons. Past sessions stay under
+                History, readable as conversations and resumable.
               </Callout>
               <p className="text-[12px] text-zinc-500 dark:text-zinc-500">
                 Full GUI walkthrough:{" "}

@@ -16,15 +16,16 @@ export const faqItems: FAQItem[] = [
       <>
         Watchfire wraps any of those CLIs in a per-task git worktree and a
         platform sandbox, fed by structured task files and reviewed through clean
-        transcripts. Each project runs one agent at a time, but every project on
-        your machine runs concurrently — so you can spread work across repos and
-        let it drain in parallel, then inspect every change before it lands on
-        your default branch. The agent stays the same; the workflow around it
+        transcripts. A project can run several agents side by side — each
+        session in its own worktree — and every project on your machine runs
+        concurrently, so you can spread work across repos, let it drain in
+        parallel, and decide how each change lands: a pull request, a push, a
+        local merge, or kept for review. The agent stays the same; the workflow around it
         gets safer and repeatable.
       </>
     ),
     answerText:
-      "Watchfire wraps any of those CLIs in a per-task git worktree and a platform sandbox, fed by structured task files and reviewed through clean transcripts. Each project runs one agent at a time, but every project on your machine runs concurrently — so you can spread work across repos and let it drain in parallel, then inspect every change before it lands on your default branch. The agent stays the same; the workflow around it gets safer and repeatable.",
+      "Watchfire wraps any of those CLIs in a per-task git worktree and a platform sandbox, fed by structured task files and reviewed through clean transcripts. A project can run several agents side by side — each session in its own worktree — and every project on your machine runs concurrently, so you can spread work across repos, let it drain in parallel, and decide how each change lands: a pull request, a push, a local merge, or kept for review. The agent stays the same; the workflow around it gets safer and repeatable.",
   },
   {
     question: "How does Watchfire compare to Aider, Cursor, or Devin?",
@@ -33,8 +34,8 @@ export const faqItems: FAQItem[] = [
         Short version: those are agents (or in Cursor&rsquo;s case, an
         editor with an agent mode); Watchfire is an orchestrator that
         runs the coding-agent CLIs you already trust inside sandboxed
-        per-task git worktrees, with one agent per project and many
-        projects running concurrently.{" "}
+        per-task git worktrees, with several sessions per project and
+        many projects running concurrently.{" "}
         <Link
           href="/docs/compare"
           className="text-fire-600 hover:underline dark:text-fire-300"
@@ -45,7 +46,7 @@ export const faqItems: FAQItem[] = [
       </>
     ),
     answerText:
-      "Short version: those are agents (or in Cursor's case, an editor with an agent mode); Watchfire is an orchestrator that runs the coding-agent CLIs you already trust inside sandboxed per-task git worktrees, with one agent per project and many projects running concurrently. See the full comparison at /docs/compare for tool-by-tool positioning.",
+      "Short version: those are agents (or in Cursor's case, an editor with an agent mode); Watchfire is an orchestrator that runs the coding-agent CLIs you already trust inside sandboxed per-task git worktrees, with several sessions per project and many projects running concurrently. See the full comparison at /docs/compare for tool-by-tool positioning.",
   },
   {
     question: "Which agent backends are supported?",
@@ -74,10 +75,14 @@ export const faqItems: FAQItem[] = [
         Seatbelt (<code className="font-mono text-[0.9em]">sandbox-exec</code>)
         on macOS, Landlock (kernel 5.13+) with a Bubblewrap fallback on Linux —
         with{" "}
-        <code className="font-mono text-[0.9em]">~/.ssh</code>, credential
-        stores, and <code className="font-mono text-[0.9em]">.git/hooks</code>{" "}
-        blocked by default. Restart protection caps runaway loops before they
-        burn budget.{" "}
+        <code className="font-mono text-[0.9em]">~/.ssh</code>,{" "}
+        <code className="font-mono text-[0.9em]">~/.aws</code> and{" "}
+        <code className="font-mono text-[0.9em]">~/.gnupg</code> blocked by
+        default; on macOS,{" "}
+        <code className="font-mono text-[0.9em]">.env</code> files and{" "}
+        <code className="font-mono text-[0.9em]">.git/hooks</code> are also
+        write-protected. Restart protection stops chaining when the same task
+        restarts three times without completing.{" "}
         <Link
           href="/docs/concepts/sandboxing"
           className="text-fire-600 hover:underline dark:text-fire-300"
@@ -88,7 +93,7 @@ export const faqItems: FAQItem[] = [
       </>
     ),
     answerText:
-      "Every macOS and Linux session runs inside a platform-native sandbox — Seatbelt (sandbox-exec) on macOS, Landlock (kernel 5.13+) with a Bubblewrap fallback on Linux — with ~/.ssh, credential stores, and .git/hooks blocked by default. Restart protection caps runaway loops before they burn budget. Full sandboxing details live at /docs/concepts/sandboxing.",
+      "Every macOS and Linux session runs inside a platform-native sandbox — Seatbelt (sandbox-exec) on macOS, Landlock (kernel 5.13+) with a Bubblewrap fallback on Linux — with ~/.ssh, ~/.aws and ~/.gnupg blocked by default; on macOS, .env files and .git/hooks are also write-protected. Restart protection stops chaining when the same task restarts three times without completing. Full sandboxing details live at /docs/concepts/sandboxing.",
   },
   {
     question: "What platforms does Watchfire run on?",
@@ -129,13 +134,13 @@ export const faqItems: FAQItem[] = [
     answer: (
       <>
         The CLI (<code className="font-mono text-[0.9em]">watchfire</code>) and
-        the interactive TUI cover everything the GUI does — they all talk to the
-        same daemon over gRPC. The Electron GUI is just another client; pick
+        the interactive TUI cover the whole workflow — sessions, tasks, finish
+        actions and pull requests — and talk to the same daemon over gRPC. The Electron GUI is just another client; pick
         whichever fits your workflow, or use both side by side.
       </>
     ),
     answerText:
-      "The CLI (watchfire) and the interactive TUI cover everything the GUI does — they all talk to the same daemon over gRPC. The Electron GUI is just another client; pick whichever fits your workflow, or use both side by side.",
+      "The CLI (watchfire) and the interactive TUI cover the whole workflow — sessions, tasks, finish actions and pull requests — and talk to the same daemon over gRPC. The Electron GUI is just another client; pick whichever fits your workflow, or use both side by side.",
   },
   {
     question:
@@ -168,7 +173,9 @@ export const faqItems: FAQItem[] = [
         (against the merge base of{" "}
         <code className="font-mono text-[0.9em]">watchfire/&lt;n&gt;</code>) and
         post-merge (reconstructed from the merge commit), and a per-task
-        Insights record captures duration, tokens, and cost.{" "}
+        Insights record captures duration and, for Claude Code, tokens. Past
+        sessions stay in the Sessions tab&rsquo;s History, rendered as
+        conversations; Claude Code sessions can be resumed.{" "}
         <Link
           href="/docs/components/gui"
           className="text-fire-600 hover:underline dark:text-fire-300"
@@ -186,6 +193,6 @@ export const faqItems: FAQItem[] = [
       </>
     ),
     answerText:
-      "Every task has an inline file-by-file diff viewer that works pre-merge (against the merge base of watchfire/<n>) and post-merge (reconstructed from the merge commit), and a per-task Insights record captures duration, tokens, and cost. The GUI walkthrough lives at /docs/components/gui and Insights & metrics at /docs/concepts/insights.",
+      "Every task has an inline file-by-file diff viewer that works pre-merge (against the merge base of watchfire/<n>) and post-merge (reconstructed from the merge commit), and a per-task Insights record captures duration and, for Claude Code, tokens. Past sessions stay in the Sessions tab's History, rendered as conversations; Claude Code sessions can be resumed. The GUI walkthrough lives at /docs/components/gui and Insights & metrics at /docs/concepts/insights.",
   },
 ];

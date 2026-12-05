@@ -22,9 +22,11 @@ export default function GuiLayoutSvg({
     >
       <title id={titleId}>Watchfire.app project window layout</title>
       <desc id={descId}>
-        A schematic of a Watchfire project window showing the agent chat
-        terminal as the wide left pane, the tabbed reference region for tasks,
-        definition, and insights on the right, and the integrated terminal
+        A schematic of a Watchfire project window: one row of tabs — Sessions,
+        Tasks, Definition, Insights, Worktrees — opened on Sessions, with the
+        toolbar that starts sessions, the session list grouped into
+        Interactive, Automated and History on the left, the selected
+        session&apos;s terminal on the right, and the integrated terminal
         footer at the bottom.
       </desc>
       <defs>
@@ -53,95 +55,123 @@ export default function GuiLayoutSvg({
       <circle cx="42" cy="36" r="5" fill="#ff5f57" opacity="0.85" />
       <circle cx="58" cy="36" r="5" fill="#ffbd2e" opacity="0.85" />
       <circle cx="74" cy="36" r="5" fill="#28c940" opacity="0.85" />
-      <text x="400" y="40" fontSize="11" fontFamily="Outfit, system-ui, sans-serif" fill="#a1a1aa" textAnchor="middle">watchfire</text>
+      <text x="400" y="40" fontSize="11" fontFamily="Outfit, system-ui, sans-serif" fill="#a1a1aa" textAnchor="middle">website</text>
 
-      {/* Chat pane (left, primary) */}
+      {/* ── Tab row: Sessions · Tasks · Definition · Insights · Worktrees ── */}
       <g fontFamily="Outfit, system-ui, sans-serif">
-        <text x="38" y="74" fontSize="10" fill="#71717a" letterSpacing="1.4">CHAT · PRIMARY</text>
+        <rect x="38" y="62" width="86" height="24" rx="6" fill="#22262f" stroke="#2d3140" strokeWidth="1" />
+        <text x="50" y="78" fontSize="11" fill="#fafafa" fontWeight="600">Sessions</text>
+        {/* Sessions running or waiting to be finished */}
+        <rect x="98" y="67" width="18" height="14" rx="7" fill="#e29020" fillOpacity="0.22" />
+        <text x="107" y="77.5" fontSize="9" fill="#e29020" fontWeight="600" textAnchor="middle">4</text>
+        <rect x="38" y="90" width="86" height="2" rx="1" fill={`url(#${titleId}-accent)`} />
+        <text x="142" y="78" fontSize="11" fill="#71717a">Tasks</text>
+        <text x="188" y="78" fontSize="11" fill="#71717a">Definition</text>
+        <text x="256" y="78" fontSize="11" fill="#71717a">Insights</text>
+        <text x="312" y="78" fontSize="11" fill="#71717a">Worktrees</text>
 
-        <rect x="38" y="88" width="50" height="22" rx="5" fill="#22262f" stroke="#2d3140" strokeWidth="1" />
-        <text x="63" y="103" fontSize="10" fill="#fafafa" textAnchor="middle">Chat</text>
-        <text x="102" y="103" fontSize="10" fill="#71717a">Branches</text>
-        <text x="170" y="103" fontSize="10" fill="#71717a">Logs</text>
-
-        <rect x="358" y="88" width="112" height="22" rx="11" fill="#e07040" fillOpacity="0.14" stroke="#e07040" strokeOpacity="0.5" strokeWidth="1" />
-        <text x="414" y="103" fontSize="9" fill="#f0a070" textAnchor="middle">Wildfire · Execute</text>
-
-        <rect x="38" y="124" width="32" height="32" rx="6" fill="#e07040" fillOpacity="0.16" stroke="#e07040" strokeOpacity="0.4" strokeWidth="1" />
-        <path d="M 50 132 C 50 132 45 137 45 144 C 45 148 47.5 150 50 150 C 52.5 150 55 148 55 144 C 55 140 52 138 50 134 Z" fill={`url(#${titleId}-accent)`} />
-        <text x="80" y="138" fontSize="11" fill="#fafafa" fontWeight="600">Claude Code</text>
-        <text x="80" y="152" fontSize="9" fontFamily="JetBrains Mono, monospace" fill="#71717a">Opus 4.7 · 1M context</text>
-
-        <rect x="38" y="180" width="380" height="3" rx="1.5" fill="#71717a" />
-        <rect x="38" y="192" width="300" height="3" rx="1.5" fill="#a1a1aa" />
-        <rect x="38" y="204" width="344" height="3" rx="1.5" fill="#71717a" />
-
-        <rect x="38" y="224" width="120" height="3" rx="1.5" fill="#22c55e" />
-        <rect x="164" y="224" width="180" height="3" rx="1.5" fill="#71717a" />
-
-        <rect x="38" y="244" width="260" height="3" rx="1.5" fill="#a1a1aa" />
-        <rect x="38" y="256" width="330" height="3" rx="1.5" fill="#71717a" />
-        <rect x="38" y="268" width="140" height="3" rx="1.5" fill="#f0a070" />
-
-        <rect x="38" y="296" width="6" height="3" rx="1.5" fill="#e07040" />
-        <rect x="50" y="293" width="8" height="9" rx="1" fill="#e07040" className="gui-caret" />
+        {/* Secrets · Trash · Settings as icons */}
+        <rect x="700" y="68" width="12" height="12" rx="3" fill="none" stroke="#52525b" strokeWidth="1.2" />
+        <rect x="722" y="68" width="12" height="12" rx="3" fill="none" stroke="#52525b" strokeWidth="1.2" />
+        <circle cx="750" cy="74" r="6" fill="none" stroke="#52525b" strokeWidth="1.2" />
       </g>
+      <line x1="20" y1="96" x2="780" y2="96" stroke="#2d3140" strokeWidth="0.5" />
 
-      {/* Chat callout */}
-      <g fontFamily="Outfit, system-ui, sans-serif" fontWeight="500">
-        <rect x="38" y="332" width="180" height="50" rx="6" fill="#0f1115" stroke="#2d3140" strokeWidth="1" />
-        <text x="128" y="350" fontSize="10" fill="#f0a070" textAnchor="middle" letterSpacing="0.5">AGENT TERMINAL</text>
-        <text x="128" y="366" fontSize="9" fill="#a1a1aa" textAnchor="middle">Chat · Branches · Logs</text>
-        <text x="128" y="377" fontSize="9" fill="#a1a1aa" textAnchor="middle">Focus toggle → full width</text>
-      </g>
-
-      {/* Reference region (right, resizable divider) */}
-      <line x1="500" y1="52" x2="500" y2="404" stroke="#2d3140" strokeWidth="1" />
+      {/* ── Toolbar: start a session of either type ── */}
       <g fontFamily="Outfit, system-ui, sans-serif">
-        <text x="518" y="74" fontSize="10" fill="#71717a" letterSpacing="1.4">REFERENCE</text>
+        <rect x="38" y="106" width="98" height="24" rx="6" fill={`url(#${titleId}-accent)`} />
+        <text x="87" y="122" fontSize="10" fill="#16181d" fontWeight="600" textAnchor="middle">+ New session</text>
+        <rect x="146" y="106" width="64" height="24" rx="6" fill="none" stroke="#2d3140" strokeWidth="1" />
+        <text x="178" y="122" fontSize="10" fill="#a1a1aa" textAnchor="middle">Wildfire</text>
+        <rect x="218" y="106" width="68" height="24" rx="6" fill="none" stroke="#2d3140" strokeWidth="1" />
+        <text x="252" y="122" fontSize="10" fill="#a1a1aa" textAnchor="middle">Generate</text>
+        <rect x="294" y="106" width="46" height="24" rx="6" fill="none" stroke="#2d3140" strokeWidth="1" />
+        <text x="317" y="122" fontSize="10" fill="#a1a1aa" textAnchor="middle">Plan</text>
+        <rect x="348" y="106" width="92" height="24" rx="6" fill="none" stroke="#2d3140" strokeWidth="1" />
+        <text x="380" y="122" fontSize="10" fill="#a1a1aa" textAnchor="middle">Run All</text>
+        {/* Lanes control next to Run All */}
+        <line x1="412" y1="110" x2="412" y2="126" stroke="#2d3140" strokeWidth="1" />
+        <text x="426" y="122" fontSize="9" fontFamily="JetBrains Mono, monospace" fill="#f0a070" textAnchor="middle">×3</text>
+      </g>
+      <line x1="20" y1="140" x2="780" y2="140" stroke="#2d3140" strokeWidth="0.5" />
 
-        <rect x="518" y="88" width="50" height="22" rx="5" fill="#22262f" stroke="#2d3140" strokeWidth="1" />
-        <text x="543" y="103" fontSize="10" fill="#fafafa" textAnchor="middle">Tasks</text>
-        <text x="578" y="103" fontSize="10" fill="#71717a">Definition</text>
-        <text x="640" y="103" fontSize="10" fill="#71717a">Insights</text>
-        <text x="690" y="103" fontSize="10" fill="#71717a">···</text>
+      {/* ── Session list (left) ── */}
+      <line x1="300" y1="140" x2="300" y2="404" stroke="#2d3140" strokeWidth="1" />
+      <g fontFamily="Outfit, system-ui, sans-serif">
+        <text x="38" y="160" fontSize="9" fill="#71717a" letterSpacing="1.4">INTERACTIVE</text>
 
-        <g>
-          <rect x="518" y="124" width="244" height="32" rx="6" fill="#22262f" stroke="#2d3140" strokeWidth="1" />
-          <rect x="518" y="124" width="3" height="32" rx="1.5" fill="#e07040" />
-          <circle cx="534" cy="140" r="4" fill="#22c55e" />
-          <rect x="546" y="136" width="120" height="3" rx="1.5" fill="#e4e4e7" opacity="0.85" />
-          <rect x="546" y="144" width="84" height="2.5" rx="1.25" fill="#71717a" />
-          <rect x="716" y="132" width="32" height="14" rx="3" fill="#22c55e" fillOpacity="0.18" />
-          <text x="732" y="142" fontSize="8" fill="#22c55e" textAnchor="middle">done</text>
+        {/* The project's chat is the first row */}
+        <circle cx="46" cy="178" r="4" fill="#e07040" />
+        <text x="58" y="182" fontSize="11" fill="#d4d4d8">Chat</text>
+        <text x="286" y="182" fontSize="9" fontFamily="JetBrains Mono, monospace" fill="#52525b" textAnchor="end">main checkout</text>
 
-          <rect x="518" y="164" width="244" height="32" rx="6" fill="transparent" stroke="#2d3140" strokeWidth="1" />
-          <circle cx="534" cy="180" r="4" fill="none" stroke="#e07040" strokeWidth="1.2" strokeDasharray="6 3" />
-          <rect x="546" y="176" width="110" height="3" rx="1.5" fill="#a1a1aa" />
-          <rect x="546" y="184" width="70" height="2.5" rx="1.25" fill="#52525b" />
-          <rect x="706" y="172" width="42" height="14" rx="3" fill="#e07040" fillOpacity="0.18" />
-          <text x="727" y="182" fontSize="8" fill="#f0a070" textAnchor="middle">in dev</text>
+        {/* Selected: a hand-started session in its own worktree */}
+        <rect x="30" y="192" width="262" height="38" rx="6" fill="#e07040" fillOpacity="0.12" stroke="#e07040" strokeOpacity="0.45" strokeWidth="1" />
+        <rect x="30" y="192" width="3" height="38" rx="1.5" fill="#e07040" />
+        <circle cx="46" cy="205" r="4" fill="#e07040" className="gui-run-dot" />
+        <text x="58" y="209" fontSize="11" fill="#fafafa" fontWeight="600">Fix flaky retry loop</text>
+        <text x="58" y="223" fontSize="8.5" fontFamily="JetBrains Mono, monospace" fill="#f0a070">⎇ watchfire/43-fix-flaky-retry · slot 2</text>
 
-          <rect x="518" y="204" width="244" height="32" rx="6" fill="transparent" stroke="#2d3140" strokeWidth="1" />
-          <circle cx="534" cy="220" r="4" fill="none" stroke="#52525b" strokeWidth="1" />
-          <rect x="546" y="216" width="100" height="3" rx="1.5" fill="#a1a1aa" />
-          <rect x="546" y="224" width="60" height="2.5" rx="1.25" fill="#52525b" />
-          <rect x="716" y="212" width="32" height="14" rx="3" fill="#52525b" fillOpacity="0.25" />
-          <text x="732" y="222" fontSize="8" fill="#a1a1aa" textAnchor="middle">todo</text>
+        <text x="38" y="252" fontSize="9" fill="#71717a" letterSpacing="1.4">AUTOMATED</text>
 
-          <rect x="518" y="244" width="244" height="32" rx="6" fill="transparent" stroke="#2d3140" strokeWidth="1" />
-          <circle cx="534" cy="260" r="4" fill="none" stroke="#52525b" strokeWidth="1" />
-          <rect x="546" y="256" width="90" height="3" rx="1.5" fill="#a1a1aa" />
-          <rect x="546" y="264" width="72" height="2.5" rx="1.25" fill="#52525b" />
-        </g>
+        <circle cx="46" cy="270" r="4" fill="#e07040" className="gui-run-dot gui-run-dot-b" />
+        <text x="58" y="274" fontSize="11" fill="#d4d4d8">#0042 Search index</text>
+        <text x="286" y="274" fontSize="9" fill="#52525b" textAnchor="end">slot 3</text>
+
+        {/* Finished work waiting for a finish action */}
+        <circle cx="46" cy="296" r="4" fill="#e29020" />
+        <text x="58" y="300" fontSize="11" fill="#d4d4d8">#0041 Dark mode</text>
+        <rect x="236" y="287" width="50" height="18" rx="9" fill="#e29020" fillOpacity="0.18" stroke="#e29020" strokeOpacity="0.5" strokeWidth="1" />
+        <text x="261" y="299.5" fontSize="9" fill="#e29020" fontWeight="600" textAnchor="middle">Finish…</text>
+
+        <text x="38" y="328" fontSize="9" fill="#71717a" letterSpacing="1.4">HISTORY</text>
+
+        <text x="42" y="350" fontSize="10" fill="#52525b">✓</text>
+        <text x="58" y="350" fontSize="11" fill="#71717a">Chat (resumed)</text>
+        <rect x="236" y="338" width="50" height="18" rx="9" fill="none" stroke="#2d3140" strokeWidth="1" />
+        <text x="261" y="350.5" fontSize="9" fill="#a1a1aa" textAnchor="middle">Resume</text>
+
+        <text x="42" y="376" fontSize="10" fill="#52525b">✓</text>
+        <text x="58" y="376" fontSize="11" fill="#71717a">#0040 OG images</text>
+        <text x="286" y="376" fontSize="9" fill="#52525b" textAnchor="end">1d ago</text>
       </g>
 
-      {/* Reference callout */}
-      <g fontFamily="Outfit, system-ui, sans-serif" fontWeight="500">
-        <rect x="542" y="332" width="196" height="50" rx="6" fill="#0f1115" stroke="#2d3140" strokeWidth="1" />
-        <text x="640" y="350" fontSize="10" fill="#f0a070" textAnchor="middle" letterSpacing="0.5">REFERENCE TABS</text>
-        <text x="640" y="366" fontSize="9" fill="#a1a1aa" textAnchor="middle">Tasks · Definition · Insights</text>
-        <text x="640" y="377" fontSize="9" fill="#a1a1aa" textAnchor="middle">Secrets · Trash · Settings</text>
+      {/* ── The selected session's terminal (right) ── */}
+      <g fontFamily="Outfit, system-ui, sans-serif">
+        <text x="318" y="164" fontSize="12" fill="#fafafa" fontWeight="600">Fix flaky retry loop</text>
+        <text x="318" y="179" fontSize="9" fontFamily="JetBrains Mono, monospace" fill="#71717a">Claude Code · watchfire/43-fix-flaky-retry</text>
+
+        <rect x="650" y="152" width="46" height="22" rx="6" fill="none" stroke="#2d3140" strokeWidth="1" />
+        <text x="673" y="167" fontSize="10" fill="#a1a1aa" textAnchor="middle">Stop</text>
+        <rect x="704" y="152" width="58" height="22" rx="6" fill="none" stroke="#e07040" strokeOpacity="0.5" strokeWidth="1" />
+        <text x="733" y="167" fontSize="10" fill="#f0a070" textAnchor="middle">Finish…</text>
+
+        <rect x="318" y="190" width="444" height="200" rx="8" fill="#0f1115" stroke="#2d3140" strokeWidth="1" />
+        <text x="332" y="212" fontSize="10" fontFamily="JetBrains Mono, monospace" fill="#e07040">&gt; <tspan fill="#d4d4d8">the retry test fails one run in five</tspan></text>
+
+        <rect x="332" y="228" width="250" height="3" rx="1.5" fill="#a1a1aa" />
+        <rect x="332" y="240" width="262" height="3" rx="1.5" fill="#71717a" />
+        <rect x="332" y="252" width="180" height="3" rx="1.5" fill="#a1a1aa" />
+
+        <text x="332" y="276" fontSize="9" fontFamily="JetBrains Mono, monospace" fill="#71717a">Read ×2 · Edit · Bash</text>
+
+        <rect x="332" y="290" width="120" height="3" rx="1.5" fill="#22c55e" />
+        <rect x="458" y="290" width="130" height="3" rx="1.5" fill="#71717a" />
+        <rect x="332" y="302" width="250" height="3" rx="1.5" fill="#a1a1aa" />
+        <rect x="332" y="314" width="140" height="3" rx="1.5" fill="#f0a070" />
+
+        <rect x="332" y="334" width="6" height="3" rx="1.5" fill="#e07040" />
+        <rect x="344" y="331" width="8" height="9" rx="1" fill="#e07040" className="gui-caret" />
+
+        {/* Finish menu — what happens to the branch */}
+        <rect x="610" y="204" width="138" height="112" rx="8" fill="#1a1d24" stroke="#2d3140" strokeWidth="1" />
+        <text x="624" y="222" fontSize="8.5" fill="#71717a" letterSpacing="1.2">FINISH</text>
+        <rect x="616" y="229" width="126" height="18" rx="4" fill="#e07040" fillOpacity="0.16" />
+        <text x="626" y="241.5" fontSize="10" fill="#f0a070">Open pull request</text>
+        <text x="626" y="260" fontSize="10" fill="#a1a1aa">Push</text>
+        <text x="626" y="276" fontSize="10" fill="#a1a1aa">Merge</text>
+        <text x="626" y="292" fontSize="10" fill="#a1a1aa">Keep branch</text>
+        <text x="626" y="308" fontSize="10" fill="#71717a">Discard</text>
       </g>
 
       {/* Integrated terminal footer */}
@@ -154,9 +184,12 @@ export default function GuiLayoutSvg({
       </g>
       <style>{`
         .gui-caret { animation: gui-caret-blink 1.1s steps(2) infinite; }
+        .gui-run-dot { animation: gui-run-dot 2.4s ease-in-out infinite; }
+        .gui-run-dot-b { animation-delay: -1.2s; }
         @keyframes gui-caret-blink { 50% { opacity: 0.25; } }
+        @keyframes gui-run-dot { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
         @media (prefers-reduced-motion: reduce) {
-          .gui-caret { animation: none !important; }
+          .gui-caret, .gui-run-dot { animation: none !important; }
         }
       `}</style>
     </svg>

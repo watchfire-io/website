@@ -12,7 +12,7 @@ function TerminalChrome() {
     <div
       className="relative w-full max-w-2xl mx-auto"
       role="img"
-      aria-label="Watchfire terminal session: init, add tasks, list, then wildfire executes them."
+      aria-label="Watchfire terminal session: start a session next to the running agents, list everything at work, finish one as a pull request, then check its status."
     >
       <div
         aria-hidden="true"

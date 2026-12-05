@@ -1,17 +1,18 @@
 ---
 title: Roadmap
-description: A snapshot of where Watchfire is heading after Inferno — what's shipped, what's likely next, and what we're still thinking about.
+description: A snapshot of where Watchfire is heading after Hearth — what's shipped, what's likely next, and what we're still thinking about.
 ---
 
 This page is a snapshot of intent, not a commitment. Watchfire is open
 source and small, and priorities shift with what users actually run into.
-Everything below is grounded in the [Inferno (v8.0.0)](/docs/changelog#800-inferno)
-release on top of the Forge line and the [Beacon (v4.0.0)](/docs/changelog#400-beacon)
-foundation — the [notification bus](/docs/glossary#notification-bus), the
-[outbound relay framework](/docs/concepts/integrations#outbound), the
-[inbound HTTP server](/docs/concepts/integrations#inbound), the
-[insights pipeline](/docs/concepts/insights), and the dynamic system
-tray. If something here matters to you, jump to
+Everything below is grounded in the [Hearth (v11.0.0)](/docs/changelog#1100-hearth)
+release and the foundations under it — [sessions](/docs/concepts/sessions)
+and [worktrees](/docs/concepts/worktrees), the
+[MCP server](/docs/components/mcp-server), the
+[Telegram bridge](/docs/concepts/telegram), the
+[integrations layer](/docs/concepts/integrations), and the
+[insights pipeline](/docs/concepts/insights). If something here matters
+to you, jump to
 [How to influence the roadmap](#how-to-influence-the-roadmap).
 
 <Callout title="Roadmap, not commitment">
@@ -21,40 +22,45 @@ won't ship anything that pretends to be a feature when it isn't. If a
 the bottom of the page.
 </Callout>
 
-## Now (shipped — v8.0.0 Inferno)
+## Now (shipped — v11.0.0 Hearth)
 
-Inferno is the parallel-workspaces release — the first feature-forward
-major since Beacon, built for supervising many projects at once. The
-[full changelog](/docs/changelog#800-inferno) has every entry; the
-short version:
+Hearth is the sessions release: a project is no longer limited to one
+agent at a time. The [full changelog](/docs/changelog#1100-hearth) has
+every entry and the
+[release post](/blog/2026-12-05-hearth-11-0-many-agents-one-fire) tells
+the story; the short version:
 
-- **Multi-window GUI** — a main-process window registry replaces the
-  single `mainWindow`: one independent OS window per project (with
-  per-window PTY routing, per-window state + session restore, and a
-  single-instance lock), so each project can live on its own monitor.
-- **Chat-primary Project View** — the agent terminal is the wide left
-  pane; Tasks / Definition / Insights / Secrets / Trash / Settings
-  become a tabbed reference region on the right. The focus-chat
-  toggle now simply hides the reference region for full-width chat.
-- **Wildfire in the GUI** — the autonomous Execute → Refine → Generate
-  loop gets a first-class GUI control: a confirm-before-start modal, a
-  live phase stepper with the current task, and a Stop control.
-- **Mission control** — the home window aggregates per-project
-  wildfire phase, a cross-project needs-attention panel with
-  click-through, and an optional always-on-top mini-monitor.
-- **Code-output analytics** — per-task `<n>.metrics.yaml` now captures
-  commits, files changed, lines added/removed, and merge kind, rolled
-  up into project and fleet Insights, the exports, and the weekly
-  digest — measuring what the agents actually shipped.
-- **Rich markdown editor** — the project definition and task fields
-  move from plain `<textarea>`s to a CodeMirror editor with a
-  formatting toolbar and source ⇄ split ⇄ preview modes.
+- **Sessions** — several agents side by side in one project, each in
+  its own worktree or in the main checkout. Interactive sessions are
+  the ones you chat with; automated ones are wildfire, Run All, task
+  runs, Generate and Plan. Up to 16 agents per project.
+  [Sessions →](/docs/concepts/sessions)
+- **Finish actions** — choose what happens to the work when it ends:
+  open a pull request, push, merge, keep the branch or worktree,
+  discard, or wait for you. Set per project with
+  [`watchfire workflow`](/docs/commands/workflow) or per task.
+- **Parallel Run All** — `watchfire run all --parallel N` works
+  through the ready queue in N sessions at once.
+- **Pull request tracking and follow-ups** — the daemon follows the
+  pull requests it opened through `gh`, flags failing checks and
+  requested changes, and [`watchfire pr fix`](/docs/commands/pr) opens
+  a session on the pull request's branch.
+- **GitHub issue import and work repositories** — `watchfire task
+  import` turns issues into tasks; `watchfire init --work-repo` sets a
+  project up in a repository you do not own without committing
+  anything to it.
+- **History, resume and tokens** — past sessions stay in History as
+  conversations you can read and resume, and Insights lead with
+  sessions run, lines changed and tokens spent.
+- **A sessions-first GUI and TUI** — the GUI project view is one row
+  of tabs (Sessions, Tasks, Definition, Insights, Worktrees) and the
+  TUI opens on Sessions.
 
-The [7.4.0 Forge](/docs/changelog#740-forge) operability release
-landed just before Inferno: per-project daemon logs under
-`~/.watchfire/logs/<project_id>/`, a much smaller global `daemon.log`
-cap, and fixes for stranded ready tasks and issue-detector false
-positives.
+Before Hearth: [Torch (v10)](/docs/changelog#1000-torch) put Watchfire
+on your phone through the Telegram bridge,
+[Firestorm (v9)](/docs/changelog#900-firestorm) exposed the orchestrator
+to agents over MCP, and [Inferno (v8)](/docs/changelog#800-inferno)
+brought the multi-window GUI and code-output analytics.
 
 ## Next
 
@@ -63,8 +69,8 @@ architecture — written as direction, not as scoped work.
 
 - **Richer report templates** — the Markdown export already runs through
   templates under `internal/daemon/insights/templates/`. Expanding the
-  template set (per-agent breakdowns, cost-per-task heatmaps, custom
-  date ranges) is incremental work on the existing pipeline.
+  template set (per-agent breakdowns, tokens-per-session heatmaps,
+  custom date ranges) is incremental work on the existing pipeline.
 - **Additional outbound adapters** — the
   [outbound `Adapter` interface](/docs/concepts/integrations#outbound)
   is intentionally generic. New adapters (e.g. Microsoft Teams, Linear,
@@ -79,12 +85,9 @@ architecture — written as direction, not as scoped work.
   [pluggable agent backend interface](/docs/concepts/supported-agents)
   already covers Claude Code, OpenAI Codex, opencode, Gemini CLI,
   GitHub Copilot CLI, and Cursor. Filling in the Copilot and Cursor
-  metrics stubs (so token and cost rollups stop being partial) and
+  metrics stubs and reading token usage from more backends' transcripts
+  (today only Claude Code sessions carry it) and
   adding new backends as they appear are natural follow-ups.
-- **GUI parity for the Phoenix TUI overlays** — the Project Settings
-  sidebar, Branches overlay, and Trash filter mode all landed in the
-  TUI first. Bringing them across to the Electron client is mostly
-  layout work on top of the existing gRPC surface.
 - **Concurrent-edit handling for the Definition `$EDITOR` flow** —
   Phoenix's last-write-wins is fine for now but a preconditioned
   `UpdateProject` (with an `UpdatedAt` field on the proto) would let

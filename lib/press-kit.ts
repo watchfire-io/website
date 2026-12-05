@@ -1,4 +1,9 @@
-import { siteDescription, socialLinks, softwareVersion } from "@/lib/site";
+import {
+  siteDescription,
+  siteTagline,
+  socialLinks,
+  softwareVersion,
+} from "@/lib/site";
 import { agentBackends } from "@/lib/agent-backends";
 
 export type Tagline = {
@@ -13,7 +18,7 @@ export const taglines: readonly Tagline[] = [
     length: "micro",
     label: "Micro",
     caption: "For a tweet, a chip, or a headline.",
-    text: "Better context. Better code.",
+    text: siteTagline,
   },
   {
     length: "short",
@@ -25,12 +30,12 @@ export const taglines: readonly Tagline[] = [
     length: "long",
     label: "Long",
     caption: "For an article intro or a release-notes paragraph.",
-    text: "Watchfire turns clear specs into scoped tasks, then hands each one to an agent in its own git worktree and sandbox. Better context in, better code out — with clean transcripts and full control at every step.",
+    text: "Watchfire is mission control for your coding agents: every agent, every project, one place. Start sessions, watch them live, resume past conversations, and finish each one as a pull request — from the app, the terminal or your phone. Clear specs become scoped tasks, each run in its own git worktree and sandbox: better context in, better code out.",
   },
 ];
 
 export const boilerplate =
-  "Watchfire is an open-source remote control for AI coding agents. It turns clear specs into scoped YAML tasks, then runs each one in a sandboxed git worktree with a coding agent of your choice — Claude Code, OpenAI Codex, opencode, Gemini CLI, GitHub Copilot CLI, or Cursor Agent. Watchfire ships as a daemon, a CLI/TUI, and a desktop GUI, running on macOS, Linux, and Windows. It is free and open source under Apache-2.0; users pay their own model API costs.";
+  "Watchfire is open-source mission control for AI coding agents. It runs several agent sessions side by side per project — turning clear specs into scoped YAML tasks, or starting from a prompt — each in a sandboxed git worktree with a coding agent of your choice — Claude Code, OpenAI Codex, opencode, Gemini CLI, GitHub Copilot CLI, or Cursor Agent. Watchfire ships as a daemon, a CLI/TUI, and a desktop GUI, running on macOS, Linux, and Windows. It is free and open source under Apache-2.0; users pay their own model API costs.";
 
 export type LogoAsset = {
   label: string;
@@ -101,78 +106,73 @@ export type PressScreenshot = {
   caption: string;
 };
 
-/**
- * GUI screenshots that already live in `public/screenshots/`. The same set
- * the homepage GUI carousel pulls from, plus the rest of the surface area
- * (settings, logs, branches) for journalists who want to illustrate
- * something specific.
- */
+/** GUI screenshots that live in `public/screenshots/`, captured on v11.0.0. */
 export const pressScreenshots: readonly PressScreenshot[] = [
+  {
+    label: "Watchfire.app — sessions",
+    href: "/screenshots/sessions.webp",
+    filename: "watchfire-sessions.webp",
+    caption: "Several agent sessions in one project, with the selected session's live terminal.",
+  },
+  {
+    label: "Watchfire.app — new session",
+    href: "/screenshots/session-new.webp",
+    filename: "watchfire-session-new.webp",
+    caption: "Starting a session in a new worktree, an existing one, or the main checkout.",
+  },
+  {
+    label: "Watchfire.app — finish actions",
+    href: "/screenshots/session-finish.webp",
+    filename: "watchfire-session-finish.webp",
+    caption: "Choosing how a session's work lands: pull request, push, merge, keep or discard.",
+  },
+  {
+    label: "Watchfire.app — session history",
+    href: "/screenshots/session-history.webp",
+    filename: "watchfire-session-history.webp",
+    caption: "A past session as a readable conversation, ready to resume.",
+  },
   {
     label: "Watchfire.app — dashboard",
     href: "/screenshots/dashboard.webp",
     filename: "watchfire-dashboard.webp",
-    caption: "Multi-project dashboard with live task counts.",
+    caption: "Every project on one screen, with fleet insights.",
   },
   {
-    label: "Watchfire.app — project tasks",
-    href: "/screenshots/project-tasks.webp",
-    filename: "watchfire-project-tasks.webp",
-    caption: "A project's task list with the live agent terminal alongside.",
-  },
-  {
-    label: "Watchfire.app — task editor",
-    href: "/screenshots/task-edit.webp",
-    filename: "watchfire-task-edit.webp",
-    caption: "Editing a task's prompt and acceptance criteria.",
-  },
-  {
-    label: "Watchfire.app — live logs",
-    href: "/screenshots/project-logs.webp",
-    filename: "watchfire-project-logs.webp",
-    caption: "Streaming the live terminal output from a running agent.",
-  },
-  {
-    label: "Watchfire.app — chat",
-    href: "/screenshots/chat-active.webp",
-    filename: "watchfire-chat-active.webp",
-    caption: "An active chat session with a coding agent.",
+    label: "Watchfire.app — insights",
+    href: "/screenshots/insights.webp",
+    filename: "watchfire-insights.webp",
+    caption: "Sessions run, lines changed, tokens spent and agent time for one project.",
   },
   {
     label: "Watchfire.app — task list",
     href: "/screenshots/task-list.webp",
     filename: "watchfire-task-list.webp",
-    caption: "The full task list with status, age, and last run.",
+    caption: "A project's task list with status badges.",
   },
   {
     label: "Watchfire.app — project definition",
     href: "/screenshots/project-definition.webp",
     filename: "watchfire-project-definition.webp",
-    caption: "Editing the project definition — the prompt the agent reads first.",
+    caption: "Editing the project definition — the context every agent reads first.",
   },
   {
     label: "Watchfire.app — project settings",
     href: "/screenshots/project-settings.webp",
     filename: "watchfire-project-settings.webp",
-    caption: "Project-level settings: default agent, auto-merge, sandbox.",
+    caption: "Project settings, including the workflow options for how work finishes.",
   },
   {
     label: "Watchfire.app — global settings",
     href: "/screenshots/global-settings.webp",
     filename: "watchfire-global-settings.webp",
-    caption: "Daemon-wide settings shared across all projects.",
-  },
-  {
-    label: "Watchfire.app — branches",
-    href: "/screenshots/branches.webp",
-    filename: "watchfire-branches.webp",
-    caption: "Per-task git worktrees, each on its own watchfire/NNNN branch.",
+    caption: "Global settings on the Integrations pane.",
   },
   {
     label: "Watchfire.app — secrets",
     href: "/screenshots/project-secrets.webp",
     filename: "watchfire-project-secrets.webp",
-    caption: "Per-project secrets passed into the sandbox at run time.",
+    caption: "Per-project setup instructions for the services an agent needs.",
   },
   {
     label: "Watchfire.app — trash",

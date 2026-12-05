@@ -1,6 +1,6 @@
 ---
 title: CLI / TUI
-description: The Watchfire CLI provides scriptable commands while the TUI offers an interactive split-view interface for managing tasks and monitoring agents.
+description: The Watchfire CLI provides scriptable commands while the TUI offers an interactive split-view interface for running sessions, managing tasks and monitoring agents.
 ---
 
 The CLI/TUI is the primary interface for developers. A single binary (`watchfire`) operates in two modes: CLI commands for scripting and automation, and TUI mode for interactive work. It's project-scoped — run from within a project directory.
@@ -17,7 +17,7 @@ The CLI/TUI is the primary interface for developers. A single binary (`watchfire
 | `watchfire version` | `--version`, `-v` | Show version (all components) |
 | `watchfire help` | `-h` | Show help |
 | `watchfire update` | | Update all components |
-| `watchfire init` | | Initialize project in current directory |
+| `watchfire init` | | Initialize project in current directory (`--work-repo` for a repository you do not own) |
 
 ### Project Lifecycle
 
@@ -26,6 +26,7 @@ The CLI/TUI is the primary interface for developers. A single binary (`watchfire
 | `watchfire define` | `def` | Edit project definition in $EDITOR |
 | `watchfire definition retrofit` | `defn retrofit` | Fold completed tasks back into the definition |
 | `watchfire configure` | `config` | Configure project settings (interactive) |
+| `watchfire workflow` | | Show or change how sessions branch, where they work and how they finish — see [`watchfire workflow`](/docs/commands/workflow) |
 
 ### Task Management
 
@@ -35,6 +36,7 @@ The CLI/TUI is the primary interface for developers. A single binary (`watchfire
 | `watchfire task list --deleted` | | List soft-deleted tasks |
 | `watchfire task add` | | Add new task (interactive) |
 | `watchfire task quick` | | Batch-create tasks from a bulleted list (`--ready` / `--draft` / `--stdin`) |
+| `watchfire task import [issue...]` | | Create tasks from GitHub issues via `gh` (drafts unless `--ready`) |
 | `watchfire task <taskid>` | | Edit task (interactive) |
 | `watchfire task delete <taskid>` | `task rm <taskid>` | Soft delete task |
 | `watchfire task restore <taskid>` | | Restore soft-deleted task |
@@ -45,10 +47,29 @@ The CLI/TUI is the primary interface for developers. A single binary (`watchfire
 |---------|-------|-------------|
 | `watchfire run` | | Start chat mode |
 | `watchfire run <taskid>` | | Run specific task |
+| `watchfire run <taskid> --alongside` | | Run a task in a new session next to the running agent |
 | `watchfire run all` | | Run all ready tasks sequentially |
+| `watchfire run all --parallel N` | | Work through the ready queue in N sessions at once |
 | `watchfire plan` | | Generate tasks from project definition |
 | `watchfire generate` | `gen` | Generate project definition |
 | `watchfire wildfire` | `fire` | Autonomous three-phase loop |
+
+### Sessions & Pull Requests
+
+Since v11 "Hearth" a project can run several agents side by side. See the [Sessions](/docs/concepts/sessions) concept page for the model.
+
+| Command | Alias | Description |
+|---------|-------|-------------|
+| `watchfire session new [prompt]` | | Start a session in its own worktree and attach (`--main` works in the project checkout; `--from <ref>`, `--resume <log-id>`, `--finish`, `--agent`, `--detach`) |
+| `watchfire session list` | `session ls` | Running sessions and work waiting for a finish action (`--all` = every project) |
+| `watchfire session attach <ref>` | | Attach to a running session by slot, session ID or task number (<kbd>Ctrl</kbd>+<kbd>]</kbd> detaches) |
+| `watchfire session stop <ref>` | | Stop a session's agent; worktree and branch are kept |
+| `watchfire session resume <taskid>` | | Restart a stopped session's agent in the same worktree |
+| `watchfire session finish <taskid>` | | Apply a finish action: `--pr`, `--push`, `--merge`, `--keep-branch`, `--keep-worktree`, `--discard` |
+| `watchfire pr list` | `pr ls`, `pr status` | State, checks and review of the project's pull requests (`--cached` skips GitHub) |
+| `watchfire pr fix <taskid> [instruction]` | `pr follow-up` | Open a follow-up session on a pull request's branch |
+
+Full references: [`watchfire session`](/docs/commands/session), [`watchfire pr`](/docs/commands/pr). Session and PR commands refuse to run against a daemon older than v11 and say how to restart it.
 
 ### Daemon
 
@@ -75,7 +96,8 @@ See the [Telegram Bridge](/docs/concepts/telegram) concept page and [`watchfire 
 2. Create .watchfire/ directory structure
 3. Create initial project.yaml
 4. Append .watchfire/ to .gitignore
-5. Commit .gitignore change
+   (--work-repo / --git-exclude: hide it via .git/info/exclude instead)
+5. Commit .gitignore change (skipped with --git-exclude)
 6. Prompt for the coding agent (Claude Code, Codex, opencode, Gemini, Copilot, Cursor)
    — seeded into project.default_agent
 7. Prompt for project definition (optional)
@@ -88,31 +110,29 @@ The agent prompt only appears when the global default is set to "Ask per project
 
 ## TUI Mode
 
-Launch by running `watchfire` with no arguments. The TUI provides a split-view interface:
+Launch by running `watchfire` with no arguments. Since v11 the TUI leads with sessions: tabs run across the top — **Sessions**, **Tasks**, **Definition**, **Settings** (<kbd>1</kbd>–<kbd>4</kbd>) — and it opens on Sessions. The right panel is the selected session's terminal, or the transcript of a past session you opened.
 
 ```
 ┌──────────────────────────────────────────────────────────────────────┐
-│ ● project-name  Tasks | Definition | Settings    Chat | Logs  ● Idle│
+│ ● project  Sessions | Tasks | Definition | Settings         ● Active │
 ├────────────────────────────────┬─────────────────────────────────────┤
-│  Task List                     │  Agent Terminal / Logs              │
+│  Interactive (2)               │  Agent Terminal                     │
+│  ● Chat              main      │                                     │
+│  ● Fix flaky retry   wf/12-fix │  > Reading internal/retry.go...     │
 │                                │                                     │
-│  Draft (2)                     │  > Starting session...              │
-│    #0001 Setup structure       │                                     │
-│    #0004 Add authentication    │  > Working on task...               │
-│      [codex]                   │                                     │
+│  Automated (2)                 │  > Running go test ./...            │
+│  ● #0014 Add auth    lane 1    │                                     │
+│  ◌ #0011 Schema      finish?   │                                     │
 │                                │                                     │
-│  Ready (1)                     │                                     │
-│  ● #0002 Implement login [▶]  │                                     │
-│                                │                                     │
-│  Done (2)                      │                                     │
-│    #0003 Create schema   ✓    │                                     │
-│    #0005 Add tests       ✓    │                                     │
+│  History                       │                                     │
+│    Chat (resumed)    2h ago    │                                     │
+│    #0009 Tests       1d ago    │                                     │
 ├────────────────────────────────┴─────────────────────────────────────┤
-│ Ctrl+q quit  Ctrl+h help  Tab switch panel           a add  s start │
+│ Enter attach  S stop  n new  w wildfire  ! start all     Ctrl+h help │
 └──────────────────────────────────────────────────────────────────────┘
 ```
 
-A compact **agent badge** (e.g. `[codex]`) appears next to a task title when its `agent` field is set and differs from the project default. Tasks that defer to the project default show no badge, keeping the list visually quiet for the common case.
+On the Tasks tab a compact **agent badge** (e.g. `[codex]`) appears next to a task title when its `agent` field is set and differs from the project default, and tasks whose finish opened a pull request carry a **PR badge** (`✓` / `✗` / `●` for checks, `+` approved, `±` changes requested).
 
 ### Navigation
 
@@ -121,18 +141,41 @@ A compact **agent badge** (e.g. `[codex]`) appears next to a task title when its
 | `Tab` | Switch between left/right panels |
 | `j/k` or `↓/↑` | Move up/down in lists |
 | `h/l` or `←/→` | Switch tabs |
-| `1/2/3` | Switch left panel tabs |
+| `1/2/3/4` | Sessions / Tasks / Definition / Settings |
 | `Enter` | Select/edit item |
 | `Esc` | Close overlay / cancel |
+| `Ctrl+n` / `Ctrl+p` | Next / previous session (works while the terminal has focus) |
 | `Ctrl+q` | Quit |
 | `Ctrl+h` | Help overlay |
+| `Ctrl+g` | Global settings overlay |
 | `Ctrl+f` | Fleet (cross-project) Insights overlay |
 | `Ctrl+e` | Export report (CSV or Markdown) |
 | `Ctrl+i` | Integrations overlay (Outbound / Inbound tabs) |
+| `Ctrl+b` | Branches overlay (merge, prune, delete) |
 
-`Ctrl+f` opens the fleet rollup — KPI strip, stacked-bar tasks-per-day, agent donut, duration histogram, and a `7d` / `30d` / `90d` / `All` window switcher — backed by the same data the GUI Dashboard rollup card renders.
+`Ctrl+f` opens the fleet rollup — sessions, lines changed, tokens, a per-day chart, the agent breakdown and a `7d` / `30d` / `90d` / `All` window switcher — backed by the same data the GUI Dashboard rollup card renders.
 
 `Ctrl+e` triggers `InsightsService.ExportReport` with the same scope precedence as the GUI: the active project if one is selected, otherwise the dashboard (global). Single-task export is reachable from the task action menu.
+
+### Sessions Tab
+
+The Sessions tab lists everything at work in the project: **Interactive** (the project's chat and sessions you started by hand), **Automated** (task runs, Run All lanes, wildfire, and work waiting to be finished) and **History** — one row per past conversation. See [Sessions](/docs/concepts/sessions).
+
+| Key | Action |
+|-----|--------|
+| `n` | New session — its own worktree, optional prompt |
+| `Enter` | Attach the terminal to a running session · open the finish menu on work that is waiting · on a History row, read the past session (`Esc` returns) |
+| `r` | On a History row: resume that conversation in a live session |
+| `s` | Resume a stopped session · run a task alongside (workflow projects) |
+| `S` | Stop the selected session |
+| `f` | Finish menu — open PR, push, merge, keep branch, keep worktree, discard (discard asks y/n) |
+| `]` / `[` | Next / previous running session |
+| `Esc` | Back to the primary agent |
+| `F` | Follow up on the selected task's open pull request |
+| `P` | Refresh pull request status now |
+| `w` / `!` | Start wildfire / start all ready tasks |
+
+The session keys need a v11 daemon; against an older one they are hidden.
 
 ### Integrations Overlay (`Ctrl+I`)
 
@@ -162,25 +205,24 @@ When the task list is focused:
 | `d` | Open inline diff overlay |
 | `i` | Open project Insights overlay |
 | `x` | Delete (soft) |
+| `g` | Import GitHub issues as tasks (`Space` checks, `a` checks all, `t` toggles draft/ready, `Enter` imports) |
+
+The session keys (`n`, `f`, `]` / `[`, `F`, `P`) work on the Tasks tab too.
 
 The diff overlay renders the same `FileDiffSet` as the GUI [Inspect tab](/docs/components/gui#inspect).
 
 The Insights overlay (`i`) is the TUI mirror of the GUI [Insights tab](/docs/components/gui#insights) — KPI strip, stacked-bar tasks-per-day, agent donut, duration histogram, and a `7d` / `30d` / `90d` / `All` window switcher. See the [Insights concept page](/docs/concepts/insights) for the underlying metrics and how the windows aggregate.
 
-### Left Panel Tabs
+### Tabs
 
 | Tab | Content |
 |-----|---------|
-| **Tasks** | Task list grouped by status. Tasks with a per-task `agent` override show an agent badge next to the title. |
+| **Sessions** | Interactive and automated sessions, work waiting to be finished, and History. |
+| **Tasks** | The task queue grouped by status. Tasks with a per-task `agent` override show an agent badge next to the title. |
 | **Definition** | Project definition (press `e` to edit in $EDITOR, `r` to [retrofit from completed tasks](/docs/concepts/agent-modes#retrofit-definition)) |
-| **Settings** | Git config, automation toggles, and a **coding agent** selector that cycles through the registered backends (project default). |
+| **Settings** | Git config, automation toggles, workflow settings, and a **coding agent** selector that cycles through the registered backends (project default). |
 
-### Right Panel Tabs
-
-| Tab | Content |
-|-----|---------|
-| **Chat** | Live agent terminal output |
-| **Logs** | Past session logs per task. Formatted transcripts render for all supported backends (Claude Code, Codex, opencode, Gemini, Copilot, Cursor), falling back to PTY scrollback when no transcript is available. |
+The right panel shows the selected session's live terminal, or a past session's transcript while one is open. The pre-v11 Chat / Logs tabs are gone — past sessions are in History, and `watchfire logs` is unchanged.
 
 ### Task Form
 
@@ -193,7 +235,7 @@ The Add / Edit Task overlay includes an **agent** field — a cycling selector b
 - Resizable panels (40/60 default split)
 - Real-time streaming from daemon
 - Context-sensitive keyboard shortcuts
-- Agent issue banners (auth errors, rate limits)
+- Agent issue banners (auth errors, rate limits, approval prompts)
 - Auto-reconnect on daemon disconnection
 
 ### Global Settings (`globalsettings`)

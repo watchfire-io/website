@@ -95,7 +95,7 @@ export const integrationCategoryLeads: Record<IntegrationCategory, string> = {
   editor:
     "Watchfire is not an editor plugin. Each task runs in a git worktree your editor can open, so anything that opens a folder works.",
   sandbox:
-    "Watchfire fences every agent inside a platform sandbox. The agent has full autonomy inside; the sandbox decides what \"inside\" means.",
+    "On macOS and Linux, Watchfire fences every agent inside a platform sandbox. The agent has full autonomy inside; the sandbox decides what \"inside\" means.",
   secrets:
     "Watchfire reads secrets from its own instructions file and from the environment your shell already provides. It does not replace your secret manager.",
   ci:
@@ -153,12 +153,12 @@ const nonAgentIntegrations: readonly Integration[] = [
     tagline: "The hard dependency. Every task is a branch, every branch is a worktree.",
     status: "first-class",
     summary:
-      "Watchfire is a git tool. Each task gets a dedicated branch (watchfire/<n>) and its own worktree at .watchfire/worktrees/<n>/. The daemon creates, merges, and cleans up branches for you — Git is what holds the whole model together.",
+      "Watchfire is a git tool. Each task or session gets a dedicated branch (watchfire/<n> by default) and its own worktree under .watchfire/worktrees/. The daemon creates branches and worktrees and finishes them the way you choose — merge, push, pull request, or keep — Git is what holds the whole model together.",
     description:
       "Git is the substrate Watchfire is built on. Every task is a branch, every branch lives in its own worktree, and the daemon handles the create-merge-clean lifecycle for you.",
     paragraphs: [
       "Watchfire is opinionated about git in the same way a CI server is — it owns the branch namespace it touches (watchfire/<n>) and the worktree directory (.watchfire/worktrees/<n>/), and leaves the rest of your repo alone.",
-      "When you start a task, the daemon creates a fresh worktree at HEAD of your default branch, runs the agent in that worktree, and merges the branch back into the default when the task is marked done — tearing the worktree down on the way out.",
+      "When you start a task, the daemon creates a fresh worktree at HEAD of your default branch, runs the agent in that worktree, and when the task is marked done merges the branch back into the default — tearing the worktree down on the way out — or applies the finish action you set instead: open a pull request, push, or keep the branch for review.",
       "Because each task is its own branch and its own worktree, you can run several agents in parallel without them stepping on each other's changes. The git model is what makes that possible.",
     ],
     setupSnippet: {
@@ -190,11 +190,14 @@ const nonAgentIntegrations: readonly Integration[] = [
     tagline: "The most common home for Watchfire repos — and the only host with first-party glue.",
     status: "works",
     summary:
-      "Watchfire pushes nothing on its own, but a few Watchfire features speak GitHub specifically — the auto-PR adapter, the GitHub PR-merge inbound handler that marks a task done, the badge embed, and the \"edit on GitHub\" link in the docs. Everything else is host-agnostic.",
+      "Watchfire pushes nothing unless you ask it to, but several features speak GitHub specifically — finishing work as a pull request, following the checks and reviews of the pull requests it opened, follow-up sessions, issue import, the PR-merge inbound handler, and the badge embed. Everything else is host-agnostic.",
     description:
       "GitHub is the most common home for Watchfire repos. The branch-and-worktree model treats it like any other git remote, but a few Watchfire features speak GitHub specifically.",
     bullets: [
-      "Optional auto-PR adapter — when a task completes, open a pull request against your default branch instead of merging directly.",
+      "The `pr` finish action — when a task or session is done, push the branch and open a pull request instead of merging locally (`watchfire workflow --finish pr`). It never falls back to a local merge.",
+      "Pull request tracking — the daemon follows state, checks and review verdict through the `gh` CLI, read-only, and `watchfire pr fix` opens a follow-up session on the pull request's branch.",
+      "Issue import — `watchfire task import` turns GitHub issues into tasks, and the pull request closes the issue.",
+      "Fork workflows and repositories you do not own — push to your fork, target the upstream, and `watchfire init --work-repo` leaves no trace in the repository.",
       "GitHub webhook handler — when a PR is merged upstream, the corresponding Watchfire task is automatically marked done.",
       "Edit-on-GitHub deep links in the docs and a public badge embed for project READMEs.",
     ],
@@ -245,7 +248,7 @@ const nonAgentIntegrations: readonly Integration[] = [
     description:
       "Bitbucket is a git host like any other for Watchfire — there's no Bitbucket-specific code on the Watchfire side, and there doesn't need to be.",
     bullets: [
-      "Bitbucket is a git host — Watchfire pushes a branch, you open the pull request yourself.",
+      "Bitbucket is a git host — the `push` finish action publishes the branch, you open the pull request yourself.",
       "No Watchfire-side Bitbucket integration; the cooperation is whatever you already do for any branch.",
       "Worktree, sandbox, and merge-back-to-default behaviour is identical to every other host.",
     ],
@@ -264,7 +267,7 @@ const nonAgentIntegrations: readonly Integration[] = [
       "Forgejo and Gitea — and the wider self-hosted forge ecosystem they belong to — work with Watchfire because they're git, full stop.",
     bullets: [
       "Self-hosted Forgejo and Gitea forges drop in via git, no Watchfire-side configuration.",
-      "Push the watchfire/<n> branch and open the pull request in your forge.",
+      "Finish with `push` to publish the task branch, then open the pull request in your forge.",
       "The GitHub-specific webhook for auto-marking tasks done isn't ported yet — close the task in Watchfire after merge.",
     ],
     homepage: "https://forgejo.org",
@@ -376,19 +379,19 @@ const nonAgentIntegrations: readonly Integration[] = [
     tagline: "Kernel-level sandboxing on macOS — the default on every Mac.",
     status: "first-class",
     summary:
-      "On macOS, Watchfire wraps each agent in sandbox-exec with a generated Seatbelt profile. The profile blocks ~/.ssh, ~/.aws, ~/.gnupg, and .env files by default, restricts writes outside the worktree, and inherits into any child process the agent spawns.",
+      "On macOS, Watchfire wraps each agent in sandbox-exec with a generated Seatbelt profile. The profile blocks ~/.ssh, ~/.aws and ~/.gnupg by default, write-protects .env files and .git/hooks, restricts writes to the project directory, temp and tool caches, and inherits into any child process the agent spawns.",
     description:
       "macOS Seatbelt (sandbox-exec) is the kernel-level sandbox Watchfire wraps every agent in on Mac. It's part of macOS itself, not a separate dependency, so on a fresh Mac the sandbox is already there.",
     paragraphs: [
-      "Watchfire generates a per-session Seatbelt profile that denies reads of ~/.ssh, ~/.aws, ~/.gnupg, and .env files anywhere in the worktree. Writes are scoped to the task's worktree and Watchfire's own temp directories. The profile inherits into every process the agent spawns — subshells, build scripts, language runtimes, all of it.",
-      "Because the profile is kernel-enforced, an agent that tries to read or write a denied path gets an EPERM from the OS — there's nothing it can do at the agent layer to talk its way past the rule.",
-      "If sandbox-exec ever isn't available (a stripped-down macOS image, for example) Watchfire refuses to launch the agent rather than falling back to an unsandboxed run. The sandbox is non-optional.",
+      "Watchfire generates a per-session Seatbelt profile that denies reads of ~/.ssh, ~/.aws, ~/.gnupg, ~/.netrc and ~/.npmrc, and denies writes to .env files and .git/hooks. Writes are scoped to the project directory (which holds the task's worktree), temp directories and tool caches. The profile inherits into every process the agent spawns — subshells, build scripts, language runtimes, all of it.",
+      "Because the profile is kernel-enforced, an agent that tries to read or write a denied path is refused by the OS — there's nothing it can do at the agent layer to talk its way past the rule.",
+      "The sandbox is on by default. You can turn it off per project or per session with --no-sandbox when a task needs something the profile blocks.",
     ],
     setupSnippet: {
       caption:
         "Seatbelt is the default on macOS — no setup needed beyond watchfire init. See the sandboxing concept for what the generated profile contains.",
       language: "yaml",
-      code: "# .watchfire/project.yaml\nsandbox: sandbox-exec  # default on macOS",
+      code: "# .watchfire/project.yaml\nsandbox: auto  # Seatbelt on macOS",
     },
     relatedDocs: [
       {
@@ -413,15 +416,15 @@ const nonAgentIntegrations: readonly Integration[] = [
     description:
       "Landlock is the preferred Linux sandbox backend for Watchfire. It's a kernel Linux Security Module — available on every kernel 5.13 or newer — which means agents are fenced at the syscall layer without any external dependency.",
     paragraphs: [
-      "When you start a session on a recent Linux kernel, Watchfire re-execs into a small helper process, applies Landlock filesystem rules, then exec's the agent. From that moment on the agent (and everything it spawns) sees a restricted view of the filesystem: writes scoped to the worktree, sensitive paths unreadable, and the rules can't be unset from user space.",
-      "Compared to Bubblewrap and other namespace-based sandboxes, Landlock is lower-cost and more honest — there's no mount namespace to break out of, and no privileged setup. The kernel does the work.",
-      "If Landlock is disabled or unavailable on your kernel, Watchfire falls back to Bubblewrap automatically. You can pin one or the other in project.yaml when you want the build to fail loudly instead of degrading silently.",
+      "When you start a session on a recent Linux kernel, Watchfire re-execs into a small helper process, applies Landlock filesystem rules, then exec's the agent. From that moment on the agent (and everything it spawns) sees a restricted view of the filesystem: writes scoped to the project directory, temp and tool caches, credential directories unreadable, and the rules can't be unset from user space.",
+      "Compared to Bubblewrap and other namespace-based sandboxes, Landlock has fewer moving parts — no mount namespace and no privileged setup. The kernel does the work.",
+      "If Landlock is disabled or unavailable on your kernel, Watchfire falls back to Bubblewrap automatically, and to an unsandboxed run (with a warning in the daemon log) if Bubblewrap isn't installed either. You can name a backend in project.yaml.",
     ],
     setupSnippet: {
       caption:
-        "Watchfire detects Landlock support automatically. Pin it explicitly when you want startup to fail loudly on an older kernel.",
+        "Watchfire detects Landlock support automatically. You can also name it explicitly.",
       language: "yaml",
-      code: "# .watchfire/project.yaml\nsandbox: landlock  # require Landlock; refuse to start without it",
+      code: "# .watchfire/project.yaml\nsandbox: landlock  # prefer Landlock",
     },
     relatedDocs: [
       {
@@ -441,12 +444,12 @@ const nonAgentIntegrations: readonly Integration[] = [
     tagline: "Fallback Linux backend when Landlock isn't available.",
     status: "first-class",
     summary:
-      "On older Linux kernels (pre-5.13) or in environments where Landlock isn't usable, Watchfire falls back to Bubblewrap. It's the same blast-radius contract — restricted filesystem, blocked sensitive paths — via user-space namespaces rather than the kernel LSM.",
+      "On older Linux kernels (pre-5.13) or in environments where Landlock isn't usable, Watchfire falls back to Bubblewrap. It's the same blast-radius contract — restricted filesystem, blocked sensitive paths — via Linux namespaces rather than the kernel LSM.",
     description:
       "Bubblewrap is Watchfire's Linux sandbox fallback when Landlock isn't available — typically on kernels older than 5.13, or in environments where the Landlock LSM has been disabled at boot.",
     paragraphs: [
-      "Bubblewrap uses user namespaces, mount namespaces, and seccomp filters to construct a restricted view of the host filesystem before the agent process starts. The blast-radius contract is the same as Landlock — sensitive paths are unreadable, writes are scoped to the worktree, and the rules survive child-process exec.",
-      "Compared to Landlock, Bubblewrap is more moving parts: namespaces have to be set up, and some hardened distributions disable unprivileged user namespaces. Watchfire reports that as a startup error rather than silently degrading to an unsandboxed run.",
+      "Bubblewrap uses a mount namespace to construct a restricted view of the host filesystem before the agent process starts: the filesystem is read-only except the project directory, temp and tool caches, and credential directories are hidden. The rules survive child-process exec.",
+      "Compared to Landlock, Bubblewrap is more moving parts: namespaces have to be set up, and some hardened distributions disable unprivileged user namespaces. On those hosts Bubblewrap cannot start.",
       "If you have a choice, prefer Landlock. Bubblewrap exists so older fleets don't have to upgrade their kernel before adopting Watchfire.",
     ],
     setupSnippet: {
@@ -528,16 +531,16 @@ const nonAgentIntegrations: readonly Integration[] = [
     slug: "dotenv",
     name: ".env files",
     category: "secrets",
-    tagline: "Blocked by the sandbox on purpose — describe them in the instructions file instead.",
+    tagline: "Write-protected by the macOS sandbox — describe what the agent needs in the instructions file.",
     status: "works",
     summary:
-      "The Watchfire sandbox blocks .env files from the agent on purpose, so credentials don't leak into transcripts. Tell the agent what's in the file via .watchfire/secrets/instructions.md — the prompt-time instructions stay inside Watchfire, the actual values stay outside the agent's reach.",
+      "On macOS the Watchfire sandbox stops agents from writing to .env files. It does not stop them reading one, so keep secrets you don't want an agent to see out of the project. Tell the agent what it needs to know via .watchfire/secrets/instructions.md.",
     description:
-      ".env files are blocked at the sandbox layer on purpose. The agent gets a written description of what's available; the values stay in the environment, outside the transcript.",
+      ".env files are write-protected by the macOS sandbox. Use the secrets instructions file to tell the agent what is available.",
     bullets: [
-      ".env files are blocked at the sandbox layer — the agent literally cannot read them.",
-      "This is intentional: it stops credentials from leaking into transcripts the agent might paste back into chat output.",
-      "Describe what's in .env via .watchfire/secrets/instructions.md; the agent gets the description, the runtime gets the values, the transcript stays clean.",
+      "On macOS, .env files are write-protected at the sandbox layer — an agent cannot modify them. Reads are not blocked.",
+      "Linux backends are path-based and do not enforce this pattern.",
+      "Describe setup the agent needs in .watchfire/secrets/instructions.md.",
     ],
     relatedDocs: [
       {

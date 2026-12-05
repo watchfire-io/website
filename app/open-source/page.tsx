@@ -98,7 +98,7 @@ const opennessCards: OpennessCard[] = [
     icon: Code2,
     title: "All source on GitHub.",
     description:
-      "Daemon, CLI/TUI, GUI, installers, this website — every line lives in the public monorepo. No private fork, no commercial edition.",
+      "Daemon, CLI/TUI, GUI and installers live in one public monorepo, and this website in a second public repository. No private fork, no commercial edition.",
     linkLabel: "Browse the repo",
     href: repoUrl,
     external: true,
@@ -188,7 +188,7 @@ type SupportEntry = {
 };
 
 const tweetText = encodeURIComponent(
-  "Watchfire — a free, open source remote control for AI coding agents. Tasks in YAML, agents in sandboxed git worktrees.",
+  "Watchfire — free, open source mission control for AI coding agents. Tasks in YAML, agents in sandboxed git worktrees.",
 );
 const shareUrl = encodeURIComponent("https://watchfire.io");
 const shareXHref = `https://twitter.com/intent/tweet?text=${tweetText}&url=${shareUrl}`;
@@ -274,7 +274,8 @@ export default async function OpenSourcePage() {
             </h1>
             <p className="mt-5 text-base leading-relaxed text-zinc-600 dark:text-zinc-400 sm:text-lg">
               Apache-2.0 licensed. One public monorepo. No paid tier, no
-              telemetry you didn&rsquo;t ask for, no closed roadmap. For
+              closed roadmap, and the anonymous usage events release builds
+              send are in the source for you to read. For
               why we think auditable source is the price of admission for
               agent orchestration, read the{" "}
               <Link
@@ -686,8 +687,8 @@ export default async function OpenSourcePage() {
                     This site was built with Watchfire.
                   </h2>
                   <p className="mt-3 text-[15px] leading-relaxed text-zinc-600 dark:text-zinc-400">
-                    Every page, doc, post, and illustration shipped as a
-                    tracked task in the open. Browse the receipts &mdash;
+                    Most pages, docs, posts, and illustrations shipped as
+                    tracked Watchfire tasks in the open. Browse the receipts &mdash;
                     weekly task counts, recent merges, the whole loop.
                   </p>
                 </div>

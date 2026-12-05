@@ -31,9 +31,9 @@ export const inProgressItems: readonly RoadmapItem[] = [
     issue: `${repoIssues}?q=is%3Aissue+windows`,
   },
   {
-    title: "Per-task cost tracking in the GUI",
+    title: "Token usage for every backend",
     summary:
-      "Surface live token spend and cumulative cost per task in the Electron GUI, broken down by agent backend. Backed by transcripts already written to disk — no extra telemetry.",
+      "Hearth sums tokens per session from the transcript, but only Claude Code transcripts carry usage today. Reading it from the other backends would make the Insights totals complete — still from files already on disk, no extra telemetry.",
     category: "ui",
   },
   {
@@ -64,12 +64,6 @@ export const inProgressItems: readonly RoadmapItem[] = [
 ];
 
 export const onDeckItems: readonly RoadmapItem[] = [
-  {
-    title: "Linux GUI builds",
-    summary:
-      "Ship `Watchfire.app` as a signed AppImage and a `.deb` so Linux users get the same multi-project view macOS already has.",
-    category: "ui",
-  },
   {
     title: "Per-project secrets vault",
     summary:

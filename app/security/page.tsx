@@ -120,8 +120,10 @@ const securityFaqItems: SecurityFaqEntry[] = [
     question: "Does Watchfire send my code to Anthropic, OpenAI, or anyone else?",
     answer: (
       <>
-        Watchfire itself doesn&rsquo;t. The daemon and every client are
-        local-first and have no Watchfire-operated server to phone home to.
+        Watchfire itself doesn&rsquo;t. The daemon and every client run on
+        your machine and never send your code, prompts or task content to us.
+        (Release builds do send anonymous usage events: event names, the
+        Watchfire version and a random installation ID.)
         The agent backend you configure (Claude Code, OpenAI Codex, opencode,
         Gemini CLI, GitHub Copilot CLI, Cursor Agent) still talks to its own
         model provider exactly the way it would if you ran it directly — that
@@ -136,25 +138,27 @@ const securityFaqItems: SecurityFaqEntry[] = [
       </>
     ),
     answerText:
-      "Watchfire itself doesn't. The daemon and every client are local-first and have no Watchfire-operated server to phone home to. The agent backend you configure (Claude Code, OpenAI Codex, opencode, Gemini CLI, GitHub Copilot CLI, Cursor Agent) still talks to its own model provider exactly the way it would if you ran it directly — that traffic is between you and that vendor. See /privacy for the full data-flow picture.",
+      "Watchfire itself doesn't. The daemon and every client run on your machine and never send your code, prompts or task content to us. (Release builds do send anonymous usage events: event names, the Watchfire version and a random installation ID.) The agent backend you configure (Claude Code, OpenAI Codex, opencode, Gemini CLI, GitHub Copilot CLI, Cursor Agent) still talks to its own model provider exactly the way it would if you ran it directly — that traffic is between you and that vendor. See /privacy for the full data-flow picture.",
   },
   {
     question: "What happens if an agent goes rogue?",
     answer: (
       <>
-        The blast radius is bounded by three things: the sandbox (no access to
-        credentials or directories outside the project), the worktree (writes
-        land on a{" "}
+        The blast radius is bounded by three things: the sandbox on macOS and
+        Linux (no access to credential directories, and no writes outside the
+        project, /tmp and tool caches), the worktree (writes land on a{" "}
         <code className="font-mono text-[0.9em]">watchfire/&lt;n&gt;</code>{" "}
-        branch, not on your default branch), and you (nothing merges without a
-        review you triggered). Restart protection also caps runaway loops
-        before they burn through tokens or budget. If something looks wrong
-        mid-run, stop the task — the worktree and branch stay behind for
-        forensics.
+        branch, not on your checked-out branch), and your finish setting (turn
+        auto-merge off, or use the <code className="font-mono text-[0.9em]">ask</code>{" "}
+        or <code className="font-mono text-[0.9em]">pr</code> finish action,
+        and nothing lands on your branch until you say so). Restart protection
+        stops chaining when the same task restarts three times without
+        completing. If something looks wrong mid-run, stop the task — the
+        worktree and branch stay behind for forensics.
       </>
     ),
     answerText:
-      "The blast radius is bounded by three things: the sandbox (no access to credentials or directories outside the project), the worktree (writes land on a watchfire/<n> branch, not on your default branch), and you (nothing merges without a review you triggered). Restart protection also caps runaway loops before they burn through tokens or budget. If something looks wrong mid-run, stop the task — the worktree and branch stay behind for forensics.",
+      "The blast radius is bounded by three things: the sandbox on macOS and Linux (no access to credential directories, and no writes outside the project, /tmp and tool caches), the worktree (writes land on a watchfire/<n> branch, not on your checked-out branch), and your finish setting (turn auto-merge off, or use the ask or pr finish action, and nothing lands on your branch until you say so). Restart protection stops chaining when the same task restarts three times without completing. If something looks wrong mid-run, stop the task — the worktree and branch stay behind for forensics.",
   },
   {
     question: "Is the sandbox available on Linux?",
@@ -163,7 +167,7 @@ const securityFaqItems: SecurityFaqEntry[] = [
         Yes — Watchfire uses Landlock on Linux 5.13+ and falls back to
         Bubblewrap on older kernels. Both block credential directories at the
         kernel level. The one asymmetry: Seatbelt on macOS supports regex
-        patterns and additionally blocks{" "}
+        patterns and additionally write-protects{" "}
         <code className="font-mono text-[0.9em]">.env</code> and{" "}
         <code className="font-mono text-[0.9em]">.git/hooks</code> directly;
         Landlock and Bubblewrap are path-based and don&rsquo;t enforce those
@@ -178,7 +182,7 @@ const securityFaqItems: SecurityFaqEntry[] = [
       </>
     ),
     answerText:
-      "Yes — Watchfire uses Landlock on Linux 5.13+ and falls back to Bubblewrap on older kernels. Both block credential directories at the kernel level. The one asymmetry: Seatbelt on macOS supports regex patterns and additionally blocks .env and .git/hooks directly; Landlock and Bubblewrap are path-based and don't enforce those two patterns. Full backend matrix lives in /docs/security.",
+      "Yes — Watchfire uses Landlock on Linux 5.13+ and falls back to Bubblewrap on older kernels. Both block credential directories at the kernel level. The one asymmetry: Seatbelt on macOS supports regex patterns and additionally write-protects .env and .git/hooks directly; Landlock and Bubblewrap are path-based and don't enforce those two patterns. Full backend matrix lives in /docs/security.",
   },
   {
     question: "Can I disable the sandbox?",

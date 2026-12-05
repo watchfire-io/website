@@ -21,7 +21,7 @@ import { buildBlogOgUrl } from "@/lib/og-url";
 import type { BreadcrumbList } from "@/lib/jsonld-types";
 
 const description =
-  "Where to ask questions, contribute, and follow Watchfire — the open-source remote control for AI coding agents. GitHub Discussions, issues, Bluesky, X, and how to help an OSS project early on.";
+  "Where to ask questions, contribute, and follow Watchfire — open-source mission control for AI coding agents. GitHub Discussions, issues, Bluesky, X, and how to help an OSS project early on.";
 
 const ogImage = buildBlogOgUrl({
   title: "Community",
@@ -651,7 +651,7 @@ export default function CommunityPage() {
             </h2>
             <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-zinc-700 dark:text-zinc-300 sm:text-lg">
               The fastest way to get involved is to open a discussion, file an
-              issue, or send a small PR. We respond to every one.
+              issue, or send a small PR.
             </p>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3 sm:gap-4">
               <a

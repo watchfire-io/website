@@ -1,6 +1,17 @@
-export default function TuiPreviewSvg({ className }: { className?: string }) {
+// The v11 TUI: tabs across the top (Sessions, Tasks, Definition, Settings),
+// the Sessions tab's three groups on the left — Interactive, Automated,
+// History — and the selected session's terminal on the right.
+export default function TuiPreviewSvg({
+  className,
+  viewBox = "0 0 400 280",
+}: {
+  className?: string;
+  /** Crop to "40 62 320 188" to drop the window chrome when the host draws its own. */
+  viewBox?: string;
+}) {
+  const mono = "JetBrains Mono, monospace";
   return (
-    <svg viewBox="0 0 400 280" fill="none" className={className} aria-hidden="true">
+    <svg viewBox={viewBox} fill="none" className={className} aria-hidden="true">
       <defs>
         <linearGradient id="co-cli-bg" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor="#22262f" />
@@ -33,62 +44,92 @@ export default function TuiPreviewSvg({ className }: { className?: string }) {
       <circle cx="84" cy="46" r="4" fill="#28c940" opacity="0.8" />
       <text x="200" y="50" fontSize="10" fontFamily="monospace" fill="#71717a" textAnchor="middle">watchfire - tui</text>
 
+      {/* Header line: project, tabs, branch, agent badge */}
+      <circle cx="53" cy="73" r="2.5" fill="#e29020" />
+      <text x="59" y="75.5" fontSize="7" fontFamily={mono} fontWeight="700" fill="#fafafa">website</text>
+      <text x="96" y="75.5" fontSize="7" fontFamily={mono} fontWeight="700" fill="#f0a070">Sessions</text>
+      <line x1="96" y1="78.5" x2="130" y2="78.5" stroke="#e07040" strokeWidth="1" />
+      <text x="134" y="75.5" fontSize="7" fontFamily={mono} fill="#3f3f46">|</text>
+      <text x="141" y="75.5" fontSize="7" fontFamily={mono} fill="#71717a">Tasks</text>
+      <text x="165" y="75.5" fontSize="7" fontFamily={mono} fill="#3f3f46">|</text>
+      <text x="172" y="75.5" fontSize="7" fontFamily={mono} fill="#71717a">Definition</text>
+      <text x="217" y="75.5" fontSize="7" fontFamily={mono} fill="#3f3f46">|</text>
+      <text x="224" y="75.5" fontSize="7" fontFamily={mono} fill="#71717a">Settings</text>
+      <text x="268" y="75.5" fontSize="7" fontFamily={mono} fill="#52525b">main</text>
+      <text x="352" y="75.5" fontSize="7" fontFamily={mono} fill="#f0a070" textAnchor="end">● Chat</text>
+      <line x1="40" y1="84" x2="360" y2="84" stroke="#2d3140" strokeWidth="0.5" />
+
       {/* Split pane divider */}
-      <line x1="180" y1="62" x2="180" y2="250" stroke="#2d3140" strokeWidth="1" />
+      <line x1="176" y1="84" x2="176" y2="232" stroke="#2d3140" strokeWidth="1" />
 
-      {/* Left pane: task list */}
-      <text x="56" y="82" fontSize="8" fontFamily="monospace" fill="#e07040" letterSpacing="1">TASKS</text>
-      {/* Active/highlighted task */}
-      <rect x="52" y="92" width="120" height="26" rx="5" fill="url(#co-cli-highlight)" />
-      <rect x="52" y="92" width="120" height="26" rx="5" fill="#e07040" opacity="0.12" />
-      <rect x="52" y="92" width="3" height="26" rx="1.5" fill="#e07040" />
-      <circle cx="66" cy="105" r="4" fill="#22c55e" />
-      <polyline points="63.5,105 65.5,107 68.5,103.5" stroke="#14161b" strokeWidth="1.2" fill="none" strokeLinecap="round" />
-      <rect x="76" y="100" width="80" height="4" rx="2" fill="#e4e4e7" opacity="0.9" />
-      <rect x="76" y="108" width="56" height="3" rx="1.5" fill="#71717a" />
+      {/* ── Left pane: the Sessions tab ── */}
+      <text x="50" y="96" fontSize="6.5" fontFamily={mono} fill="#e07040" letterSpacing="0.6">Interactive (2)</text>
 
-      <rect x="52" y="124" width="120" height="26" rx="5" fill="transparent" />
-      <circle cx="66" cy="137" r="4" fill="none" stroke="#e07040" strokeWidth="1.2" strokeDasharray="6 4" className="co-spin" />
-      <rect x="76" y="132" width="66" height="4" rx="2" fill="#a1a1aa" />
-      <rect x="76" y="140" width="48" height="3" rx="1.5" fill="#52525b" />
+      {/* Project chat */}
+      <circle cx="54" cy="107" r="2.5" fill="#e07040" className="co-pulse" />
+      <text x="61" y="109.5" fontSize="7" fontFamily={mono} fill="#a1a1aa">Chat</text>
+      <text x="170" y="109.5" fontSize="6" fontFamily={mono} fill="#52525b" textAnchor="end">main</text>
 
-      <rect x="52" y="156" width="120" height="26" rx="5" fill="transparent" />
-      <circle cx="66" cy="169" r="4" fill="none" stroke="#52525b" strokeWidth="1" />
-      <rect x="76" y="164" width="72" height="4" rx="2" fill="#71717a" />
-      <rect x="76" y="172" width="40" height="3" rx="1.5" fill="#3f3f46" />
+      {/* Selected: a hand-started session in its own worktree */}
+      <rect x="46" y="114" width="126" height="14" rx="3" fill="#e07040" opacity="0.14" />
+      <rect x="46" y="114" width="2.5" height="14" rx="1.25" fill="#e07040" />
+      <circle cx="54" cy="121" r="3" fill="none" stroke="#e07040" strokeWidth="1.2" strokeDasharray="5 3" className="co-spin" />
+      <text x="61" y="123.5" fontSize="7" fontFamily={mono} fill="#fafafa">Fix flaky retry</text>
+      <text x="170" y="123.5" fontSize="6" fontFamily={mono} fill="#f0a070" textAnchor="end">slot 2</text>
 
-      <rect x="52" y="188" width="120" height="26" rx="5" fill="transparent" />
-      <circle cx="66" cy="201" r="4" fill="none" stroke="#52525b" strokeWidth="1" />
-      <rect x="76" y="196" width="58" height="4" rx="2" fill="#71717a" />
-      <rect x="76" y="204" width="50" height="3" rx="1.5" fill="#3f3f46" />
+      <text x="50" y="142" fontSize="6.5" fontFamily={mono} fill="#e07040" letterSpacing="0.6">Automated (2)</text>
 
-      {/* Right pane: output */}
-      <text x="196" y="82" fontSize="8" fontFamily="monospace" fill="#e07040" letterSpacing="1">OUTPUT</text>
-      <rect x="196" y="94" width="44" height="3" rx="1.5" fill="#52525b" />
-      <rect x="196" y="104" width="140" height="3" rx="1.5" fill="#a1a1aa" />
-      <rect x="196" y="114" width="100" height="3" rx="1.5" fill="#a1a1aa" />
-      <rect x="196" y="124" width="120" height="3" rx="1.5" fill="#a1a1aa" />
-      <rect x="196" y="138" width="56" height="3" rx="1.5" fill="#22c55e" />
-      <rect x="256" y="138" width="80" height="3" rx="1.5" fill="#71717a" />
-      <rect x="196" y="148" width="120" height="3" rx="1.5" fill="#a1a1aa" />
-      <rect x="196" y="158" width="80" height="3" rx="1.5" fill="#a1a1aa" />
-      <rect x="196" y="172" width="40" height="3" rx="1.5" fill="#f0a070" />
-      <rect x="196" y="182" width="100" height="3" rx="1.5" fill="#a1a1aa" />
-      <rect x="196" y="200" width="8" height="10" rx="1" fill="#e07040" className="co-caret" />
+      <circle cx="54" cy="153" r="2.5" fill="#e07040" className="co-pulse co-pulse-b" />
+      <text x="61" y="155.5" fontSize="7" fontFamily={mono} fill="#a1a1aa">#0042 Search index</text>
+      <text x="170" y="155.5" fontSize="6" fontFamily={mono} fill="#52525b" textAnchor="end">slot 3</text>
+
+      {/* Finished work waiting for a finish action */}
+      <circle cx="54" cy="167" r="2.5" fill="#e29020" />
+      <text x="61" y="169.5" fontSize="7" fontFamily={mono} fill="#a1a1aa">#0041 Dark mode</text>
+      <text x="170" y="169.5" fontSize="6" fontFamily={mono} fill="#e29020" textAnchor="end">finish…</text>
+
+      <text x="50" y="188" fontSize="6.5" fontFamily={mono} fill="#e07040" letterSpacing="0.6">History (12)</text>
+
+      <text x="52" y="201.5" fontSize="7" fontFamily={mono} fill="#52525b">✓</text>
+      <text x="61" y="201.5" fontSize="7" fontFamily={mono} fill="#71717a">Chat (resumed)</text>
+      <text x="170" y="201.5" fontSize="6" fontFamily={mono} fill="#52525b" textAnchor="end">2h</text>
+
+      <text x="52" y="215.5" fontSize="7" fontFamily={mono} fill="#52525b">✓</text>
+      <text x="61" y="215.5" fontSize="7" fontFamily={mono} fill="#71717a">#0040 OG images</text>
+      <text x="170" y="215.5" fontSize="6" fontFamily={mono} fill="#52525b" textAnchor="end">1d</text>
+
+      {/* ── Right pane: the selected session's terminal ── */}
+      <text x="186" y="96" fontSize="6.5" fontFamily={mono} fill="#e07040" letterSpacing="0.6">Fix flaky retry</text>
+      <text x="352" y="96" fontSize="6" fontFamily={mono} fill="#52525b" textAnchor="end">slot 2 · claude-code</text>
+
+      <rect x="186" y="106" width="44" height="3" rx="1.5" fill="#52525b" />
+      <rect x="186" y="116" width="150" height="3" rx="1.5" fill="#a1a1aa" />
+      <rect x="186" y="126" width="110" height="3" rx="1.5" fill="#a1a1aa" />
+      <rect x="186" y="136" width="130" height="3" rx="1.5" fill="#a1a1aa" />
+      <rect x="186" y="150" width="56" height="3" rx="1.5" fill="#22c55e" />
+      <rect x="246" y="150" width="80" height="3" rx="1.5" fill="#71717a" />
+      <rect x="186" y="160" width="124" height="3" rx="1.5" fill="#a1a1aa" />
+      <rect x="186" y="170" width="84" height="3" rx="1.5" fill="#a1a1aa" />
+      <rect x="186" y="184" width="40" height="3" rx="1.5" fill="#f0a070" />
+      <rect x="186" y="194" width="104" height="3" rx="1.5" fill="#a1a1aa" />
+      <rect x="186" y="210" width="7" height="10" rx="1" fill="#e07040" className="co-caret" />
 
       {/* Status bar */}
       <line x1="40" y1="232" x2="360" y2="232" stroke="#2d3140" strokeWidth="0.5" />
-      <circle cx="56" cy="241" r="3" fill="#22c55e" />
-      <text x="64" y="244" fontSize="8" fontFamily="monospace" fill="#a1a1aa">ready</text>
-      <text x="340" y="244" fontSize="8" fontFamily="monospace" fill="#52525b" textAnchor="end">? help</text>
+      <circle cx="54" cy="241" r="2.5" fill="#22c55e" />
+      <text x="61" y="243.5" fontSize="7" fontFamily={mono} fill="#a1a1aa">connected</text>
+      <text x="352" y="243.5" fontSize="7" fontFamily={mono} fill="#52525b" textAnchor="end">enter attach · n new · r resume · ? help</text>
 
       <style>{`
-        .co-spin { animation: co-spin 1.4s linear infinite; transform-origin: 66px 137px; }
+        .co-spin { animation: co-spin 1.4s linear infinite; transform-origin: 54px 121px; }
         .co-caret { animation: co-caret 1s steps(2) infinite; }
+        .co-pulse { animation: co-pulse 2.4s ease-in-out infinite; }
+        .co-pulse-b { animation-delay: -1.2s; }
         @keyframes co-spin { to { transform: rotate(360deg); } }
         @keyframes co-caret { 50% { opacity: 0.3; } }
+        @keyframes co-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
         @media (prefers-reduced-motion: reduce) {
-          .co-spin, .co-caret { animation: none !important; }
+          .co-spin, .co-caret, .co-pulse { animation: none !important; }
         }
       `}</style>
     </svg>

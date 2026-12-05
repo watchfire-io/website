@@ -31,9 +31,28 @@ The daemon starts automatically when you run any `watchfire` command. It persist
 |--------|----------|
 | **Projects index** | `~/.watchfire/projects.yaml` lists all registered projects |
 | **Registration** | Projects added via CLI (`watchfire init`) or GUI |
-| **Concurrency** | One active task per project, multiple projects in parallel |
+| **Concurrency** | Several agents per project (see [Sessions](#sessions)), multiple projects in parallel |
 | **Client tracking** | Tracks which clients are watching which projects |
 | **Task cancellation** | Task stops only when ALL clients for that project disconnect |
+
+## Sessions
+
+Since v11 (Hearth) a project is not limited to one agent. A [session](/docs/concepts/sessions) is an agent at work in a project, and the daemon runs several side by side:
+
+| Aspect | Behavior |
+|--------|----------|
+| **Primary agent** | Each project has one primary slot — the chat, wildfire, the generate modes and ordinary task runs. Starting an agent in it replaces the running one, as before |
+| **Additional sessions** | Sessions you start by hand and parallel Run All lanes run next to the primary agent and are never replaced. A hand-started session works in its own worktree, or in the project checkout when started with `--main` |
+| **Limit** | Up to 16 agents per project. A task can run in only one session at a time |
+| **Slots** | Every running agent gets the smallest free slot number in its project, reused when it ends. It is exported to the agent as `WATCHFIRE_SESSION_SLOT` (for port offsets) along with `WATCHFIRE_PROJECT_ROOT`, `WATCHFIRE_WORKTREE`, `WATCHFIRE_BRANCH` and `WATCHFIRE_TASK_NUMBER` |
+| **Parallel Run All** | `watchfire run all --parallel N` starts up to N lanes, each picking the next ready task nobody is working on. Wildfire stays single-lane. A chained or parallel task keeps the sandbox the run was started with |
+| **Stop** | Stopping a session by ID stops that session. Stopping the project — from the tray, Telegram or MCP `stop_agent` — stops its *run*: the primary agent and every parallel Run All lane. Sessions you started by hand are left alone |
+| **Finish actions** | When work is done the daemon applies the task's or project's finish action — `ask`, `pr`, `push`, `merge`, `keep_branch`, `keep_worktree` — or the `auto_merge` / `auto_delete_branch` rules when none is set. Completion work is serialised per project, since several sessions can finish at once |
+| **Pull request tracking** | For every pull request a finish action opened, the daemon polls state, checks and review verdict through the `gh` CLI — first 30 seconds after start, then every 3 minutes. Read-only towards GitHub; no webhook needed. See [`watchfire pr`](/docs/commands/pr) |
+
+<Callout title="Restart the daemon after upgrading">
+A daemon that was already running keeps running the old version. After upgrading to v11, restart it — `watchfire daemon stop && watchfire daemon start`. The GUI, TUI and CLI say so when they find an older daemon and hide the session features until then.
+</Callout>
 
 ## File Watching
 
@@ -102,8 +121,8 @@ The daemon manages the reactive task lifecycle:
 8. Daemon detects via fsnotify OR polling fallback (5s)
 9. Daemon kills agent (if still running)
 10. Daemon calls backend.LocateTranscript and copies JSONL to logs
-11. Daemon processes git rules (merge, delete worktree)
-12. Daemon starts next task (if queued and merge succeeded)
+11. Daemon applies the finish action — or, with none set, the git rules (merge, delete worktree)
+12. Daemon starts next task (if queued and the merge did not fail)
 ```
 
 ## Session Logging
@@ -129,7 +148,9 @@ Transcript discovery is owned by each backend — the daemon calls `backend.Loca
 
 ### Log Viewer
 
-The `ReadLog` RPC serves session logs to clients (TUI and GUI). It prefers the `.jsonl` transcript when available and dispatches to the active backend's `FormatTranscript` to render a readable User/Assistant conversation with tool-call summaries. If no JSONL transcript exists, it falls back to the `.log` file (raw PTY scrollback). The same flow runs for every backend — no special-casing for Claude Code.
+The `ReadLog` RPC serves session logs to clients (TUI and GUI). It prefers the `.jsonl` transcript when available and dispatches to the active backend's `FormatTranscript` to render a readable User/Assistant conversation with tool-call summaries. If no JSONL transcript exists, it falls back to the `.log` file (raw PTY scrollback). The same flow runs for every backend — no special-casing for Claude Code. In v11 the clients show these under **History** in their Sessions tab, one row per conversation; `watchfire logs` is unchanged.
+
+When a session ends, its token usage (input, output, cache reads and cache writes) is summed from its transcript and stored next to its log, which is what [Insights](/docs/concepts/insights) add up. Only Claude Code transcripts carry usage today.
 
 ## Daemon Logs
 
@@ -150,7 +171,7 @@ The daemon detects phase completion via signal files:
 
 | Phase | Signal File | Daemon Response |
 |-------|-------------|-----------------|
-| **Task** | Task YAML `status: done` | Stop agent, merge worktree, start next |
+| **Task** | Task YAML `status: done` | Stop agent, apply the finish action (or merge worktree), start next |
 | **Refine** | `.watchfire/refine_done.yaml` | Stop agent, start next phase |
 | **Generate** | `.watchfire/generate_done.yaml` | Check for new tasks or end wildfire |
 | **Generate Definition** | `.watchfire/definition_done.yaml` | Stop agent (single-shot) |
@@ -164,7 +185,7 @@ The tray menu (`internal/daemon/tray/tray.go`) is rebuilt dynamically as project
 |---------|---------|
 | **Status header** | "Watchfire Daemon" + version + "Running on port: port" |
 | **Needs attention** | Projects with at least one failed task or a `TASK_FAILED` event in the recent JSONL window — clicking jumps straight to that project's task list |
-| **Working** | Projects with an active agent — clicking opens the live Chat panel |
+| **Working** | Projects with a running agent, chat included — clicking opens the project |
 | **Idle** | Registered projects with nothing in flight — clicking opens the project view |
 | **Notifications (N today) ▸** | Submenu listing today's events from the JSONL fallback (`~/.watchfire/logs/<project_id>/notifications.log`), newest first. Each row routes back into the GUI for the originating task. |
 | **Open GUI** | Launches the Electron GUI |
