@@ -1,0 +1,54 @@
+---
+title: watchfire sandbox
+description: watchfire sandbox shows or changes whether agents run inside the OS sandbox — globally, or overridden per project. New in Watchfire 11.1.
+---
+
+Show or change whether agents run inside the [sandbox](/docs/concepts/sandboxing) — Seatbelt on macOS, Landlock or Bubblewrap on Linux. New in [11.1.0](/docs/changelog#1110-hearth).
+
+There is one **global** setting, and every project follows it unless the project overrides it either way.
+
+## Usage
+
+```bash
+watchfire sandbox [global|on|off]
+watchfire sandbox --global [on|off]
+```
+
+With no argument it prints the setting and what it resolves to:
+
+```text
+Project sandbox: follows the global setting (on)
+```
+
+## Project
+
+| Command | `project.yaml` | Effect |
+|---------|----------------|--------|
+| `watchfire sandbox off` | `sandbox: none` | Never sandbox this project's agents |
+| `watchfire sandbox on` | `sandbox: on` | Always sandbox them, whatever the global setting says |
+| `watchfire sandbox global` | `sandbox: auto` | Follow the global setting again (the default) |
+
+## Global
+
+| Command | `settings.yaml` | Effect |
+|---------|-----------------|--------|
+| `watchfire sandbox --global off` | `defaults.default_sandbox: none` | Agents in every project that follows the global setting run unsandboxed |
+| `watchfire sandbox --global on` | `defaults.default_sandbox: auto` | Sandboxed again; the platform picks the backend |
+
+## Elsewhere
+
+- **GUI:** Settings → Defaults → **Sandbox agents** (global); the **Sandbox** select in a project's Settings tab — *Global setting*, *On* or *Off*.
+- **TUI:** global settings → Defaults → Sandbox (space or enter toggles); project settings → Sandbox cycles Global default → On → Off.
+- **Per run:** `--sandbox <backend>` / `--no-sandbox` on [`run`](/docs/commands/run), `chat`, `generate` and `wildfire` still win over both settings.
+
+## Notes
+
+- Changes apply the next time an agent starts. A running agent keeps its sandbox; chained and parallel tasks keep the sandbox their run started with.
+- Every existing project stores `sandbox: auto`, which since 11.1 means "follow the global setting". Nothing changes unless you turn the global setting off.
+- Values are validated — the daemon refuses one it does not know instead of falling back to the platform sandbox.
+- Turning the sandbox off removes the deny-list on `~/.ssh`, `~/.aws`, `.env` files and the rest. Read the [security model](/docs/security#sandbox-guarantees) first.
+
+## See also
+
+- [Sandboxing](/docs/concepts/sandboxing) — backends, what is allowed and blocked, the priority chain
+- [`watchfire configure`](/docs/commands/settings) — the other per-project settings

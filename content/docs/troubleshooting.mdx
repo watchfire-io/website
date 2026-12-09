@@ -289,6 +289,10 @@ watchfire run <task_number> --no-sandbox
 [Sandboxing → Configuration section](/docs/concepts/sandboxing#configuration)
 lists every flag and project-level setting.
 
+If a project always needs to run unsandboxed, turn it off for that
+project instead of passing the flag every time (11.1+):
+`watchfire sandbox off`. See [`watchfire sandbox`](/docs/commands/sandbox).
+
 The cleaner long-term fix is usually to rewrite the task prompt so the
 agent does its work inside the worktree — see
 [Tips & Best Practices](/docs/tips) for prompt patterns that keep

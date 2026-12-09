@@ -220,7 +220,7 @@ A git worktree per task or session under `.watchfire/worktrees/` on its own bran
 
 ### Sandbox
 
-The platform-specific isolation layer Watchfire wraps every agent process in, configured via `sandbox: auto | seatbelt | landlock | bwrap | none`. [Sandboxing doc →](/docs/concepts/sandboxing)
+The platform-specific isolation layer Watchfire wraps every agent process in, on by default. Since 11.1 it can be turned off globally (`defaults.default_sandbox`) or per project (`sandbox: auto | on | none | seatbelt | landlock | bwrap`, where `auto` follows the global setting) — see `watchfire sandbox`. [Sandboxing doc →](/docs/concepts/sandboxing)
 
 ### Seatbelt
 

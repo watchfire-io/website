@@ -12,7 +12,7 @@ export const siteDescription =
 export const siteShareDescription =
   "Mission control for your coding agents. Every agent, every project, one place: start sessions, watch them live, and finish each one as a pull request — from the app, the terminal or your phone.";
 
-export const softwareVersion = "11.0.0";
+export const softwareVersion = "11.1.0";
 
 export const socialLinks = {
   github: "https://github.com/watchfire-io/watchfire",

@@ -60,7 +60,7 @@ export default async function Home() {
               <span className="absolute inset-0 animate-ping rounded-full bg-fire-500/60 motion-reduce:animate-none dark:bg-fire-400/60" />
               <span className="relative inline-block h-1.5 w-1.5 rounded-full bg-fire-500 dark:bg-fire-400" />
             </span>
-            v11.0.0 — Hearth
+            v11.1.0 — Hearth
           </span>
           <Link
             href="/blog/2026-12-05-hearth-11-0-many-agents-one-fire"
