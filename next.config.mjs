@@ -5,6 +5,9 @@ const withMDX = createMDX();
 /** @type {import('next').NextConfig} */
 const config = {
   reactStrictMode: true,
+  async redirects() {
+    return [{ source: "/api/og", destination: "/og-image.png", permanent: false }];
+  },
   async headers() {
     return [
       {

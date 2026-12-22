@@ -17,12 +17,11 @@ type ContributorApiResponse = {
 const CONTRIBUTORS_URL =
   "https://api.github.com/repos/watchfire-io/watchfire/contributors?per_page=100";
 
-const ONE_DAY_SECONDS = 60 * 60 * 24;
 
 export async function getContributors(): Promise<GitHubContributor[]> {
   try {
     const res = await fetch(CONTRIBUTORS_URL, {
-      next: { revalidate: ONE_DAY_SECONDS },
+      cache: "force-cache",
       headers: {
         Accept: "application/vnd.github+json",
         "X-GitHub-Api-Version": "2022-11-28",

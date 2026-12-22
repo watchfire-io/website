@@ -1,5 +1,5 @@
 import { siteUrl } from "@/lib/site";
-import { sectionLabel } from "@/lib/docs-section";
+
 
 export interface OgUrlPage {
   data: {
@@ -18,14 +18,12 @@ export interface OgUrlOptions {
   tags?: string[];
 }
 
-export function buildOgUrl(page: OgUrlPage, slug: string[]): string {
-  const params = new URLSearchParams({
-    title: page.data.title,
-    description: page.data.description ?? "",
-    section: sectionLabel(slug),
-  });
-  if (slug.length > 0) params.set("slug", slug.join("/"));
-  return `/api/og?${params.toString()}`;
+export function docsCard(slug: string[]): string {
+  return `docs-${slug.map(encodeURIComponent).join("~")}.png`;
+}
+
+export function buildOgUrl(_page: OgUrlPage, slug: string[]): string {
+  return `/og/${docsCard(slug)}`;
 }
 
 export function buildAbsoluteOgUrl(page: OgUrlPage, slug: string[]): string {
@@ -33,12 +31,7 @@ export function buildAbsoluteOgUrl(page: OgUrlPage, slug: string[]): string {
 }
 
 export function buildBlogOgUrl(options: OgUrlOptions): string {
-  const params = new URLSearchParams({ title: options.title });
-  if (options.description) params.set("description", options.description);
-  if (options.section) params.set("section", options.section);
-  if (options.art) params.set("art", options.art);
-  if (options.tags?.length) params.set("tags", options.tags.join(","));
-  return `/api/og?${params.toString()}`;
+  return options.art ? `/og/blog-${options.art}.png` : "/og-image.png";
 }
 
 export function buildAbsoluteBlogOgUrl(options: OgUrlOptions): string {
