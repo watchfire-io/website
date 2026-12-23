@@ -33,6 +33,8 @@ const iconMap: Record<AgentBackendIcon, LucideIcon> = {
   MousePointer2,
 };
 
+export const dynamicParams = false;
+
 export function generateStaticParams() {
   return agentBackends.map((agent) => ({ slug: agent.slug }));
 }

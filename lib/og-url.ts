@@ -1,6 +1,5 @@
 import { siteUrl } from "@/lib/site";
 
-
 export interface OgUrlPage {
   data: {
     title: string;

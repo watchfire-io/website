@@ -14,6 +14,8 @@ type PageProps = {
   params: Promise<{ tag: string }>;
 };
 
+export const dynamicParams = false;
+
 export function generateStaticParams() {
   return getAllTags().map(({ slug }) => ({ tag: slug }));
 }

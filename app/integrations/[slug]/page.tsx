@@ -74,6 +74,8 @@ const statusLabel: Record<IntegrationStatus, string> = {
   planned: "Planned",
 };
 
+export const dynamicParams = false;
+
 export function generateStaticParams() {
   return integrations.map((i) => ({ slug: i.slug }));
 }

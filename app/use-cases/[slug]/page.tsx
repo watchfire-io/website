@@ -39,6 +39,8 @@ const iconMap: Record<UseCaseIcon, LucideIcon> = {
   Terminal,
 };
 
+export const dynamicParams = false;
+
 export function generateStaticParams() {
   return useCases.map((useCase) => ({ slug: useCase.slug }));
 }
