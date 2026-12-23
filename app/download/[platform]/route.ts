@@ -40,7 +40,7 @@ const platforms = {
   linuxDeb: [LATEST_LINUX_URL, /\.deb/],
 } as const;
 
-export async function GET(_request: Request, context: RouteContext<"/download/[platform]">) {
+export async function GET(_request: Request, context: { params: Promise<{ platform: string }> }) {
   const { platform } = await context.params;
   if (!Object.hasOwn(platforms, platform)) return new Response(null, { status: 404 });
 

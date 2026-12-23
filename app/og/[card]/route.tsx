@@ -37,7 +37,7 @@ function truncate(value: string, max: number): string {
   return `${cut.replace(/[\s,;:.\-—]+$/, "")}…`;
 }
 
-export async function GET(_request: Request, context: RouteContext<"/og/[card]">) {
+export async function GET(_request: Request, context: { params: Promise<{ card: string }> }) {
   const { card } = await context.params;
   const entry = cards().get(card);
   if (!entry) return new Response(null, { status: 404 });
