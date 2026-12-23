@@ -2,7 +2,30 @@ import { ImageResponse } from "next/og";
 import { sectionLabel } from "@/lib/docs-section";
 import { hashString, pickMotif, pickPalette, renderMotif } from "@/lib/og-art";
 
-export const runtime = "edge";
+import { source } from "@/lib/source";
+import { listPublishedBlogPosts } from "@/lib/blog-source";
+import { docsCard } from "@/lib/og-url";
+import { readFile } from "node:fs/promises";
+
+export const dynamic = "force-static";
+export const dynamicParams = false;
+
+function cards() {
+  return new Map<string, { title: string; description?: string; section: string; artKey: string; tags: readonly string[] }>([
+    ...source.getPages().map(({ slugs, data }) => [
+      docsCard(slugs),
+      { title: data.title, description: data.description, section: sectionLabel(slugs), artKey: "", tags: [] },
+    ] as const),
+    ...listPublishedBlogPosts().map(({ slugs, data }) => [
+      `blog-${slugs[0]}.png`,
+      { title: data.title, description: data.summary, section: "Blog", artKey: slugs[0], tags: data.tags ?? [] },
+    ] as const),
+  ] as const);
+}
+
+export function generateStaticParams() {
+  return Array.from(cards().keys(), (card) => ({ card }));
+}
 
 const SIZE = { width: 1200, height: 630 };
 
@@ -14,62 +37,26 @@ function truncate(value: string, max: number): string {
   return `${cut.replace(/[\s,;:.\-—]+$/, "")}…`;
 }
 
-async function loadGoogleFont(
-  family: string,
-  weight: number,
-  text: string,
-): Promise<ArrayBuffer> {
-  const familyParam = family.replace(/ /g, "+");
-  const url = `https://fonts.googleapis.com/css2?family=${familyParam}:wght@${weight}&text=${encodeURIComponent(text)}`;
-  const css = await fetch(url, {
-    headers: {
-      // Pre-woff2 Chrome UA so Google Fonts returns a woff Satori can decode
-      // (modern UAs get woff2, which is not supported).
-      "User-Agent":
-        "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/30.0.0.0 Safari/537.36",
-    },
-  }).then((r) => r.text());
-  const match = css.match(/src:\s*url\((https?:[^)]+)\)/);
-  if (!match) throw new Error(`Could not parse font src for ${family} ${weight}`);
-  const fontRes = await fetch(match[1]);
-  return await fontRes.arrayBuffer();
-}
+export async function GET(_request: Request, context: { params: Promise<{ card: string }> }) {
+  const { card } = await context.params;
+  const entry = cards().get(card);
+  if (!entry) return new Response(null, { status: 404 });
+  const { title, section, artKey, tags } = entry;
+  const description = entry.description || "Mission control for your coding agents. Every agent, every project, one place.";
 
-export async function GET(request: Request) {
-  const url = new URL(request.url);
-  const slugParam = url.searchParams.get("slug");
-  const slug = slugParam ? slugParam.split("/").filter(Boolean) : undefined;
-
-  const title = url.searchParams.get("title") || "Documentation";
-  const description =
-    url.searchParams.get("description") ||
-    "Mission control for your coding agents. Every agent, every project, one place.";
-  const section = url.searchParams.get("section") || sectionLabel(slug);
-
-  // `art` opts a card into per-post artwork. Blog posts pass their slug so the
-  // motif is stable per post; docs keep the plain full-width card.
-  const artKey = url.searchParams.get("art");
-  const tags = (url.searchParams.get("tags") || "")
-    .split(",")
-    .map((t) => t.trim())
-    .filter(Boolean);
-
-  const motif = artKey ? pickMotif(artKey, tags) : null;
+  const motif = artKey ? pickMotif(artKey, [...tags]) : null;
   const [primary, secondary] = pickPalette(artKey ?? "");
   const seed = hashString(artKey ?? "");
 
   const truncatedTitle = truncate(title, motif ? 64 : 80);
   const truncatedDescription = truncate(description, motif ? 108 : 140);
 
-  const characterSet = `${section}${truncatedTitle}${truncatedDescription}WatchfireDocumentationwatchfire.io`;
-
-  const [outfitRegular, outfitSemibold, outfitBold, monoRegular] =
-    await Promise.all([
-      loadGoogleFont("Outfit", 400, characterSet),
-      loadGoogleFont("Outfit", 600, characterSet),
-      loadGoogleFont("Outfit", 700, characterSet),
-      loadGoogleFont("JetBrains Mono", 400, "watchfire.io"),
-    ]);
+  const [outfitRegular, outfitSemibold, outfitBold, monoRegular] = await Promise.all([
+    readFile("node_modules/@fontsource/outfit/files/outfit-latin-400-normal.woff"),
+    readFile("node_modules/@fontsource/outfit/files/outfit-latin-600-normal.woff"),
+    readFile("node_modules/@fontsource/outfit/files/outfit-latin-700-normal.woff"),
+    readFile("node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff"),
+  ]);
 
   return new ImageResponse(
     (

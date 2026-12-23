@@ -21,6 +21,8 @@ type PageProps = {
   params: Promise<{ slug: string }>;
 };
 
+export const dynamicParams = false;
+
 export function generateStaticParams() {
   return taskTemplates.map((template) => ({ slug: template.slug }));
 }

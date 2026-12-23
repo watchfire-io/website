@@ -81,7 +81,9 @@ function FooterLinkItem({ link }: { link: FooterLink }) {
     );
   }
   return (
-    <Link href={link.href} className={linkClass}>
+    // The footer is on every page, so prefetching it costs a dozen CDN requests
+    // per view for links that are rarely followed.
+    <Link href={link.href} prefetch={false} className={linkClass}>
       {link.label}
     </Link>
   );

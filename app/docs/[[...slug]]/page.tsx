@@ -187,6 +187,8 @@ export default async function Page(props: {
   );
 }
 
+export const dynamicParams = false;
+
 export function generateStaticParams() {
   return source.generateParams();
 }
