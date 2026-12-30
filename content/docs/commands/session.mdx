@@ -102,6 +102,8 @@ watchfire session finish <task-number> --pr
 | `--discard` | Delete the branch and the worktree. Asks for confirmation; `--yes` skips it. |
 | `--action <name>` | Give the finish action by name instead of one of the flags above. |
 
+In a project with [checks](/docs/concepts/checks), `--merge` also lands work that did not pass: choosing it is your decision to merge anyway.
+
 If the session's agent is still running, it is stopped first. See [finish actions](/docs/concepts/sessions#finish-actions) for what each one leaves behind.
 
 ## Related

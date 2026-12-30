@@ -52,7 +52,7 @@ export async function generateMetadata(props: PageProps): Promise<Metadata> {
   }
 
   const title = `${agent.name} + Watchfire`;
-  const description = `Use ${agent.name} with Watchfire — per-task git worktrees, platform sandbox, and clean transcripts. ${agent.tagline}`;
+  const description = `Use ${agent.name} with Watchfire — per-task git worktrees, checks before merge, and clean transcripts. ${agent.tagline}`;
   const url = `${siteUrl}/agents/${agent.slug}`;
 
   return {
@@ -189,7 +189,7 @@ export default async function AgentDetailPage(props: PageProps) {
                   href="/blog/2026-05-19-how-watchfire-sandboxes-every-agent"
                   className="text-fire-600 underline-offset-2 hover:underline dark:text-fire-400"
                 >
-                  How Watchfire sandboxes every agent &rarr;
+                  How the Watchfire sandbox works &rarr;
                 </Link>
               </li>
               <li>

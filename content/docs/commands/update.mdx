@@ -28,8 +28,9 @@ watchfire update
 - Requires network access to reach GitHub Releases
 - The daemon is automatically stopped and restarted during the update
 - Both the CLI and daemon binaries are updated together
-- A daemon that keeps running an older version hides newer features: after upgrading to v11 by any other route (the GUI, Homebrew, a manual install), restart it with `watchfire daemon stop && watchfire daemon start`. The GUI, TUI and CLI tell you when they find an older daemon
-- The GUI application updates separately via its built-in `electron-updater`, which follows the **Updates** section of [Global Settings](/docs/components/gui) (check on startup, frequency, auto-download)
+- After upgrading by any other route (the GUI, Homebrew, a manual install), restart the daemon with `watchfire daemon stop && watchfire daemon start`. The GUI, TUI and CLI tell you when they find an older daemon
+- **Upgrading to v12: update the CLI and the app together.** The v12 daemon requires an access token, so an older CLI, app or `watchfire mcp serve` cannot talk to it. Restart your MCP clients too
+- The GUI application updates separately via its built-in `electron-updater`, which follows **Settings → General → Updates** in the [app](/docs/components/gui#global-settings)
 
 ## Examples
 

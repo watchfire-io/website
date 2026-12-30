@@ -13,7 +13,7 @@ watchfire pr <subcommand>
 
 When a [finish action](/docs/concepts/sessions#finish-actions) opens a pull request, the daemon keeps track of it through the `gh` CLI, using the same login that opened it. This is read-only towards GitHub and needs no webhook or admin rights.
 
-PR commands need a v11 daemon. Against an older one they refuse to run and say how to restart it.
+Against a daemon older than v11, PR commands refuse to run and say how to restart it.
 
 ## Subcommands
 
@@ -39,7 +39,7 @@ What is tracked for each pull request:
 | Checks | `pending`, `passing`, `failing` |
 | Review | `approved`, `changes_requested` |
 
-An open pull request with failing checks or requested changes is listed under **Needs attention** in the GUI and TUI, and raises a notification. When a pull request is merged, the local branch kept for it is deleted.
+An open pull request with failing checks or requested changes is listed under **Needs you** in the [Inbox](/docs/concepts/checks#inbox), and raises a notification. When a pull request is merged, the local branch kept for it is deleted.
 
 ### pr fix
 

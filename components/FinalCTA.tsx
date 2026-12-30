@@ -68,11 +68,11 @@ const platformData: Record<
   },
   Linux: {
     lines: linuxLines,
-    note: "Includes GUI, CLI, and daemon. Sandboxed via Landlock or Bubblewrap.",
+    note: "Includes GUI, CLI, and daemon. Optional sandbox via Landlock or Bubblewrap.",
   },
   Windows: {
     lines: windowsLines,
-    note: "Includes GUI, CLI, and daemon. Runs without sandbox.",
+    note: "Includes GUI, CLI, and daemon. The optional sandbox is macOS and Linux only.",
   },
 };
 

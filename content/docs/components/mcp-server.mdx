@@ -3,7 +3,7 @@ title: MCP Server (watchfire mcp)
 description: The stdio MCP server that exposes Watchfire's orchestrator to any MCP-capable client as a 25-tool factory — tool catalog, read-only mode, per-harness setup, and the local-only guarantee.
 ---
 
-`watchfire mcp serve` exposes the whole orchestrator over the [Model Context Protocol](https://modelcontextprotocol.io) as a **25-tool factory**. Where the CLI, TUI and GUI let *you* drive coding agents, the MCP server lets an *agent* drive Watchfire: the outer client plans and reviews, and Watchfire manufactures the code in sandboxed, git-worktree-isolated runs and merges the results.
+`watchfire mcp serve` exposes the whole orchestrator over the [Model Context Protocol](https://modelcontextprotocol.io) as a **25-tool factory**. Where the CLI, TUI and GUI let *you* drive coding agents, the MCP server lets an *agent* drive Watchfire: the outer client plans and reviews, and Watchfire manufactures the code in git-worktree-isolated runs and merges the results.
 
 Shipped in [v9.0.0 "Firestorm"](/docs/changelog#900-firestorm).
 
@@ -15,9 +15,9 @@ create_task → run_task → wait_for_task → get_task → get_task_diff → it
 
 ## The fourth thin client
 
-The MCP server contains **no orchestration logic of its own**. Every tool call is a translation to an existing daemon gRPC RPC, exactly like a keypress in the TUI or a click in the GUI. The daemon remains the single brain — worktrees, sandboxing, merging, chaining and notifications all behave identically.
+The MCP server contains **no orchestration logic of its own**. Every tool call is a translation to an existing daemon gRPC RPC, exactly like a keypress in the TUI or a click in the GUI. The daemon remains the single brain — worktrees, sandboxing, checks, merging, chaining and notifications all behave identically.
 
-A task created over MCP is indistinguishable from one typed into the TUI: same validation, same worktree, same sandbox, same merge path.
+A task created over MCP is indistinguishable from one typed into the TUI: same validation, same worktree, same checks, same merge path. Since v12 runs started over MCP follow the project's [sandbox setting](/docs/concepts/sandboxing), which is off by default; before, they were always sandboxed.
 
 ## Local-only by construction
 
@@ -52,7 +52,7 @@ For any other client, `watchfire mcp install --print` emits the generic block:
 { "command": "watchfire", "args": ["mcp", "serve"] }
 ```
 
-The same installer also backs **TUI Settings → MCP** and **GUI Global Settings → MCP**, so no surface reads a harness config itself and the wording cannot drift.
+The same installer also backs **TUI Settings → MCP** and **Settings → MCP server** in the app, so no surface reads a harness config itself and the wording cannot drift.
 
 ## Project scoping
 
@@ -71,7 +71,7 @@ Tools take an optional `project` argument (id or name). Started inside a registe
 
 | Tool | What it does |
 | --- | --- |
-| `create_task` | Create a task; `status` is `draft` (default) or `ready` |
+| `create_task` | Create a task; `status` is `draft` (default) or `ready`. `depends_on` (v12) lists the tasks whose work must land first |
 | `update_task` | Partial update, restricted to `draft` ↔ `ready` |
 | `delete_task` | **Soft** delete, reversible from the TUI/GUI Trash |
 
@@ -88,7 +88,7 @@ All task tools write exclusively through the validated `TaskService` gRPC path �
 | `start_wildfire` | Start the autonomous loop |
 | `stop_agent` | Stop the project's run — the main agent and every parallel Run All lane (idempotent). Sessions started by hand are left alone |
 | `get_agent_status` | Current mode, task, and health |
-| `wait_for_task` | Block until a task completes |
+| `wait_for_task` | Block until a task completes. In a project with checks it also waits for them, including the agent's attempts to fix what fails (v12) |
 
 These tools address the project's **main agent** — the one slot that task runs, Run All and wildfire use. The three starters **refuse** when the main agent is already running — naming its mode and task — rather than silently replacing the in-flight run. To put another agent to work next to it, use [`start_session`](#session-tools).
 
@@ -101,7 +101,7 @@ These tools address the project's **main agent** — the one slot that task runs
 | Tool | What it does |
 | --- | --- |
 | `list_tasks` | Task list for a project |
-| `get_task` | A single task's full record |
+| `get_task` | A single task's full record. Since v12 with `verify_state`, each [check](/docs/concepts/checks)'s outcome, the output of failed ones, and the reviewer's notes |
 | `get_task_diff` | Unified-diff text with per-file and total counts |
 | `get_agent_screen` | Tail of the live agent terminal, ANSI stripped |
 | `get_insights` | Sessions run (interactive / automated), tokens spent, shipped code, task throughput and a per-agent breakdown |
@@ -120,7 +120,7 @@ Added in [11.0.0 "Hearth"](/docs/changelog#1100-hearth). A project is no longer 
 | `start_session` | Start an agent on a `prompt` next to whatever is already running. `workspace: "worktree"` (default) gives it its own branch and worktree, optionally starting from `base_ref`; `workspace: "main"` edits the project checkout directly. Optional `title` and `agent` |
 | `stop_session` | Stop one session by `session_id` (idempotent). Never touches the main agent |
 
-Unlike `run_task`, `start_session` **never refuses because an agent is running** and never replaces one. It also never merges: a worktree session's work waits (`ready_to_finish`) until a person picks a finish action in the GUI, TUI or [`watchfire session finish`](/docs/commands/session). A main-checkout session has no branch and nothing to finish — its edits are simply there, in the folder the main agent also works in, so use it only for work that won't collide. There is no completion signal: a session runs until `stop_session`. For work you want merged and verified, the factory loop (`create_task` → `run_task` → `wait_for_task`) is still the right tool.
+Unlike `run_task`, `start_session` **never refuses because an agent is running** and never replaces one. A session you stop is never merged by itself: a worktree session's work waits (`ready_to_finish`) until a person picks a finish action in the GUI, TUI or [`watchfire session finish`](/docs/commands/session). A main-checkout session has no branch and nothing to finish — its edits are simply there, in the folder the main agent also works in, so use it only for work that won't collide. There is no completion signal: a session runs until `stop_session`. In a project with checks and no finish action of its own, a worktree session whose agent exits by itself is checked and merged (v12). For work you want merged and verified, the factory loop (`create_task` → `run_task` → `wait_for_task`) is still the right tool.
 
 ### Telegram tools
 
@@ -158,5 +158,7 @@ The Watchfire repo ships a skill at `.claude/skills/watchfire/SKILL.md` (10.1.0)
 **The client reports a crash on exit.** Fixed in v9.0.0. The MCP spec stops a stdio server by closing its stdin; that previously surfaced as a session error, so `mcp serve` exited 1 on every normal shutdown. Clean shutdowns now exit 0.
 
 **Nothing happens after setting a task to `ready`.** That's correct behaviour — `ready` queues. Call `run_task` (or `run_all`) to start work.
+
+**Tool calls fail after upgrading to v12.** The daemon now requires an access token, and a `watchfire mcp serve` that is still running from before the upgrade does not send one. Update the CLI, restart the daemon, and restart the MCP client so that it starts the server again.
 
 **A tool call reports the daemon is unreachable.** The MCP server is a thin client and needs a local `watchfired`; the error message includes the command to start it.

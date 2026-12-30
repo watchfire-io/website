@@ -33,7 +33,7 @@ export const inProgressItems: readonly RoadmapItem[] = [
   {
     title: "Token usage for every backend",
     summary:
-      "Hearth sums tokens per session from the transcript, but only Claude Code transcripts carry usage today. Reading it from the other backends would make the Insights totals complete — still from files already on disk, no extra telemetry.",
+      "Watchfire sums tokens per session from the transcript, but only Claude Code and Codex transcripts are read today. Reading it from the other backends would make the Insights totals complete — still from files already on disk, no extra telemetry.",
     category: "ui",
   },
   {

@@ -188,7 +188,7 @@ type SupportEntry = {
 };
 
 const tweetText = encodeURIComponent(
-  "Watchfire — free, open source mission control for AI coding agents. Tasks in YAML, agents in sandboxed git worktrees.",
+  "Watchfire — free, open source mission control for AI coding agents. Tasks in YAML, agents in isolated git worktrees.",
 );
 const shareUrl = encodeURIComponent("https://watchfire.io");
 const shareXHref = `https://twitter.com/intent/tweet?text=${tweetText}&url=${shareUrl}`;

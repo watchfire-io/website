@@ -19,7 +19,7 @@ watchfire workflow --push-remote fork --pr-base elastic/kibana
 watchfire workflow --setup "yarn kbn bootstrap" --max-parallel 3
 ```
 
-The same settings are in the **Workflow** section of project settings in the GUI.
+The same settings are under **Settings → Finished work** in the GUI (parallel tasks under **General**).
 
 ## Flags
 
@@ -50,7 +50,9 @@ The same settings are in the **Workflow** section of project settings in the GUI
 
 `discard` is not a project default. It is only applied when you choose it for a specific session.
 
-With no workflow setting at all, a project behaves exactly as in v10: finished tasks follow `auto_merge` and `auto_delete_branch`.
+With no workflow setting at all, finished tasks follow `auto_merge` and `auto_delete_branch`.
+
+In a project with [checks](/docs/concepts/checks), the finish action runs once the work has passed them.
 
 ## Example: contributing through a fork
 

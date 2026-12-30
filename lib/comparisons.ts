@@ -62,7 +62,7 @@ export const comparisons: readonly Comparison[] = [
         axis: "Sandbox",
         rival: "No OS-level sandbox.",
         watchfire:
-          "Seatbelt on macOS, Landlock or Bubblewrap on Linux; `~/.ssh`, `~/.aws` and `~/.gnupg` blocked by default. Windows runs unsandboxed.",
+          "Optional, per project: Seatbelt on macOS, Landlock or Bubblewrap on Linux. Off by default, and Watchfire turns the agent's own approval prompts off. When on, it blocks `~/.ssh`, `~/.aws` and `~/.gnupg`, not the network. Not available on Windows.",
       },
       {
         axis: "Parallelism",
@@ -74,7 +74,7 @@ export const comparisons: readonly Comparison[] = [
         axis: "Git workflow",
         rival: "Auto-commits in your working tree as the conversation progresses.",
         watchfire:
-          "Each task lands on its own branch; a finish action decides what happens next — open a pull request, push, merge, keep it for review, or discard.",
+          "Each task lands on its own branch, and can be made to pass your [checks](/docs/concepts/checks) first; a finish action decides what happens next — open a pull request, push, merge, keep it for review, or discard.",
       },
       {
         axis: "Autonomy",
@@ -106,7 +106,7 @@ export const comparisons: readonly Comparison[] = [
     whenToPickRival:
       "Pick Aider when you want a tight, conversational editing loop with direct control of which model is answering. Its `/diff`, `/undo`, and auto-commit cycle is excellent for short, exploratory work where you are actively steering the conversation turn by turn. It is mature, Apache-2.0, and supports many model providers via API key — so if your workflow is one engineer, one terminal, one repo, and you want to switch models per session without leaving the prompt, Aider is the right tool. It is also a strong choice when you do not need or want OS-level sandboxing and want zero process overhead between you and the model.",
     whenToPickWatchfire:
-      "Pick Watchfire when your unit of work is task-shaped rather than turn-shaped — when you want a written prompt and acceptance criteria, isolation between the agent and your credentials, and the option to walk away while the work happens. Watchfire wraps the agent CLI you already trust in a per-task [git worktree](/docs/concepts/worktrees) and a [platform sandbox](/docs/concepts/sandboxing), so a failed run never touches `main` and a prompt-injected command can't reach `~/.ssh`. It runs one agent per project but coordinates many projects at once, with an autonomous [Wildfire mode](/docs/concepts/agent-modes) you can opt into and turn off.",
+      "Pick Watchfire when your unit of work is task-shaped rather than turn-shaped — when you want a written prompt and acceptance criteria, isolation from your working tree, and the option to walk away while the work happens. Watchfire wraps the agent CLI you already trust in a per-task [git worktree](/docs/concepts/worktrees) so a failed run never touches `main`, can hold finished work to your own [checks](/docs/concepts/checks) before it merges, and has an optional [sandbox](/docs/concepts/sandboxing) that keeps agents out of `~/.ssh`. It runs several agents per project and many projects at once, with an autonomous [Wildfire mode](/docs/concepts/agent-modes) you can opt into and turn off.",
     coexistence:
       "Yes, with care. Watchfire orchestrates a different layer than Aider — it drives agent CLIs, while Aider is itself an agent. You can keep using Aider for interactive sessions in one terminal and use Watchfire to run longer, task-shaped work on the same repo from another. The only thing to watch for is concurrent edits to the same working tree: Aider writes to your working tree, while Watchfire works in a separate worktree under `.watchfire/worktrees/`, so the two won't collide as long as you don't have Aider mid-edit when Watchfire's auto-merge lands.",
     commandLineExample: {
@@ -162,9 +162,9 @@ watchfire run all`,
       },
       {
         axis: "Sandbox",
-        rival: "Editor-scoped.",
+        rival: "Agent terminal commands run in Cursor's own sandbox by default.",
         watchfire:
-          "Seatbelt on macOS, Landlock or Bubblewrap on Linux; `~/.ssh`, `~/.aws` and `~/.gnupg` blocked by default. Windows runs unsandboxed.",
+          "Optional, per project: Seatbelt on macOS, Landlock or Bubblewrap on Linux. Off by default, and Watchfire turns the agent's own approval prompts off. When on, it blocks `~/.ssh`, `~/.aws` and `~/.gnupg`, not the network. Not available on Windows.",
       },
       {
         axis: "Parallelism",
@@ -210,9 +210,9 @@ watchfire run all`,
     whenToPickRival:
       "Pick Cursor agents when your unit of work is a single edit you want to see happen. The in-editor experience is unmatched for short, targeted changes — you select the scope, describe the change, and the agent edits files directly in your editor session with diffs and apply/reject controls. Cursor's codebase-aware retrieval is woven into the same surface you already use to write code, and there is no separate process or review surface to manage. For one-off edits where the friction of opening a terminal and writing a task contract would outweigh the work itself, Cursor is the right tool.",
     whenToPickWatchfire:
-      "Pick Watchfire when the work is task-shaped — a written prompt, success criteria, and you want to review the result later rather than accept changes as you go. Watchfire is terminal-first and built for long-running, parallel work that may take minutes and benefits from review-after-the-fact. It runs your chosen agent CLI in a per-task [worktree](/docs/concepts/worktrees) under a platform [sandbox](/docs/concepts/sandboxing), so failed or half-done runs never touch `main`. If you want to drain a queue across multiple projects from one daemon, or want to keep using a non-Cursor editor, Watchfire is the fit.",
+      "Pick Watchfire when the work is task-shaped — a written prompt, success criteria, and you want to review the result later rather than accept changes as you go. Watchfire is terminal-first and built for long-running, parallel work that may take minutes and benefits from review-after-the-fact. It runs your chosen agent CLI in a per-task [worktree](/docs/concepts/worktrees), with an optional [sandbox](/docs/concepts/sandboxing), so failed or half-done runs never touch `main`. If you want to drain a queue across multiple projects from one daemon, or want to keep using a non-Cursor editor, Watchfire is the fit.",
     coexistence:
-      "Yes — they live at different layers. Cursor agents are for in-editor edits you are watching happen; Watchfire is for terminal-driven task work that may run while you do something else. You can do both on the same repo: use Cursor agents for the edit you're staring at right now and Watchfire for the queue of tasks you want to come back to later. Note that Cursor's separate headless `cursor-agent` CLI is also one of Watchfire's supported backends — see [Supported Agents](/docs/concepts/supported-agents) — which lets you orchestrate Cursor's models in the same task-shaped, worktree-isolated, sandboxed flow.",
+      "Yes — they live at different layers. Cursor agents are for in-editor edits you are watching happen; Watchfire is for terminal-driven task work that may run while you do something else. You can do both on the same repo: use Cursor agents for the edit you're staring at right now and Watchfire for the queue of tasks you want to come back to later. Note that Cursor's separate headless `cursor-agent` CLI is also one of Watchfire's supported backends — see [Supported Agents](/docs/concepts/supported-agents) — which lets you orchestrate Cursor's models in the same task-shaped, worktree-isolated flow.",
     relatedDocs: [
       {
         href: "/docs/concepts/supported-agents",
@@ -238,10 +238,10 @@ watchfire run all`,
     tagline:
       "Open a terminal and run `claude`, `codex`, `opencode`, `gemini`, or `gh copilot` directly in your repo. The baseline.",
     oneLineVerdict:
-      "The raw CLI is the right tool for a single prompt in a repo you already have open. Pick Watchfire when you want isolation, sandboxing, parallelism, or a written task contract on top of that same CLI.",
+      "The raw CLI is the right tool for a single prompt in a repo you already have open. Pick Watchfire when you want worktree isolation, checks before merge, parallelism, or a written task contract on top of that same CLI.",
     metaTitle: "Watchfire vs raw Claude Code / Codex CLI — honest comparison",
     metaDescription:
-      "Watchfire vs running Claude Code, Codex, opencode, Gemini, or Copilot CLI directly. What changes when an orchestrator wraps the same agent in a worktree and sandbox, and when the raw CLI is the right call.",
+      "Watchfire vs running Claude Code, Codex, opencode, Gemini, or Copilot CLI directly. What changes when an orchestrator wraps the same agent in a worktree and checks its work, and when the raw CLI is the right call.",
     axes: [
       {
         axis: "Agent backend",
@@ -256,9 +256,9 @@ watchfire run all`,
       },
       {
         axis: "Sandbox",
-        rival: "Runs with your shell's access unless you configure the CLI's own sandbox or permission settings.",
+        rival: "Depends on the CLI: Codex sandboxes commands by default, Claude Code has a sandbox you can turn on, and both ask for approval.",
         watchfire:
-          "Seatbelt on macOS, Landlock or Bubblewrap on Linux; sensitive paths blocked by default.",
+          "Optional, per project: Seatbelt on macOS, Landlock or Bubblewrap on Linux. Off by default, and Watchfire turns the agent's own approval prompts off. When on, it blocks `~/.ssh`, `~/.aws` and `~/.gnupg`, not the network. Not available on Windows.",
       },
       {
         axis: "Parallelism",
@@ -302,9 +302,9 @@ watchfire run all`,
     whenToPickRival:
       "Pick the raw CLI when you have a single, scoped change to make in a repo you already have open. It is the lowest-friction option — no daemon, no task file, nothing wrapped or filtered between you and whatever the CLI's latest features are. For throwaway repos, exploration, or short conversational work where you want direct access to every flag and surface the CLI exposes, the raw CLI is the right tool. It is also the right tool when you genuinely want the agent to inherit your shell — for example, when you need it to use your real `~/.ssh` keys to push, or your cloud credentials to deploy.",
     whenToPickWatchfire:
-      "Pick Watchfire when you want to keep using the same agent CLI but add safety rails the raw CLI doesn't provide. Each task lands on its own [worktree branch](/docs/concepts/worktrees) so a failed run never touches `main`, and the agent runs inside a [platform sandbox](/docs/concepts/sandboxing) that blocks `~/.ssh`, credential stores, and `.git/hooks` by default — exactly the things a prompt-injected command would reach for. You also get parallelism across projects, clean per-task transcripts, and an opt-in autonomous [Wildfire loop](/docs/concepts/agent-modes). The agent is the same — the boundary around it is the difference.",
+      "Pick Watchfire when you want to keep using the same agent CLI but add safety rails the raw CLI doesn't provide. Each task lands on its own [worktree branch](/docs/concepts/worktrees) so a failed run never touches `main`, and if you give the project [checks](/docs/concepts/checks), finished work merges only once it passes them. An optional [sandbox](/docs/concepts/sandboxing) blocks `~/.ssh` and other credential folders — exactly the things a prompt-injected command would reach for; it is off until you turn it on, and Watchfire starts the CLI with its own approval prompts, and Codex's own sandbox, turned off. You also get parallelism across projects, clean per-task transcripts, and an opt-in autonomous [Wildfire loop](/docs/concepts/agent-modes). The agent is the same — the boundary around it is the difference.",
     coexistence:
-      "Yes — trivially. Watchfire calls the same CLI binaries you already have installed. Keep using `claude`, `codex`, or `opencode` directly in any terminal; Watchfire just adds a layer that wraps them in a worktree and sandbox when you want that. The two never fight: the raw CLI works on your working tree, Watchfire works in its own worktree under `.watchfire/worktrees/`. A practical pattern is to use the raw CLI for the edit you're doing right now and Watchfire for the task queue you want to come back to later.",
+      "Yes — trivially. Watchfire calls the same CLI binaries you already have installed. Keep using `claude`, `codex`, or `opencode` directly in any terminal; Watchfire just adds a layer that wraps them in a worktree, and a sandbox if you turn it on. The two never fight: the raw CLI works on your working tree, Watchfire works in its own worktree under `.watchfire/worktrees/`. A practical pattern is to use the raw CLI for the edit you're doing right now and Watchfire for the task queue you want to come back to later.",
     commandLineExample: {
       rivalLabel: "Raw CLI",
       rivalCode: `# In your repo, in your shell
@@ -360,7 +360,7 @@ watchfire run all`,
         axis: "Sandbox",
         rival: "Vendor VM.",
         watchfire:
-          "Seatbelt on macOS, Landlock or Bubblewrap on Linux; sensitive paths blocked by default.",
+          "Optional, per project: Seatbelt on macOS, Landlock or Bubblewrap on Linux. Off by default, and Watchfire turns the agent's own approval prompts off. When on, it blocks `~/.ssh`, `~/.aws` and `~/.gnupg`, not the network. Not available on Windows.",
       },
       {
         axis: "Parallelism",
@@ -404,7 +404,7 @@ watchfire run all`,
     whenToPickRival:
       "Pick a cloud autonomous agent when you want end-to-end \"give it a ticket, get a PR\" with no local setup and you are comfortable with a hosted runtime. These products optimise for maximum autonomy — they can run for long stretches, drive a browser, install dependencies, and ship a PR without you holding the wheel. The vendor supplies the VM, the browser, the shell, and the model bundled together. If you want a fully managed surface and your team is willing to send code, prompts, and artefacts to a vendor's infrastructure, this category is the right fit.",
     whenToPickWatchfire:
-      "Pick Watchfire when your code, prompts, or credentials need to stay on your machine — for compliance, contractual, or simple privacy reasons. Watchfire runs on your laptop or workstation; the daemon, [worktrees](/docs/concepts/worktrees), and [sandboxes](/docs/concepts/sandboxing) all live locally, and nothing leaves unless you ship it. You also keep control of which agent CLI is on the other end — Claude Code, Codex, opencode, Gemini, Copilot CLI, or Cursor Agent — rather than a vendor-bundled one. If you want the autonomy of \"queue a task, come back to a PR\" but on your hardware, [Wildfire mode](/docs/concepts/agent-modes) is that loop.",
+      "Pick Watchfire when your code, prompts, or credentials need to stay on your machine — for compliance, contractual, or simple privacy reasons. Watchfire runs on your laptop or workstation; the daemon and the [worktrees](/docs/concepts/worktrees) live locally, with an optional [sandbox](/docs/concepts/sandboxing) around each agent, and Watchfire uploads none of your code; your agent CLI still talks to its model provider. You also keep control of which agent CLI is on the other end — Claude Code, Codex, opencode, Gemini, Copilot CLI, or Cursor Agent — rather than a vendor-bundled one. If you want the autonomy of \"queue a task, come back to a PR\" but on your hardware, [Wildfire mode](/docs/concepts/agent-modes) is that loop.",
     coexistence:
       "Yes, at different scopes. A cloud autonomous agent and Watchfire are good at different problems: the cloud agent for end-to-end tickets you are happy to hand off; Watchfire for work that needs to stay local or run on the agent CLI you already trust. Some teams use the cloud agent for greenfield prototypes and Watchfire for the production repo with the sensitive code. The two never directly touch — the cloud agent works in its hosted runtime, Watchfire in worktrees on your machine — so there is no operational overlap to manage.",
     relatedDocs: [
@@ -452,7 +452,7 @@ watchfire run all`,
         axis: "Sandbox",
         rival: "Cloud VM provided by GitHub.",
         watchfire:
-          "Seatbelt on macOS, Landlock or Bubblewrap on Linux; sensitive paths blocked by default.",
+          "Optional, per project: Seatbelt on macOS, Landlock or Bubblewrap on Linux. Off by default, and Watchfire turns the agent's own approval prompts off. When on, it blocks `~/.ssh`, `~/.aws` and `~/.gnupg`, not the network. Not available on Windows.",
       },
       {
         axis: "Parallelism",
@@ -496,7 +496,7 @@ watchfire run all`,
     whenToPickRival:
       "Pick Copilot Workspace when your repo lives on GitHub and you want the lowest-friction way to go from an issue to a PR. Its tight GitHub integration is the point — issues in, PR out, no local install, nothing to run on your machine. The plan-first UX gives you a step before the code lands, which is a real safety mechanism for teams that want explicit review of intent before review of code. If your workflow already centres on github.com and you want hosted execution with GitHub-managed models, Copilot Workspace is the natural fit.",
     whenToPickWatchfire:
-      "Pick Watchfire when you need code on your machine — for private repos, compliance, or simple preference — and you want to choose your agent and model freely. Watchfire is local-first: the daemon, [worktrees](/docs/concepts/worktrees), and [sandboxes](/docs/concepts/sandboxing) all run on your hardware, so nothing leaves unless you ship it. You also pick the agent CLI on the other end — Claude Code, Codex, opencode, Gemini, Copilot CLI, or Cursor Agent — rather than GitHub-bundled models. GitHub issues still fit: `watchfire task import` turns them into tasks, and a task finished with a pull request closes its issue. If you want to drain a task queue across multiple local projects from one daemon, with optional autonomy via [Wildfire mode](/docs/concepts/agent-modes), Watchfire is the fit.",
+      "Pick Watchfire when you need code on your machine — for private repos, compliance, or simple preference — and you want to choose your agent and model freely. Watchfire is local-first: the daemon and the [worktrees](/docs/concepts/worktrees) live on your hardware, with an optional [sandbox](/docs/concepts/sandboxing) around each agent, and Watchfire uploads none of your code. You also pick the agent CLI on the other end — Claude Code, Codex, opencode, Gemini, Copilot CLI, or Cursor Agent — rather than GitHub-bundled models. GitHub issues still fit: `watchfire task import` turns them into tasks, and a task finished with a pull request closes its issue. If you want to drain a task queue across multiple local projects from one daemon, with optional autonomy via [Wildfire mode](/docs/concepts/agent-modes), Watchfire is the fit.",
     coexistence:
       "Yes — they don't overlap mechanically. Copilot Workspace opens PRs on github.com from a hosted VM; Watchfire runs the agent on your machine and either merges locally or opens the pull request itself. Some teams use Copilot Workspace for simple, GitHub-issue-shaped tasks where the hosted runtime is convenient, and Watchfire for work where the code should stay local or where they want a specific agent CLI in the loop. A repo can be the target of both — the receipts just show up in different places (a PR from Copilot, a merged branch or a pull request from Watchfire).",
     relatedDocs: [
@@ -524,10 +524,10 @@ watchfire run all`,
     tagline:
       "Cline is an open-source VS Code extension — an autonomous coding agent that lives in your editor, with plan/act modes, file-by-file approvals, and bring-your-own LLM keys.",
     oneLineVerdict:
-      "Pick Cline when you want an autonomous agent that lives inside VS Code with inline diffs and per-step approvals. Pick Watchfire when you want the same task-shaped work outside any editor, isolated in a worktree and sandbox, with parallelism across projects.",
+      "Pick Cline when you want an autonomous agent that lives inside VS Code with inline diffs and per-step approvals. Pick Watchfire when you want the same task-shaped work outside any editor, isolated in a worktree, with parallelism across projects.",
     metaTitle: "Watchfire vs Cline — honest comparison",
     metaDescription:
-      "Watchfire vs Cline: terminal-first task orchestration in worktrees and sandboxes versus an autonomous VS Code agent extension. What each is for, when to pick which, and how they coexist.",
+      "Watchfire vs Cline: terminal-first task orchestration in git worktrees versus an autonomous VS Code agent extension. What each is for, when to pick which, and how they coexist.",
     axes: [
       {
         axis: "Agent backend",
@@ -546,7 +546,7 @@ watchfire run all`,
         rival:
           "No OS-level sandbox. Each file edit and command is gated by a per-step approval prompt inside VS Code (or auto-approved per tool, if you opt in).",
         watchfire:
-          "Seatbelt on macOS, Landlock or Bubblewrap on Linux; `~/.ssh`, `~/.aws` and `~/.gnupg` blocked by default. Windows runs unsandboxed.",
+          "Optional, per project: Seatbelt on macOS, Landlock or Bubblewrap on Linux. Off by default, and Watchfire turns the agent's own approval prompts off. When on, it blocks `~/.ssh`, `~/.aws` and `~/.gnupg`, not the network. Not available on Windows.",
       },
       {
         axis: "Parallelism",
@@ -560,7 +560,7 @@ watchfire run all`,
         rival:
           "Edits the working tree; commits if you ask. Per-step approval replaces branch isolation.",
         watchfire:
-          "Each task lands on its own branch; a finish action decides what happens next — open a pull request, push, merge, keep it for review, or discard.",
+          "Each task lands on its own branch, and can be made to pass your [checks](/docs/concepts/checks) first; a finish action decides what happens next — open a pull request, push, merge, keep it for review, or discard.",
       },
       {
         axis: "Autonomy",
@@ -592,7 +592,7 @@ watchfire run all`,
     whenToPickRival:
       "Pick Cline when you live in VS Code and want an autonomous agent that does too — one that can read files, run commands, and propose edits with diffs you approve inline as the run progresses. The per-step approval model is a real safety mechanism: nothing executes without an explicit click, so you can let it drive while keeping a finger on the brake. Cline is Apache-2.0, supports nearly every model provider via bring-your-own key, and has mature MCP extension support inside the VS Code ecosystem. If your unit of work is best handled with the file you are staring at open and the diff right there, Cline is the right tool.",
     whenToPickWatchfire:
-      "Pick Watchfire when you want the same task-shaped autonomy without anchoring it to an editor. Watchfire runs the agent CLI you choose — Claude Code, Codex, opencode, Gemini, Copilot CLI, or Cursor Agent — inside a per-task [git worktree](/docs/concepts/worktrees) and a [platform sandbox](/docs/concepts/sandboxing) that blocks `~/.ssh`, credential stores, and `.git/hooks` by default. A failed run never touches `main`, and a prompt-injected command cannot reach the secrets your editor process can see. Watchfire also coordinates many projects concurrently from one daemon, with an opt-in autonomous [Wildfire loop](/docs/concepts/agent-modes) you can turn off.",
+      "Pick Watchfire when you want the same task-shaped autonomy without anchoring it to an editor. Watchfire runs the agent CLI you choose — Claude Code, Codex, opencode, Gemini, Copilot CLI, or Cursor Agent — inside a per-task [git worktree](/docs/concepts/worktrees). A failed run never touches `main`, and with the optional [sandbox](/docs/concepts/sandboxing) on, a prompt-injected command cannot read `~/.ssh` and other credential folders. Watchfire also coordinates many projects concurrently from one daemon, with an opt-in autonomous [Wildfire loop](/docs/concepts/agent-modes) you can turn off.",
     coexistence:
       "Yes — they live at different layers and never touch the same files at the same time. Cline edits your working tree from inside VS Code; Watchfire works in `.watchfire/worktrees/` on a separate branch. A reasonable split is to use Cline for edits you want to drive interactively in the editor and Watchfire for longer, task-shaped work you want to queue across projects. The only thing to watch for is concurrent edits to the same path — if Cline is mid-edit on a file when Watchfire's auto-merge lands a change to the same file, you will resolve a conflict on your working tree.",
     relatedDocs: [
@@ -623,7 +623,7 @@ watchfire run all`,
       "Pick Continue when you want a customisable, model-agnostic IDE assistant that fits into your existing editor workflow. Pick Watchfire when the work is task-shaped, should run outside any editor, and benefits from worktree isolation and parallel projects.",
     metaTitle: "Watchfire vs Continue.dev — honest comparison",
     metaDescription:
-      "Watchfire vs Continue.dev: terminal-first orchestration of agent CLIs in worktrees and sandboxes versus an open-source IDE assistant for VS Code and JetBrains. What each is for and how to decide.",
+      "Watchfire vs Continue.dev: terminal-first orchestration of agent CLIs in git worktrees versus an open-source IDE assistant for VS Code and JetBrains. What each is for and how to decide.",
     axes: [
       {
         axis: "Agent backend",
@@ -641,7 +641,7 @@ watchfire run all`,
         axis: "Sandbox",
         rival: "No OS-level sandbox; agent-mode tool calls are approved per use.",
         watchfire:
-          "Seatbelt on macOS, Landlock or Bubblewrap on Linux; sensitive paths blocked by default.",
+          "Optional, per project: Seatbelt on macOS, Landlock or Bubblewrap on Linux. Off by default, and Watchfire turns the agent's own approval prompts off. When on, it blocks `~/.ssh`, `~/.aws` and `~/.gnupg`, not the network. Not available on Windows.",
       },
       {
         axis: "Parallelism",
@@ -686,7 +686,7 @@ watchfire run all`,
     whenToPickRival:
       "Pick Continue when your workflow is editor-centric and you want a fully open, deeply configurable assistant that follows you between projects. Its YAML-driven configuration is genuinely powerful — model routes, context providers, custom slash commands, and tool definitions are all declarative and version-controllable. Continue also has the strongest local-model story in this category: pair it with Ollama or vLLM and the entire loop runs offline with no API key in sight. If you want chat, autocomplete, edit, and agent all in the same IDE surface, with the freedom to swap models per task without paying a subscription, Continue is the right tool.",
     whenToPickWatchfire:
-      "Pick Watchfire when the work is task-shaped — a written prompt, acceptance criteria, and a result you want to review later — and you want to keep it out of any single editor's process. Watchfire wraps your chosen agent CLI in a per-task [worktree](/docs/concepts/worktrees) on a `watchfire/<n>` branch under a [platform sandbox](/docs/concepts/sandboxing), so a half-done run never lands on `main` and the agent cannot read `~/.ssh`. It also coordinates many projects from one daemon, with an autonomous [Wildfire loop](/docs/concepts/agent-modes) you can opt into for queues that run while you do something else.",
+      "Pick Watchfire when the work is task-shaped — a written prompt, acceptance criteria, and a result you want to review later — and you want to keep it out of any single editor's process. Watchfire wraps your chosen agent CLI in a per-task [worktree](/docs/concepts/worktrees) on a `watchfire/<n>` branch, so a half-done run never lands on `main`; with the optional [sandbox](/docs/concepts/sandboxing) on, the agent cannot read `~/.ssh` either. It also coordinates many projects from one daemon, with an autonomous [Wildfire loop](/docs/concepts/agent-modes) you can opt into for queues that run while you do something else.",
     coexistence:
       "Yes — they target different surfaces. Continue lives in the IDE for in-editor work; Watchfire lives in the terminal for task-shaped work. Many users keep Continue installed for autocomplete and conversational edits while using Watchfire for the longer, isolated tasks that benefit from a separate worktree. Their working directories do not overlap — Continue writes to your working tree, Watchfire writes inside `.watchfire/worktrees/<n>/` — so they only need to coordinate when an auto-merged Watchfire branch lands on a file you have open in the IDE.",
     relatedDocs: [
@@ -714,7 +714,7 @@ watchfire run all`,
     tagline:
       "OpenHands (formerly OpenDevin) is an open-source autonomous coding agent — a web UI that drives an agent inside a Docker container, with file editing, shell access, and a built-in browser.",
     oneLineVerdict:
-      "Pick OpenHands when you want a self-hosted, container-sandboxed, Devin-style autonomous agent with a browser-capable runtime. Pick Watchfire when you'd rather orchestrate the agent CLI you already trust, in a git worktree under a platform sandbox, with a written task contract.",
+      "Pick OpenHands when you want a self-hosted, container-sandboxed, Devin-style autonomous agent with a browser-capable runtime. Pick Watchfire when you'd rather orchestrate the agent CLI you already trust, in a git worktree, with an optional OS sandbox and a written task contract.",
     metaTitle: "Watchfire vs OpenHands — honest comparison",
     metaDescription:
       "Watchfire vs OpenHands: orchestrating agent CLIs locally in per-task worktrees versus a self-hosted, Docker-sandboxed autonomous coding agent with a browser runtime. What each is for and how to decide.",
@@ -737,7 +737,7 @@ watchfire run all`,
         rival:
           "Docker container sandbox; the agent runs as a non-root user inside the container with limited host access.",
         watchfire:
-          "Seatbelt on macOS, Landlock or Bubblewrap on Linux; sensitive paths blocked by default.",
+          "Optional, per project: Seatbelt on macOS, Landlock or Bubblewrap on Linux. Off by default, and Watchfire turns the agent's own approval prompts off. When on, it blocks `~/.ssh`, `~/.aws` and `~/.gnupg`, not the network. Not available on Windows.",
       },
       {
         axis: "Parallelism",
@@ -783,7 +783,7 @@ watchfire run all`,
     whenToPickRival:
       "Pick OpenHands when you want a self-hosted, Docker-isolated agent that can do everything a Devin-style cloud agent does — edit files, run commands, browse the web — without sending your code to a vendor. The Docker container runtime is a real isolation boundary, and the browser-capable agent loop opens up tasks pure CLI agents struggle with (filling forms, scraping documentation, debugging through a browser). OpenHands is MIT-licensed, has an active research team behind it, and ships its own UI — useful when you want a Devin shape on your own infrastructure rather than an editor extension or a CLI.",
     whenToPickWatchfire:
-      "Pick Watchfire when you'd rather orchestrate the agent CLI you already trust — Claude Code, Codex, opencode, Gemini, Copilot CLI, or Cursor Agent — than adopt a new agent. Watchfire is intentionally not an agent; it puts your existing agent inside a per-task [git worktree](/docs/concepts/worktrees) and a [platform sandbox](/docs/concepts/sandboxing) (Seatbelt on macOS, Landlock or Bubblewrap on Linux), with a written task contract and a reviewable branch per task. There is no Docker daemon to manage, no separate UI to run, and many projects can run concurrently under one daemon with optional autonomy via [Wildfire mode](/docs/concepts/agent-modes).",
+      "Pick Watchfire when you'd rather orchestrate the agent CLI you already trust — Claude Code, Codex, opencode, Gemini, Copilot CLI, or Cursor Agent — than adopt a new agent. Watchfire is intentionally not an agent; it puts your existing agent inside a per-task [git worktree](/docs/concepts/worktrees), with an optional [sandbox](/docs/concepts/sandboxing) (Seatbelt on macOS, Landlock or Bubblewrap on Linux), a written task contract and a reviewable branch per task. There is no Docker daemon to manage, no separate UI to run, and many projects can run concurrently under one daemon with optional autonomy via [Wildfire mode](/docs/concepts/agent-modes).",
     coexistence:
       "Yes — they solve different problems. OpenHands is well-suited for tasks that need a browser or a full Linux container at runtime (web scraping, GUI debugging, environment exploration). Watchfire is well-suited for tasks that fit inside an agent CLI's normal toolset (file edits, shell commands, tests). A pragmatic split is to use OpenHands for browser- and environment-heavy work and Watchfire for everyday code changes. They do not share state — OpenHands writes inside its container's mounted workspace, Watchfire writes inside `.watchfire/worktrees/` on its own branch.",
     commandLineExample: {
@@ -826,7 +826,7 @@ watchfire run all`,
       "Pick Sourcegraph Cody or Amp when your team already runs Sourcegraph and you want agent answers grounded in indexed, cross-repo context. Pick Watchfire when you want local-first, task-shaped work with the agent CLI you already use.",
     metaTitle: "Watchfire vs Sourcegraph Cody / Amp — honest comparison",
     metaDescription:
-      "Watchfire vs Sourcegraph Cody and Amp: terminal-first orchestration of agent CLIs in worktrees and sandboxes versus Sourcegraph's enterprise agentic coding assistants backed by code-graph search. What each is for, when to pick which.",
+      "Watchfire vs Sourcegraph Cody and Amp: terminal-first orchestration of agent CLIs in git worktrees versus Sourcegraph's enterprise agentic coding assistants backed by code-graph search. What each is for, when to pick which.",
     axes: [
       {
         axis: "Agent backend",
@@ -845,7 +845,7 @@ watchfire run all`,
         axis: "Sandbox",
         rival: "Editor-scoped for Cody; Amp's runtime is Sourcegraph-managed.",
         watchfire:
-          "Seatbelt on macOS, Landlock or Bubblewrap on Linux; sensitive paths blocked by default.",
+          "Optional, per project: Seatbelt on macOS, Landlock or Bubblewrap on Linux. Off by default, and Watchfire turns the agent's own approval prompts off. When on, it blocks `~/.ssh`, `~/.aws` and `~/.gnupg`, not the network. Not available on Windows.",
       },
       {
         axis: "Parallelism",
@@ -891,7 +891,7 @@ watchfire run all`,
     whenToPickRival:
       "Pick Sourcegraph Cody or Amp when your team already runs Sourcegraph and you want every answer grounded in indexed, cross-repo code intelligence — not just the files in the current workspace. That cross-repo context is genuinely hard to replicate: Cody and Amp can pull a struct definition from one repo, a caller from another, and a config from a third into the same prompt. For enterprise teams that already pay for Sourcegraph for code search and review, layering Cody and Amp on top is a low-friction way to get agentic coding with consistent context across the whole codebase. The enterprise tier also brings audit logs, SSO, and admin controls that Watchfire does not ship.",
     whenToPickWatchfire:
-      "Pick Watchfire when you want local-first, task-shaped work without a Sourcegraph dependency and without a vendor in the inference path. Watchfire runs on your laptop or workstation; the daemon, [worktrees](/docs/concepts/worktrees), and [sandboxes](/docs/concepts/sandboxing) all live locally, and the agent CLI you pick — Claude Code, Codex, opencode, Gemini, Copilot CLI, or Cursor Agent — decides what context to pull from the repo in front of it. There is no central index to maintain, no seat to provision, and no inference to route through someone else's cloud. If your repo is the scope and you would rather pay per-token to your model provider than per-seat to a platform, Watchfire is the fit.",
+      "Pick Watchfire when you want local-first, task-shaped work without a Sourcegraph dependency and without a vendor in the inference path. Watchfire runs on your laptop or workstation; the daemon and the [worktrees](/docs/concepts/worktrees) live locally, with an optional [sandbox](/docs/concepts/sandboxing), and the agent CLI you pick — Claude Code, Codex, opencode, Gemini, Copilot CLI, or Cursor Agent — decides what context to pull from the repo in front of it. There is no central index to maintain, no seat to provision, and no inference to route through someone else's cloud. If your repo is the scope and you would rather pay per-token to your model provider than per-seat to a platform, Watchfire is the fit.",
     coexistence:
       "Yes — they target adjacent problems and a team can use both. Cody and Amp are at their best when grounded in Sourcegraph's index across many repos; Watchfire is at its best when the unit of work is a single task in a single project with strong local isolation. A pragmatic team setup is to use Cody for cross-repo chat and code intelligence and Watchfire to actually run the long, isolated task runs that change code. They do not write to the same place: Cody edits the IDE's working tree, Watchfire works inside `.watchfire/worktrees/` on its own branch.",
     relatedDocs: [
@@ -919,10 +919,10 @@ watchfire run all`,
     tagline:
       "Goose is Block's open-source, MCP-native agent — a CLI and desktop app that hosts a Claude (or other) model behind a tool-use loop and a growing catalogue of MCP extensions.",
     oneLineVerdict:
-      "Pick Goose when you want a single, MCP-native agent runtime with a strong extension ecosystem and resumable conversational sessions. Pick Watchfire when you'd rather wrap whichever agent CLI you already use in a worktree, sandbox, and task contract.",
+      "Pick Goose when you want a single, MCP-native agent runtime with a strong extension ecosystem and resumable conversational sessions. Pick Watchfire when you'd rather wrap whichever agent CLI you already use in a worktree and a task contract.",
     metaTitle: "Watchfire vs Goose — honest comparison",
     metaDescription:
-      "Watchfire vs Goose: orchestrating agent CLIs in per-task worktrees and sandboxes versus Block's open-source, MCP-native agent runtime. What each is for and how to decide.",
+      "Watchfire vs Goose: orchestrating agent CLIs in per-task worktrees versus Block's open-source, MCP-native agent runtime. What each is for and how to decide.",
     axes: [
       {
         axis: "Agent backend",
@@ -939,9 +939,9 @@ watchfire run all`,
       {
         axis: "Sandbox",
         rival:
-          "No OS-level sandbox; tool calls (filesystem, shell, MCP extensions) are model-driven with per-call confirmation prompts.",
+          "Optional sandbox for Goose Desktop on macOS; none on Linux.",
         watchfire:
-          "Seatbelt on macOS, Landlock or Bubblewrap on Linux; `~/.ssh`, `~/.aws` and `~/.gnupg` blocked by default. Windows runs unsandboxed.",
+          "Optional, per project: Seatbelt on macOS, Landlock or Bubblewrap on Linux. Off by default, and Watchfire turns the agent's own approval prompts off. When on, it blocks `~/.ssh`, `~/.aws` and `~/.gnupg`, not the network. Not available on Windows.",
       },
       {
         axis: "Parallelism",
@@ -984,7 +984,7 @@ watchfire run all`,
     whenToPickRival:
       "Pick Goose when you want an MCP-native agent runtime — extensions are first-class, the catalogue grows quickly, and adding a new tool is often as simple as installing an MCP server. Goose's session model (resume, branch, share) is genuinely useful for longer conversational work, and the desktop app is a clean way to keep a few agents handy without living in a terminal. Goose is Apache-2.0 and backed by Block's engineering team, with deliberate investment in MCP as the integration surface. If you want one CLI or desktop runtime that pulls together many tools through MCP, Goose is the right fit.",
     whenToPickWatchfire:
-      "Pick Watchfire when you want to keep using whichever agent CLI suits the job — Claude Code, Codex, opencode, Gemini, Copilot CLI, or Cursor Agent — and add isolation around it rather than swap it out. Watchfire runs that agent inside a per-task [worktree](/docs/concepts/worktrees) on a `watchfire/<n>` branch under a [platform sandbox](/docs/concepts/sandboxing) that blocks `~/.ssh`, credential stores, and `.git/hooks` by default. It also coordinates many projects from one daemon, with a [Wildfire mode](/docs/concepts/agent-modes) loop you can opt into. The agent loop stays where it is; the boundary around it is new.",
+      "Pick Watchfire when you want to keep using whichever agent CLI suits the job — Claude Code, Codex, opencode, Gemini, Copilot CLI, or Cursor Agent — and add isolation around it rather than swap it out. Watchfire runs that agent inside a per-task [worktree](/docs/concepts/worktrees) on a `watchfire/<n>` branch, with an optional [sandbox](/docs/concepts/sandboxing) that blocks `~/.ssh` and other credential folders. It also coordinates many projects from one daemon, with a [Wildfire mode](/docs/concepts/agent-modes) loop you can opt into. The agent loop stays where it is; the boundary around it is new.",
     coexistence:
       "Yes — they live at different layers. Goose is itself an agent; Watchfire is an orchestrator that drives agent CLIs. You can keep running Goose interactively in one terminal for conversational, MCP-extension-heavy work and use Watchfire to run task-shaped runs on a different agent CLI in another. They do not share working directory state — Goose edits your working tree, Watchfire works inside `.watchfire/worktrees/` — so the only coordination needed is at merge time.",
     commandLineExample: {

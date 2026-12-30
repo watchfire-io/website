@@ -6,6 +6,10 @@ tags: ["migration", "adoption", "claude-code", "codex"]
 author: "Nuno Coração"
 ---
 
+<Callout type="warn" title="Update, December 2026">
+Since v12.0.0 the sandbox is **off by default** on new installs. Unless you turn it on, agents run with your permissions. Where this post says that agents are sandboxed, read it as "with the sandbox on". See [Sandboxing](/docs/concepts/sandboxing) for how it works today.
+</Callout>
+
 You are already running Claude Code in a terminal. The agent works. Sometimes it writes great code; sometimes it blows past the bug, edits twelve unrelated files, and leaves you with a working tree you spend twenty minutes triaging. You have heard about Watchfire. The question is not _"is it better?"_ — the [comparison page](/docs/compare) has the side-by-side. The honest question is _"what do I actually have to change about how I work?"_
 
 This post is the answer. It is a migration guide, not a sales pitch. We walk through the four real shifts, what stays the same, and the concrete first hour of moving a project you already know from raw CLI to Watchfire. Watchfire is not a replacement for [Claude Code](/agents/claude-code), [Codex](/agents/codex), or opencode. It is a steering wheel and a set of seatbelts around the agent you already trust.
@@ -100,15 +104,15 @@ This is freeing once you adjust to it. You can fire a refactor, walk over to a d
 
 It also forces one habit shift: you can no longer watch the file change live in your IDE. The file is in a different worktree. To see progress you watch the TUI, the GUI, or the per-session transcript. To inspect the diff mid-flight, you `cd .watchfire/worktrees/<n>/` and run `git diff`. To open the agent's branch in your editor, you point it at the worktree directory directly. The full architectural argument lives in [why we run every task in its own git worktree](/blog/2026-05-18-isolated-worktrees-per-task), but the muscle memory you have to build is one line: _the agent does not work in the same tree I do anymore._
 
-### 3. The agent is sandboxed
+### 3. The agent can be sandboxed
 
 Before: the agent inherits your shell. `~/.ssh` is readable. `~/.aws` is readable. `~/Documents` is readable. Anything in your `$PATH` is executable. Your `.git/hooks` fire. A misbehaving prompt could, in principle, exfiltrate anything your user account can read.
 
-After: the agent runs through a platform-native sandbox — Seatbelt on macOS, Landlock or Bubblewrap on Linux. The [sandboxing docs](/docs/concepts/sandboxing) have the exact deny rules; the short version is that `~/.ssh`, `~/.aws`, `~/.gnupg`, `~/Desktop`, `~/Documents`, `~/Downloads`, and the host's `.git/hooks` are all blocked by default. Network access is allowed (so the agent can hit your model API), but the host filesystem is not yours-to-loan anymore.
+After: with the sandbox on, the agent runs through a platform-native sandbox — Seatbelt on macOS, Landlock or Bubblewrap on Linux. The [sandboxing docs](/docs/concepts/sandboxing) have the exact deny rules; the short version is that `~/.ssh`, `~/.aws`, `~/.gnupg`, and, on macOS, `~/Desktop`, `~/Documents` and `~/Downloads` are blocked, and `.git/hooks` is write-protected. Network access is allowed (so the agent can hit your model API), and the agent can still read most other files.
 
 Two practical changes this forces. First: anything that worked _because_ the agent could read `~/.aws/credentials` no longer works. If your prompt assumed the agent could `aws s3 ls` or `gh auth status`, it will need a different path. Secrets that used to be free-for-the-taking now come through `.watchfire/secrets/instructions.md`, which the daemon stages into the worktree on session start. The pattern is documented in [where Watchfire keeps your secrets](/blog/2026-05-19-where-watchfire-keeps-your-secrets) — it is the place to put the credential, the API key, the staging-host SSH config, when an agent legitimately needs one.
 
-Second: you can say _yes_ to riskier prompts. _"Refactor the file system layer to use a new path library"_ feels different when the worst the agent can do is mess up its own branch. The sandbox is what lets you stop reading every diff with one hand on the kill switch.
+Second: you can say _yes_ to riskier prompts. _"Refactor the file system layer to use a new path library"_ feels different when the work happens on its own branch and your SSH keys are out of reach. You should still read the diff.
 
 ### 4. You review diffs, not running state
 
@@ -132,7 +136,7 @@ Five concrete things, each one a real change in how a workday feels.
 
 **Audit trail.** Every session writes a JSONL transcript next to the task. A week later you can re-read the agent's reasoning, search for "why did it choose `useEffect` over `useLayoutEffect`," and find the answer. Scrollback is the only record of a raw CLI session; Watchfire's record is structured and persistent.
 
-**Safer experiments.** The sandbox lets you say _yes_ to prompts you would have rephrased to be conservative at the REPL. _"Try the migration on the whole codebase"_ is a reasonable Saturday-night task when the worst case is a branch you delete. _"Try the migration on the whole codebase"_ at the raw REPL is a Sunday morning you spend running `git reset`.
+**Safer experiments.** Worktrees, and the sandbox if you turn it on, let you say _yes_ to prompts you would have rephrased to be conservative at the REPL. _"Try the migration on the whole codebase"_ is a reasonable Saturday-night task when the likely worst case is a branch you delete. _"Try the migration on the whole codebase"_ at the raw REPL is a Sunday morning you spend running `git reset`.
 
 **The flywheel.** Once the queue is a directory of YAML files and the agent runs against contracts, you can hand the queue to a loop. [Wildfire mode](/blog/2026-05-18-inside-wildfire-mode) drains `ready` tasks, refines `draft` tasks against the project definition, generates new tasks when the queue runs dry, and keeps going. The first time you walk away from your laptop on a Friday and come back to twelve completed merges on Saturday morning, the value proposition stops being abstract.
 

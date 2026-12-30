@@ -6,6 +6,10 @@ tags: ["architecture", "design", "engineering", "daemon"]
 author: "Nuno Coração"
 ---
 
+<Callout type="warn" title="Update, December 2026">
+Since v12.0.0 the sandbox is **off by default** on new installs. Unless you turn it on, agents run with your permissions. Where this post says that agents are sandboxed, read it as "with the sandbox on". See [Sandboxing](/docs/concepts/sandboxing) for how it works today.
+</Callout>
+
 Spend ten minutes inside [Watchfire's architecture doc](/docs/concepts/architecture) and the question arrives in the same shape every time. A binary called `watchfired`. Running in the background. Tray icon. Talking gRPC. Three different clients attaching to it. The question — fair, and one I asked myself early — is: _why does this need a daemon?_
 
 The Watchfire-shaped tool you would reach for on a Friday night does not look like this. It looks like a Go binary you `go install` and run from inside a project. Or an editor extension that imports a package and calls a function. Or a hosted dashboard somewhere that pulls your repo and pushes diffs back. All three are reasonable first sketches. None of them are what Watchfire is. This post is the long answer to why.
@@ -60,7 +64,7 @@ service AgentService {
 
 The other shape this could have taken is a cloud service. You sign in, point us at a repo, we run the agent on our hardware, you review the diff. Some good companies have shipped exactly that, and they have my respect.
 
-It is not what Watchfire is, for reasons that are not subtle. **Your code stays on your machine.** The repo never leaves the disk it was already on; no upload, no clone-to-our-side, nothing in flight. **Your model keys stay where you put them.** A hosted service has to hold a credential of yours somewhere; the daemon reads the same `~/.claude` you already authenticated against, and the agent inherits it. **The sandbox is a property of the host OS.** On macOS the daemon runs each agent under `sandbox-exec -f <profile>` — Apple's Seatbelt — with `~/.ssh`, `~/.aws`, `~/.gnupg`, `~/.netrc`, and `.env` files denied by the profile, and the project directory and package-manager caches permitted. On Linux it is Landlock on 5.13+, with a bubblewrap fallback. That kind of fencing is something only a local process can install. A remote service cannot ask the macOS kernel for the same thing on your behalf; the closest it gets is "we promise we run it in a VM."
+It is not what Watchfire is, for reasons that are not subtle. **Your code stays on your machine.** The repo never leaves the disk it was already on; no upload, no clone-to-our-side, nothing in flight. **Your model keys stay where you put them.** A hosted service has to hold a credential of yours somewhere; the daemon reads the same `~/.claude` you already authenticated against, and the agent inherits it. **The sandbox is a property of the host OS.** On macOS the daemon can run each agent under `sandbox-exec -f <profile>` — Apple's Seatbelt — with `~/.ssh`, `~/.aws`, `~/.gnupg` and `~/.netrc` denied by the profile, and the project directory and package-manager caches permitted. On Linux it is Landlock on 5.13+, with a bubblewrap fallback. That kind of fencing is something only a local process can install. A remote service cannot ask the macOS kernel for the same thing on your behalf; the closest it gets is "we promise we run it in a VM."
 
 Hosted is a real shape with real wins — zero-install, runs without your laptop being open, no tray icon. It also has the tradeoffs above, and they are the ones that decided this for me. Your code, your machine, your keys. The daemon is what makes "on your machine" structurally true rather than a marketing claim.
 

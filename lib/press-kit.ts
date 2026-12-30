@@ -30,12 +30,12 @@ export const taglines: readonly Tagline[] = [
     length: "long",
     label: "Long",
     caption: "For an article intro or a release-notes paragraph.",
-    text: "Watchfire is mission control for your coding agents: every agent, every project, one place. Start sessions, watch them live, resume past conversations, and finish each one as a pull request — from the app, the terminal or your phone. Clear specs become scoped tasks, each run in its own git worktree and sandbox: better context in, better code out.",
+    text: "Watchfire is mission control for your coding agents: every agent, every project, one place. Start sessions, watch them live, resume past conversations, and finish each one as a pull request — from the app, the terminal or your phone. Clear specs become scoped tasks, each run in its own git worktree and merged only once it passes your checks: better context in, better code out.",
   },
 ];
 
 export const boilerplate =
-  "Watchfire is open-source mission control for AI coding agents. It runs several agent sessions side by side per project — turning clear specs into scoped YAML tasks, or starting from a prompt — each in a sandboxed git worktree with a coding agent of your choice — Claude Code, OpenAI Codex, opencode, Gemini CLI, GitHub Copilot CLI, or Cursor Agent. Watchfire ships as a daemon, a CLI/TUI, and a desktop GUI, running on macOS, Linux, and Windows. It is free and open source under Apache-2.0; users pay their own model API costs.";
+  "Watchfire is open-source mission control for AI coding agents. It runs several agent sessions side by side per project — turning clear specs into scoped YAML tasks, or starting from a prompt — each in its own git worktree with a coding agent of your choice — Claude Code, OpenAI Codex, opencode, Gemini CLI, GitHub Copilot CLI, or Cursor Agent. Give a project checks, such as its test command, and finished work merges only once it passes them. Watchfire ships as a daemon, a CLI/TUI, and a desktop GUI, running on macOS, Linux, and Windows. It is free and open source under Apache-2.0; users pay their own model API costs.";
 
 export type LogoAsset = {
   label: string;
@@ -106,7 +106,7 @@ export type PressScreenshot = {
   caption: string;
 };
 
-/** GUI screenshots that live in `public/screenshots/`, captured on v11.0.0. */
+/** GUI screenshots that live in `public/screenshots/`, captured on v11.0.0. The app was rearranged in v12; recapture them. */
 export const pressScreenshots: readonly PressScreenshot[] = [
   {
     label: "Watchfire.app — sessions",
@@ -136,7 +136,7 @@ export const pressScreenshots: readonly PressScreenshot[] = [
     label: "Watchfire.app — dashboard",
     href: "/screenshots/dashboard.webp",
     filename: "watchfire-dashboard.webp",
-    caption: "Every project on one screen, with fleet insights.",
+    caption: "Every project on one screen, with fleet insights (v11; Home replaces it in v12).",
   },
   {
     label: "Watchfire.app — insights",
@@ -247,7 +247,7 @@ export const facts: readonly Fact[] = [
     label: "Platform",
     value: "macOS, Linux, Windows",
     detail:
-      "Daemon, CLI/TUI, and GUI on all three. Sandboxing uses Seatbelt on macOS and Landlock or Bubblewrap on Linux; Windows currently runs unsandboxed.",
+      "Daemon, CLI/TUI, and GUI on all three. An optional sandbox uses Seatbelt on macOS and Landlock or Bubblewrap on Linux; there is none on Windows.",
   },
   {
     label: "Source",

@@ -40,7 +40,7 @@ watchfire definition retrofit --archive --yes  # skip the confirm
 
 A `last_retrofit_task_number` watermark on `project.yaml` tracks how far the definition has been folded, so each retrofit only considers tasks completed since the previous one. Archiving is always confirm-gated (unless `--yes`) and touches exactly the folded window; archived tasks are flagged `retrofit_archived` and still count in [Insights](/docs/concepts/insights).
 
-The same action is available in the GUI (Definition tab → "Retrofit from completed tasks") and the TUI (<kbd>r</kbd> on the Definition tab).
+The same action is available in the GUI (Plan → Definition → "Retrofit from completed tasks") and the TUI (<kbd>r</kbd> on the Definition tab).
 
 ## What the Definition Contains
 

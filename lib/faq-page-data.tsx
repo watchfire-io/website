@@ -95,8 +95,8 @@ export const faqCategories: FaqCategory[] = [
               https://raw.githubusercontent.com/watchfire-io/watchfire/main/scripts/install.sh
               | bash
             </code>
-            . Watchfire auto-detects the best sandbox backend &mdash; Landlock
-            on kernel 5.13+, Bubblewrap on older kernels.{" "}
+            . If you turn the optional sandbox on, Watchfire picks the backend
+            &mdash; Landlock on kernel 5.13+, Bubblewrap on older kernels.{" "}
             <Link href="/docs/installation#linux" className={linkClass}>
               Linux install details
             </Link>
@@ -110,9 +110,9 @@ export const faqCategories: FaqCategory[] = [
         answer: (
           <>
             Yes &mdash; the <code className={codeClass}>.exe</code> installer
-            bundles the GUI, CLI, and daemon. There is one caveat: Windows
-            currently runs <em>without</em> sandboxing. Agent processes are
-            not isolated from the rest of the system, so for security-sensitive
+            bundles the GUI, CLI, and daemon. There is one caveat: the
+            optional OS sandbox exists only on macOS and Linux. On Windows
+            agents always run with your permissions, so for security-sensitive
             work prefer macOS or a recent Linux kernel. See{" "}
             <Link href="/security" className={linkClass}>
               /security
@@ -130,10 +130,8 @@ export const faqCategories: FaqCategory[] = [
             <code className={codeClass}>watchfire init</code>. That creates a{" "}
             <code className={codeClass}>.watchfire/</code> directory with a{" "}
             <code className={codeClass}>project.yaml</code>, adds the directory
-            to <code className={codeClass}>.gitignore</code>, and walks you
-            through naming the project, picking a default agent, and answering
-            a few yes/no settings (auto-merge, auto-delete branch, auto-start
-            tasks). Then add a task with{" "}
+            to <code className={codeClass}>.gitignore</code>, and asks for a name, an
+            agent, and whether to run it in a sandbox. Then add a task with{" "}
             <code className={codeClass}>watchfire task add</code> or let{" "}
             <code className={codeClass}>watchfire wildfire</code> generate
             them.{" "}
@@ -160,7 +158,9 @@ export const faqCategories: FaqCategory[] = [
           <>
             The daemon (<code className={codeClass}>watchfired</code>) is the
             single orchestrator: it spawns agent PTYs, manages git worktrees,
-            tracks task state, and serves gRPC. The CLI, TUI, and GUI are all
+            tracks task state, and serves gRPC on{" "}
+            <code className={codeClass}>127.0.0.1</code>, to clients that hold its
+            access token. The CLI, TUI, and GUI are all
             thin clients that talk to that daemon &mdash; they show different
             UIs over the same state, so you can mix them on the same machine
             and they stay in sync.{" "}
@@ -218,8 +218,11 @@ export const faqCategories: FaqCategory[] = [
         question: "What does the sandbox actually block?",
         answer: (
           <>
-            On macOS and Linux, every agent process runs inside a platform
-            sandbox &mdash; Seatbelt (
+            The sandbox is optional and off by default: without it, agents run
+            with your permissions. Turn it on with{" "}
+            <code className={codeClass}>watchfire sandbox on</code> and every
+            agent process in the project runs inside a platform sandbox
+            &mdash; Seatbelt (
             <code className={codeClass}>sandbox-exec</code>) on macOS, Landlock
             on Linux 5.13+ with Bubblewrap as a fallback &mdash; that denies
             read and write access to{" "}
@@ -227,11 +230,13 @@ export const faqCategories: FaqCategory[] = [
             <code className={codeClass}>~/.aws</code>,{" "}
             <code className={codeClass}>~/.gnupg</code>,{" "}
             <code className={codeClass}>~/.netrc</code> and{" "}
-            <code className={codeClass}>~/.npmrc</code> by default. On macOS,{" "}
+            <code className={codeClass}>~/.npmrc</code>. On macOS,{" "}
             <code className={codeClass}>.env</code> files and{" "}
             <code className={codeClass}>.git/hooks</code> are also
-            write-protected. Enforcement is done by the operating system, so
-            it does not rely on the agent being well-behaved.{" "}
+            write-protected, and personal folders are blocked. Everything else
+            stays readable, and the network is open. On Linux with neither
+            Landlock nor Bubblewrap, the agent runs without a sandbox and only
+            the daemon log says so.{" "}
             <Link href="/docs/concepts/sandboxing" className={linkClass}>
               Sandboxing details
             </Link>
@@ -283,6 +288,46 @@ export const faqCategories: FaqCategory[] = [
         ),
       },
       {
+        id: "checks",
+        question: "Can Watchfire test the work before it merges?",
+        answer: (
+          <>
+            Yes. Give the project checks, such as{" "}
+            <code className={codeClass}>npm test</code>, with{" "}
+            <code className={codeClass}>watchfire checks suggest --apply</code>.
+            A finished task is brought up to date with the branch it lands on,
+            checked in its own worktree, and merged only if everything passes.
+            When something fails, the agent gets the output and up to three
+            attempts to fix it; then the task waits for you and the run goes on
+            with the next one. A project without checks merges finished work as
+            it is.{" "}
+            <Link href="/docs/concepts/checks" className={linkClass}>
+              Checks
+            </Link>
+            .
+          </>
+        ),
+      },
+      {
+        id: "inbox-review",
+        question: "How do I see what needs me, and review it?",
+        answer: (
+          <>
+            The Inbox lists it for every project: agents with a question, work
+            that did not pass, and results you have not looked at. It is a page
+            in the app, <code className={codeClass}>v</code> in the TUI and{" "}
+            <code className={codeClass}>watchfire inbox</code> on the command
+            line. A review shows the checks and the diff; comment on lines and
+            send them back to an agent, undo the merge, or start your app on
+            the task&rsquo;s work.{" "}
+            <Link href="/docs/commands/review" className={linkClass}>
+              Reviewing work
+            </Link>
+            .
+          </>
+        ),
+      },
+      {
         id: "file-watching",
         question:
           "Does Watchfire react when I edit task files outside the GUI/TUI?",
@@ -290,12 +335,11 @@ export const faqCategories: FaqCategory[] = [
           <>
             Yes. The daemon watches{" "}
             <code className={codeClass}>.watchfire/tasks/</code> and reacts to
-            edits in real time &mdash; changing a task from{" "}
+            edits in real time &mdash; change a task from{" "}
             <code className={codeClass}>draft</code> to{" "}
-            <code className={codeClass}>ready</code> in your editor will
-            auto-start an agent if{" "}
-            <code className={codeClass}>auto_start_tasks</code> is on. This is
-            how the YAML-as-source-of-truth design holds together regardless
+            <code className={codeClass}>ready</code> in your editor
+            and every client shows it, and a running Run All or Wildfire picks
+            it up. This is how the YAML-as-source-of-truth design holds together regardless
             of which client you use.
           </>
         ),
@@ -341,11 +385,9 @@ export const faqCategories: FaqCategory[] = [
           <>
             <code className={codeClass}>draft</code> means &ldquo;don&rsquo;t
             run me yet&rdquo; &mdash; safe to edit. Flipping a task to{" "}
-            <code className={codeClass}>ready</code> tells the daemon it can be
-            executed; if{" "}
-            <code className={codeClass}>auto_start_tasks</code> is on, an agent
-            will pick it up immediately, otherwise it sits in the queue for
-            Start All or Wildfire. <code className={codeClass}>done</code>{" "}
+            <code className={codeClass}>ready</code> says it can be
+            executed; it waits in the queue until you run it, or Start All or
+            Wildfire gets to it. <code className={codeClass}>done</code>{" "}
             marks completion &mdash; check the{" "}
             <code className={codeClass}>success</code> flag to see whether it
             finished or bailed.
@@ -393,8 +435,9 @@ export const faqCategories: FaqCategory[] = [
             <strong>refine</strong> draft tasks (sharpening the prompt and
             acceptance criteria), and <strong>generate</strong> new draft
             tasks from the definition. It&rsquo;s the closest Watchfire gets
-            to &ldquo;set it and walk away,&rdquo; and the worktree + sandbox
-            keep the blast radius bounded the whole time.{" "}
+            to &ldquo;set it and walk away,&rdquo; and with
+            checks set, work that does not pass is not merged: a stuck task
+            waits for you while the loop goes on.{" "}
             <Link href="/docs/commands/wildfire" className={linkClass}>
               Wildfire command reference
             </Link>
@@ -496,7 +539,7 @@ export const faqCategories: FaqCategory[] = [
   {
     id: "security-and-privacy",
     title: "Security & privacy",
-    description: "What stays on your machine and what the sandbox actually does.",
+    description: "What stays on your machine and what an agent can reach.",
     entries: [
       {
         id: "data-leaves-machine",
@@ -568,14 +611,17 @@ export const faqCategories: FaqCategory[] = [
         question: "Can the agent read my SSH keys?",
         answer: (
           <>
-            No. On macOS and Linux, the platform sandbox denies read and write
-            access to <code className={codeClass}>~/.ssh</code>,{" "}
+            Yes, unless you turn the sandbox on. It is off by default, and
+            without it an agent runs with your permissions and with its own
+            approval prompts turned off. With it, on macOS and Linux, the operating system
+            denies read and write access to <code className={codeClass}>~/.ssh</code>,{" "}
             <code className={codeClass}>~/.aws</code>,{" "}
             <code className={codeClass}>~/.gnupg</code>,{" "}
             <code className={codeClass}>~/.netrc</code>, and{" "}
-            <code className={codeClass}>~/.npmrc</code> for every agent
-            process. Enforcement is at the kernel level, so it does not rely
-            on the agent being well-behaved.
+            <code className={codeClass}>~/.npmrc</code>. Turn it on for a
+            project with <code className={codeClass}>watchfire sandbox on</code>.
+            Projects from before v12 keep the setting they had, which was on
+            unless you changed it.
           </>
         ),
       },
@@ -584,8 +630,8 @@ export const faqCategories: FaqCategory[] = [
         question: "Why is there no sandbox on Windows?",
         answer: (
           <>
-            The sandbox is not implemented on Windows yet, so Watchfire runs
-            agent processes unsandboxed there today. For
+            The sandbox is not implemented on Windows yet, so agents always run
+            with your permissions there. For
             security-sensitive work prefer macOS or a recent Linux kernel.
             This is called out plainly in the install docs and on{" "}
             <Link href="/security" className={linkClass}>
@@ -600,13 +646,15 @@ export const faqCategories: FaqCategory[] = [
         question: "What stops a rogue agent from doing something destructive?",
         answer: (
           <>
-            Three things, in layers: the sandbox on macOS and Linux (no access
-            to credential directories, and no writes outside the project,{" "}
-            <code className={codeClass}>/tmp</code> and tool caches), the
-            worktree (writes land on a{" "}
-            <code className={codeClass}>watchfire/&lt;n&gt;</code> branch, not
-            on your checked-out branch), and your finish setting: auto-merge
-            is on by default, so turn it off or use the{" "}
+            By default, little: an agent has your permissions, and its own
+            approval prompts are turned off. Turn the sandbox on (macOS and Linux) and it cannot read
+            the main credential folders or write outside the project,{" "}
+            <code className={codeClass}>/tmp</code> and tool folders. It can still
+            read other files and use the network. What always
+            holds is the worktree: commits land on a{" "}
+            <code className={codeClass}>watchfire/&lt;n&gt;</code> branch, not on
+            your checked-out branch. Auto-merge is on by default, so set checks
+            the work must pass, or turn it off or use the{" "}
             <code className={codeClass}>ask</code> or{" "}
             <code className={codeClass}>pr</code> finish action if you want
             to review before anything lands. Restart protection stops
@@ -635,7 +683,7 @@ export const faqCategories: FaqCategory[] = [
             Aider is itself an agent &mdash; a tight conversational
             pair-programming CLI. Watchfire is an orchestrator that runs the
             agent CLI you already trust (including options Aider doesn&rsquo;t
-            replace) inside a per-task worktree and a platform sandbox. Pick
+            replace) inside a per-task worktree, with an optional sandbox. Pick
             Aider for a single turn-shaped conversation; pick Watchfire for
             task-shaped, isolated, parallel work.{" "}
             <Link href="/compare/aider" className={linkClass}>
@@ -652,13 +700,12 @@ export const faqCategories: FaqCategory[] = [
         answer: (
           <>
             You can &mdash; and you should, for one-off prompts in a repo
-            you already have open. Watchfire adds three things over the raw
-            CLI: per-task git worktrees so failed runs never touch{" "}
-            <code className={codeClass}>main</code>, a platform sandbox on macOS
-            and Linux that blocks <code className={codeClass}>~/.ssh</code>{" "}
-            and <code className={codeClass}>~/.aws</code>, and several agents
-            per project across many projects from one daemon. Same
-            agent, safer boundary.{" "}
+            you already have open. Watchfire adds three things over
+            the raw CLI: per-task git worktrees so failed runs never touch{" "}
+            <code className={codeClass}>main</code>, checks that finished work
+            must pass before it merges, and several agents per project across
+            many projects from one daemon. An OS sandbox is there if you turn
+            it on.{" "}
             <Link href="/compare/raw-cli" className={linkClass}>
               Watchfire vs raw CLI
             </Link>
@@ -693,8 +740,7 @@ export const faqCategories: FaqCategory[] = [
           <>
             Devin-style products are vendor-hosted: the agent runs on their
             infrastructure. Watchfire is the local
-            equivalent &mdash; your laptop is the runtime, the worktrees and
-            sandboxes live on disk, and you choose the agent CLI on the other
+            equivalent &mdash; your laptop is the runtime, the worktrees live on your disk, and you choose the agent CLI on the other
             end. Pick a cloud agent for hands-off hosted tickets; pick
             Watchfire when you want the runtime and the repository to stay on
             your machine.{" "}
@@ -862,13 +908,15 @@ export const faqCategories: FaqCategory[] = [
           "A task is stuck in &lsquo;in progress&rsquo; after a crash &mdash; how do I recover?",
         answer: (
           <>
-            Use <code className={codeClass}>watchfire task stop &lt;n&gt;</code>{" "}
-            to clear the in-progress flag, then inspect the worktree under{" "}
+            Usually you don&rsquo;t have to. Since v12 the next daemon merges
+            work that was finished, and continues Run All, Wildfire and single
+            tasks where they were. It leaves a run alone if you stopped it, if
+            it was interrupted more than an hour ago, or if it was interrupted
+            three times in a row. Then look under{" "}
             <code className={codeClass}>
               .watchfire/worktrees/&lt;n&gt;
             </code>{" "}
-            for partial work. You can resume by flipping the task back to{" "}
-            <code className={codeClass}>ready</code>, or set{" "}
+            for partial work and run the task again, or set{" "}
             <code className={codeClass}>success: false</code> with a{" "}
             <code className={codeClass}>failure_reason</code> if the run is
             unrecoverable.{" "}
@@ -887,11 +935,11 @@ export const faqCategories: FaqCategory[] = [
         question: "A worktree won’t merge cleanly — what should I do?",
         answer: (
           <>
-            Auto-merge intentionally bails on conflicts rather than guessing.
-            Open the worktree, resolve conflicts the way you would for any
-            other branch, then merge manually. Watchfire won&rsquo;t retry
-            silently behind your back &mdash; the worktree and branch stay
-            until you decide what to keep.{" "}
+            In a project with checks, the agent gets the conflicting files and
+            up to three attempts to fix them; after that the task waits in your
+            Inbox and the run goes on. Without checks, Watchfire keeps the
+            worktree and branch and leaves the conflict to you: resolve it
+            there like on any other branch, then merge.{" "}
             <Link
               href="/docs/troubleshooting#worktree-wont-merge"
               className={linkClass}
@@ -908,10 +956,9 @@ export const faqCategories: FaqCategory[] = [
         answer: (
           <>
             Wildfire keeps generating and executing while there are ready
-            tasks (or drafts to refine, or definition gaps to fill). Cap it
-            with the iteration / time limits in{" "}
-            <code className={codeClass}>watchfire wildfire --help</code>, or
-            stop it interactively from the TUI/GUI. Restart protection
+            tasks (or drafts to refine, or definition gaps to fill). There
+            is no iteration limit to set: stop it from the TUI, the GUI or
+            Telegram. Restart protection
             already caps obvious runaway loops, but Wildfire&rsquo;s job is
             to keep working &mdash; you tell it when to stop.{" "}
             <Link

@@ -136,7 +136,7 @@ const scenarios: Scenario[] = [
         an unfamiliar API by setting breakpoints and stepping through
         execution, exploratory data analysis where every result reshapes the
         next question &mdash; this is the kind of work where you learn by
-        steering. Handing it to an agent in a sandboxed worktree turns a
+        steering. Handing it to an agent in its own worktree turns a
         conversation into a queue, and you lose the thing that made the
         approach work in the first place.
       </>
@@ -161,7 +161,7 @@ const scenarios: Scenario[] = [
         that&apos;s under an NDA your tooling has to honor, with vendor code
         that can&apos;t leave a specific machine, or in a regulated
         environment that forbids autonomous processes from touching source,
-        a sandboxed coding agent &mdash; Watchfire or otherwise &mdash; is
+        a coding agent, sandboxed or not &mdash; Watchfire or otherwise &mdash; is
         the wrong shape of tool. The right answer is usually narrower
         permissions, not better orchestration.
       </>

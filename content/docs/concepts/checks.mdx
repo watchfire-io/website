@@ -1,0 +1,134 @@
+---
+title: Checks and Review
+description: How Watchfire tests finished work before merging it, sends failures back to the agent, and collects what needs you in the Inbox and Review.
+---
+
+An agent that says "done" has made a claim. Since Crucible (v12.0.0) Watchfire can test that claim before the work lands, and gives you one place to look at the result.
+
+<Callout title="Checks are opt-in">
+A project without checks and without a reviewer merges finished work as it is, exactly as before v12. The Inbox and Review work either way.
+</Callout>
+
+## Checks
+
+A check is a command that finished work must pass: your tests, your linter, your build.
+
+```bash
+watchfire checks suggest           # what your build files offer
+watchfire checks suggest --apply   # use that
+watchfire checks add test "npm test"
+```
+
+Suggestions come from your Makefile, `package.json`, Go, Cargo, Python, Gradle or Maven files. Nothing is applied until you say so. In the app, checks are under **Settings → Checks** in the project window. They are stored in `project.yaml`:
+
+```yaml
+checks:
+  - name: test
+    command: npm test
+check_timeout: 15        # minutes per check
+reviewer: codex          # optional
+run_command: npm run dev # optional
+```
+
+### What happens when a task finishes
+
+1. Watchfire commits anything the agent left uncommitted.
+2. It merges the target branch into the task's branch, in the task's own worktree. Work that ends as a pull request or a push is checked as it is, without this step.
+3. It runs every check, even after one fails, so the agent sees all failures at once. Checks run with `CI=1`, under the project's [sandbox setting](/docs/concepts/sandboxing), and time out after 15 minutes each unless you change that.
+4. If everything passes, it merges exactly the commit that was tested. If the target branch moved in the meantime, it starts again from step 2.
+
+Each project checks one piece of work at a time. Your own checkout is never reset: if the merge would touch a file you have uncommitted edits in, the work waits.
+
+### Check results
+
+Each task keeps the outcome of its last checks. See it in the task's review, with `watchfire checks result <n>`, or through MCP `get_task`.
+
+### Can an agent change its own checks?
+
+An automated run records the checks when it starts and puts them back afterwards, unless they were changed through Watchfire. With the sandbox on, the agent cannot edit the record directly, but it can still talk to the daemon. So this guards against accidents, not against an agent that sets out to get around it. The checks also run your repository's own test files, which the agent can edit, so read the diff.
+
+## Repairs
+
+When a check fails, or the work conflicts with its target, the same agent goes back to the same branch with the failing output or the conflicting files in its prompt. It gets up to three attempts.
+
+If the work still does not pass, the task is **parked**: it waits for you with the reason, its branch is kept, and the run goes on with the next task. Only tasks that [depend on it](#task-dependencies) are held back. You can retry, ask for changes, merge anyway or discard it.
+
+Work that the agent itself reports as failed is not checked. It waits for you with the agent's reason.
+
+## Reviewer
+
+A second agent can read the diff against the task's acceptance criteria once the checks pass. It is off by default:
+
+```bash
+watchfire checks set --reviewer codex
+watchfire checks set --reviewer ""     # off again
+```
+
+If it finds a problem, that counts as a failure and the working agent gets its notes. If it cannot answer, because it is not installed or has reached its usage limit, the work still lands and the result says that it was not reviewed. Each review uses tokens on that agent's account.
+
+## Inbox
+
+The Inbox lists what waits for you in every project:
+
+- **Needs you**: agents that ask something, work that failed its checks or could not be merged, failed tasks, work waiting for a finish action, and pull requests that need attention.
+- **To review**: results you have not looked at yet.
+
+| Where | How |
+|-------|-----|
+| App | **Inbox** in the home window. `j` / `k` move, `e` marks reviewed |
+| TUI | `v` |
+| CLI | [`watchfire inbox`](/docs/commands/inbox) |
+
+Results from before you upgraded to v12 are not listed as waiting for review.
+
+## Review
+
+A review shows one task's work on one page: how its checks did and a highlighted diff. Open it from the Inbox, from a project's **Review** tab, with `d` on a done task in the TUI, or with [`watchfire review`](/docs/commands/review).
+
+| Action | What happens |
+|--------|--------------|
+| Mark reviewed | It leaves the Inbox |
+| Comment and request changes | Your comments go to an agent, see below |
+| Undo merge | The merge is reverted with a new commit. Refused if your checkout has edits in the way or the revert conflicts |
+| Retry | The agent tries again, starting from the failure |
+| Merge anyway | Lands work that did not pass |
+| Discard | Throws the work away |
+
+Where a request for changes goes depends on where the work is:
+
+| The work is | What starts |
+|-------------|-------------|
+| Not merged yet | The same task, again, on its own branch |
+| An open pull request | A [follow-up session](/docs/concepts/sessions#pull-requests-and-follow-ups) on that branch |
+| Merged | A new task |
+
+In the app and the TUI you can comment on single lines of the diff.
+
+## Run the app on a task's work
+
+Give the project a run command and you can start your app from a review, on that task's version of the code:
+
+```bash
+watchfire checks set --run "npm run dev"
+watchfire review run 12
+```
+
+Watchfire picks a free port and passes it in `PORT`. Your app has to listen on that port.
+
+## Task dependencies
+
+`depends_on` holds a task back until the tasks it needs have landed:
+
+```yaml
+depends_on: [3, 4]
+```
+
+Run All and Wildfire respect it, and Generate and Plan can set it. The task list shows what a task is waiting for. Starting a task by hand ignores its dependencies.
+
+## Related
+
+- [`watchfire checks`](/docs/commands/checks)
+- [`watchfire inbox`](/docs/commands/inbox)
+- [`watchfire review`](/docs/commands/review)
+- [Sessions and finish actions](/docs/concepts/sessions#finish-actions)
+- [Crucible 12.0: work that lands is work that passed](/blog/2026-12-30-crucible-12-0-work-that-passed)

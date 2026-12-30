@@ -14,9 +14,9 @@ export const faqItems: FAQItem[] = [
     defaultOpen: true,
     answer: (
       <>
-        Watchfire wraps any of those CLIs in a per-task git worktree and a
-        platform sandbox, fed by structured task files and reviewed through clean
-        transcripts. A project can run several agents side by side — each
+        Watchfire wraps any of those CLIs in a per-task git worktree, fed by
+        structured task files, and can run your tests on the result before it
+        merges. A project can run several agents side by side — each
         session in its own worktree — and every project on your machine runs
         concurrently, so you can spread work across repos, let it drain in
         parallel, and decide how each change lands: a pull request, a push, a
@@ -25,7 +25,7 @@ export const faqItems: FAQItem[] = [
       </>
     ),
     answerText:
-      "Watchfire wraps any of those CLIs in a per-task git worktree and a platform sandbox, fed by structured task files and reviewed through clean transcripts. A project can run several agents side by side — each session in its own worktree — and every project on your machine runs concurrently, so you can spread work across repos, let it drain in parallel, and decide how each change lands: a pull request, a push, a local merge, or kept for review. The agent stays the same; the workflow around it gets safer and repeatable.",
+      "Watchfire wraps any of those CLIs in a per-task git worktree, fed by structured task files, and can run your tests on the result before it merges. A project can run several agents side by side — each session in its own worktree — and every project on your machine runs concurrently, so you can spread work across repos, let it drain in parallel, and decide how each change lands: a pull request, a push, a local merge, or kept for review. The agent stays the same; the workflow around it gets safer and repeatable.",
   },
   {
     question: "How does Watchfire compare to Aider, Cursor, or Devin?",
@@ -33,8 +33,8 @@ export const faqItems: FAQItem[] = [
       <>
         Short version: those are agents (or in Cursor&rsquo;s case, an
         editor with an agent mode); Watchfire is an orchestrator that
-        runs the coding-agent CLIs you already trust inside sandboxed
-        per-task git worktrees, with several sessions per project and
+        runs the coding-agent CLIs you already trust inside per-task
+        git worktrees, with several sessions per project and
         many projects running concurrently.{" "}
         <Link
           href="/docs/compare"
@@ -46,7 +46,7 @@ export const faqItems: FAQItem[] = [
       </>
     ),
     answerText:
-      "Short version: those are agents (or in Cursor's case, an editor with an agent mode); Watchfire is an orchestrator that runs the coding-agent CLIs you already trust inside sandboxed per-task git worktrees, with several sessions per project and many projects running concurrently. See the full comparison at /docs/compare for tool-by-tool positioning.",
+      "Short version: those are agents (or in Cursor's case, an editor with an agent mode); Watchfire is an orchestrator that runs the coding-agent CLIs you already trust inside per-task git worktrees, with several sessions per project and many projects running concurrently. See the full comparison at /docs/compare for tool-by-tool positioning.",
   },
   {
     question: "Which agent backends are supported?",
@@ -71,18 +71,16 @@ export const faqItems: FAQItem[] = [
     question: "Is my code and are my credentials safe?",
     answer: (
       <>
-        Every macOS and Linux session runs inside a platform-native sandbox —
-        Seatbelt (<code className="font-mono text-[0.9em]">sandbox-exec</code>)
-        on macOS, Landlock (kernel 5.13+) with a Bubblewrap fallback on Linux —
-        with{" "}
+        Watchfire runs on your machine; the agent you choose talks to its own
+        provider. By default an agent runs with your permissions and with its own
+        approval prompts turned off. Turn on the sandbox, for one project or all of them,
+        and on macOS and Linux it cannot read{" "}
         <code className="font-mono text-[0.9em]">~/.ssh</code>,{" "}
-        <code className="font-mono text-[0.9em]">~/.aws</code> and{" "}
-        <code className="font-mono text-[0.9em]">~/.gnupg</code> blocked by
-        default; on macOS,{" "}
-        <code className="font-mono text-[0.9em]">.env</code> files and{" "}
-        <code className="font-mono text-[0.9em]">.git/hooks</code> are also
-        write-protected. Restart protection stops chaining when the same task
-        restarts three times without completing.{" "}
+        <code className="font-mono text-[0.9em]">~/.aws</code> or{" "}
+        <code className="font-mono text-[0.9em]">~/.gnupg</code>, and can write
+        only to the project, temp folders and tool folders. It can still read
+        most other files and use the network. The daemon only listens on your own machine and
+        requires an access token.{" "}
         <Link
           href="/docs/concepts/sandboxing"
           className="text-fire-600 hover:underline dark:text-fire-300"
@@ -93,20 +91,19 @@ export const faqItems: FAQItem[] = [
       </>
     ),
     answerText:
-      "Every macOS and Linux session runs inside a platform-native sandbox — Seatbelt (sandbox-exec) on macOS, Landlock (kernel 5.13+) with a Bubblewrap fallback on Linux — with ~/.ssh, ~/.aws and ~/.gnupg blocked by default; on macOS, .env files and .git/hooks are also write-protected. Restart protection stops chaining when the same task restarts three times without completing. Full sandboxing details live at /docs/concepts/sandboxing.",
+      "Watchfire runs on your machine; the agent you choose talks to its own provider. By default an agent runs with your permissions and with its own approval prompts turned off. Turn on the sandbox, for one project or all of them, and on macOS and Linux it cannot read ~/.ssh, ~/.aws or ~/.gnupg, and can write only to the project, temp folders and tool folders. It can still read most other files and use the network. The daemon only listens on your own machine and requires an access token. Full sandboxing details live at /docs/concepts/sandboxing.",
   },
   {
     question: "What platforms does Watchfire run on?",
     answer: (
       <>
-        macOS, Linux, and Windows. Sandboxing is enforced on macOS (Seatbelt)
-        and Linux (Landlock or Bubblewrap); Windows currently runs agents
-        unsandboxed, so prefer macOS or a recent Linux kernel for security-
-        sensitive work.
+        macOS, Linux, and Windows. The optional sandbox works on macOS
+        (Seatbelt) and Linux (Landlock or Bubblewrap). Windows has no sandbox
+        yet, so prefer macOS or Linux for security-sensitive work.
       </>
     ),
     answerText:
-      "macOS, Linux, and Windows. Sandboxing is enforced on macOS (Seatbelt) and Linux (Landlock or Bubblewrap); Windows currently runs agents unsandboxed, so prefer macOS or a recent Linux kernel for security-sensitive work.",
+      "macOS, Linux, and Windows. The optional sandbox works on macOS (Seatbelt) and Linux (Landlock or Bubblewrap). Windows has no sandbox yet, so prefer macOS or Linux for security-sensitive work.",
   },
   {
     question: "Is it free? Open source?",
@@ -169,13 +166,17 @@ export const faqItems: FAQItem[] = [
     question: "How do I see what an agent actually did?",
     answer: (
       <>
-        Every task has an inline file-by-file diff viewer that works pre-merge
-        (against the merge base of{" "}
-        <code className="font-mono text-[0.9em]">watchfire/&lt;n&gt;</code>) and
-        post-merge (reconstructed from the merge commit), and a per-task
-        Insights record captures duration and, for Claude Code, tokens. Past
-        sessions stay in the Sessions tab&rsquo;s History, rendered as
-        conversations; Claude Code sessions can be resumed.{" "}
+        Every finished task has a review: how its checks did and a highlighted
+        diff, before and after the merge. Comment on lines to send it back, or
+        undo the merge. Past sessions stay in History as conversations; Claude
+        Code and Codex sessions can be resumed.{" "}
+        <Link
+          href="/docs/concepts/checks"
+          className="text-fire-600 hover:underline dark:text-fire-300"
+        >
+          Checks and review
+        </Link>{" "}
+        ·{" "}
         <Link
           href="/docs/components/gui"
           className="text-fire-600 hover:underline dark:text-fire-300"
@@ -193,6 +194,6 @@ export const faqItems: FAQItem[] = [
       </>
     ),
     answerText:
-      "Every task has an inline file-by-file diff viewer that works pre-merge (against the merge base of watchfire/<n>) and post-merge (reconstructed from the merge commit), and a per-task Insights record captures duration and, for Claude Code, tokens. Past sessions stay in the Sessions tab's History, rendered as conversations; Claude Code sessions can be resumed. The GUI walkthrough lives at /docs/components/gui and Insights & metrics at /docs/concepts/insights.",
+      "Every finished task has a review: how its checks did and a highlighted diff, before and after the merge. Comment on lines to send it back, or undo the merge. Past sessions stay in History as conversations; Claude Code and Codex sessions can be resumed. See /docs/concepts/checks, the GUI walkthrough at /docs/components/gui, and Insights & metrics at /docs/concepts/insights.",
   },
 ];

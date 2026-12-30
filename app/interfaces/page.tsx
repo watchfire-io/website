@@ -90,7 +90,7 @@ const surfaces: Surface[] = [
     ],
     notGreatFor: [
       "Watching multiple projects at once.",
-      "Reviewing diffs visually.",
+      "Commenting on single lines of a diff.",
       "Drag-to-reorder a long task list.",
     ],
     launchLabel: "Add a task",
@@ -126,7 +126,7 @@ const surfaces: Surface[] = [
     icon: <AppWindow className="h-5 w-5" strokeWidth={2} aria-hidden="true" />,
     bestFor: [
       "Watching every registered project from one window.",
-      "Reviewing inline diffs in the Inspect tab.",
+      "Reviewing diffs, with comments on single lines.",
       "Drag-to-reorder, point-and-click task editing.",
       "Leaving a tray icon running in the background.",
     ],
@@ -165,12 +165,12 @@ const matrix: MatrixRow[] = [
     capability: "Live terminal output streaming",
     cli: { kind: "partial", note: "Inline when you run a task; no split view." },
     tui: { kind: "yes", note: "Right pane streams the agent PTY." },
-    gui: { kind: "yes", note: "Sessions tab streams each session's terminal." },
+    gui: { kind: "yes", note: "The Work tab streams each session's terminal." },
   },
   {
     capability: "Multi-project switching",
-    cli: { kind: "no", note: "Project-scoped to the cwd." },
-    tui: { kind: "partial", note: "Project-scoped; Ctrl+F opens a fleet rollup." },
+    cli: { kind: "partial", note: "Project-scoped; watchfire inbox covers them all." },
+    tui: { kind: "partial", note: "Project-scoped; Ctrl+F for fleet insights, v for the Inbox of all." },
     gui: { kind: "yes", note: "Sidebar lists every registered project." },
   },
   {
@@ -195,25 +195,31 @@ const matrix: MatrixRow[] = [
     capability: "Built-in chat mode",
     cli: { kind: "yes", note: "watchfire run." },
     tui: { kind: "yes", note: "The project chat heads the Sessions tab." },
-    gui: { kind: "yes", note: "The project chat is the first row of the Sessions tab." },
+    gui: { kind: "yes", note: "The project chat is the first row of the Work tab." },
   },
   {
     capability: "Several sessions side by side",
     cli: { kind: "yes", note: "watchfire session new / attach / finish." },
     tui: { kind: "yes", note: "Sessions tab; n starts one, Enter attaches." },
-    gui: { kind: "yes", note: "Sessions tab with live terminals and History." },
+    gui: { kind: "yes", note: "Work tab with live terminals and History." },
   },
   {
     capability: "Wildfire mode launcher",
     cli: { kind: "yes", note: "watchfire wildfire (alias fire)." },
     tui: { kind: "yes", note: "w on the Sessions or Tasks tab." },
-    gui: { kind: "yes", note: "Confirm-gated control in the Sessions toolbar." },
+    gui: { kind: "yes", note: "Confirm-gated control in the Work toolbar." },
   },
   {
-    capability: "File-watching auto-merge surfacing",
-    cli: { kind: "no", note: "Daemon does it; no live view." },
-    tui: { kind: "partial", note: "Task status updates as the daemon fires." },
-    gui: { kind: "yes", note: "Worktrees tab shows merge state per worktree." },
+    capability: "Inbox and review",
+    cli: { kind: "yes", note: "watchfire inbox / review; comments per task." },
+    tui: { kind: "yes", note: "v opens the Inbox; c comments on a line." },
+    gui: { kind: "yes", note: "Inbox page and Review tab, side-by-side diff." },
+  },
+  {
+    capability: "Merge and check status",
+    cli: { kind: "partial", note: "watchfire checks result <n>, on request." },
+    tui: { kind: "yes", note: "Check state shows on the task." },
+    gui: { kind: "yes", note: "On the task; Settings → Worktrees lists the rest." },
   },
 ];
 
@@ -294,7 +300,7 @@ export default function InterfacesPage() {
                 watchfired
               </code>{" "}
               is the engine. The CLI, the TUI, and Watchfire.app are
-              interchangeable front-ends that all talk to it over gRPC. Pick
+              interchangeable front-ends that all talk to it over a local gRPC connection. Pick
               the one that fits the moment &mdash; you can mix them whenever
               you want.
             </p>
@@ -582,7 +588,8 @@ export default function InterfacesPage() {
                 </h3>
                 <p className="mt-2 text-[15px] leading-relaxed text-zinc-700 dark:text-zinc-300">
                   Install Watchfire.app. The sidebar lists every registered
-                  project, the dashboard rolls up cross-project activity, and
+                  project, Home and the Inbox show what they are doing and what
+                  needs you, and
                   the tray icon stays alive in the menu bar so a finishing
                   task can ping you while you&apos;re in another window.
                 </p>
@@ -652,7 +659,7 @@ export default function InterfacesPage() {
                 </div>
                 <p className="mt-2 pl-10 text-[14px] leading-relaxed text-zinc-600 dark:text-zinc-400">
                   When the run finishes, click into the project from
-                  Watchfire.app, jump to the Inspect tab, and scroll the
+                  Watchfire.app, open its review, and scroll the
                   file-by-file diff before merging. The tray icon will have
                   already nudged you that the task is done.
                 </p>

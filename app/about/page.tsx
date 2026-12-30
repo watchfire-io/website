@@ -117,15 +117,19 @@ const story: StoryEntry[] = [
   },
   {
     marker: "v9.0.0 Firestorm",
-    text: "Watchfire becomes something agents drive: an 18-tool MCP server exposes the whole orchestrator to Claude Code, Codex, Gemini CLI, opencode and Copilot CLI, so an outer agent plans and reviews while Watchfire manufactures the code in sandboxed worktrees.",
+    text: "Watchfire becomes something agents drive: an 18-tool MCP server exposes the whole orchestrator to Claude Code, Codex, Gemini CLI, opencode and Copilot CLI, so an outer agent plans and reviews while Watchfire manufactures the code in isolated worktrees.",
   },
   {
     marker: "v10.0.0 Torch",
     text: "Watchfire in your pocket: a Telegram bridge that dials out from the daemon, so you can run tasks, watch an agent's conversation and answer its approval prompts from your phone — with no public endpoint.",
   },
   {
-    marker: "v11 Hearth (today)",
+    marker: "v11.0.0 Hearth",
     text: "Sessions: a project is no longer limited to one agent. Several work side by side, each in its own worktree or in the checkout, and you choose how the work lands — pull request, push, merge, keep or discard. Watchfire follows the pull requests it opens and sends an agent back in when checks fail.",
+  },
+  {
+    marker: "v12 Crucible (today)",
+    text: "Work that lands is work that passed. Finished tasks can be checked before they merge and go back to the agent when something fails, an Inbox and a Review page show what needs you, and runs survive restarts, crashes and usage limits.",
   },
 ];
 
@@ -182,8 +186,8 @@ export default function AboutPage() {
                 what an agent actually changed takes longer than the change.
               </p>
               <p>
-                Our bet is that every agent run should happen inside a
-                sandboxed git worktree, the output should be a reviewable
+                Our bet is that every agent run should happen inside
+                its own git worktree, the output should be a reviewable
                 diff, and the operator should be able to see what was kept
                 on disk in the time it takes to open a YAML file.
               </p>

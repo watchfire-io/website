@@ -89,13 +89,13 @@ export const integrationCategoryLabels: Record<IntegrationCategory, string> = {
 
 export const integrationCategoryLeads: Record<IntegrationCategory, string> = {
   agent:
-    "These are the agent backends Watchfire runs. Pick the one you already use — Watchfire wraps it in a worktree, a sandbox, and a clean transcript.",
+    "These are the agent backends Watchfire runs. Pick the one you already use — Watchfire gives it a worktree, checks on its work, and a clean transcript.",
   "version-control":
     "Watchfire is a git tool first. The host you push to is up to you — it stays out of your remote's way.",
   editor:
     "Watchfire is not an editor plugin. Each task runs in a git worktree your editor can open, so anything that opens a folder works.",
   sandbox:
-    "On macOS and Linux, Watchfire fences every agent inside a platform sandbox. The agent has full autonomy inside; the sandbox decides what \"inside\" means.",
+    "On macOS and Linux, Watchfire can fence agents inside a platform sandbox. It is off until you turn it on, for a project or for all of them; without it, agents run with your permissions.",
   secrets:
     "Watchfire reads secrets from its own instructions file and from the environment your shell already provides. It does not replace your secret manager.",
   ci:
@@ -376,22 +376,22 @@ const nonAgentIntegrations: readonly Integration[] = [
     slug: "seatbelt",
     name: "macOS Seatbelt",
     category: "sandbox",
-    tagline: "Kernel-level sandboxing on macOS — the default on every Mac.",
+    tagline: "Kernel-level sandboxing on macOS — built in, one switch to turn on.",
     status: "first-class",
     summary:
-      "On macOS, Watchfire wraps each agent in sandbox-exec with a generated Seatbelt profile. The profile blocks ~/.ssh, ~/.aws and ~/.gnupg by default, write-protects .env files and .git/hooks, restricts writes to the project directory, temp and tool caches, and inherits into any child process the agent spawns.",
+      "With the sandbox on, Watchfire wraps each agent on macOS in sandbox-exec with a generated Seatbelt profile. The profile blocks ~/.ssh, ~/.aws and ~/.gnupg, write-protects .env files and .git/hooks, restricts writes to the project directory, temp and tool caches, and inherits into any child process the agent spawns.",
     description:
-      "macOS Seatbelt (sandbox-exec) is the kernel-level sandbox Watchfire wraps every agent in on Mac. It's part of macOS itself, not a separate dependency, so on a fresh Mac the sandbox is already there.",
+      "macOS Seatbelt (sandbox-exec) is the kernel-level sandbox Watchfire uses on a Mac when you turn the sandbox on. It's part of macOS itself, so there is nothing to install.",
     paragraphs: [
-      "Watchfire generates a per-session Seatbelt profile that denies reads of ~/.ssh, ~/.aws, ~/.gnupg, ~/.netrc and ~/.npmrc, and denies writes to .env files and .git/hooks. Writes are scoped to the project directory (which holds the task's worktree), temp directories and tool caches. The profile inherits into every process the agent spawns — subshells, build scripts, language runtimes, all of it.",
-      "Because the profile is kernel-enforced, an agent that tries to read or write a denied path is refused by the OS — there's nothing it can do at the agent layer to talk its way past the rule.",
-      "The sandbox is on by default. You can turn it off per project or per session with --no-sandbox when a task needs something the profile blocks.",
+      "Watchfire generates a per-session Seatbelt profile that denies reads of ~/.ssh, ~/.aws, ~/.gnupg, ~/.netrc and ~/.npmrc, and denies writes to .env files and .git/hooks. Writes are scoped to the project directory (which holds the task's worktree), temp directories and tool folders. Other files stay readable, .env files included, and the network is open. The profile inherits into every process the agent spawns — subshells, build scripts, language runtimes, all of it.",
+      "Because the profile is kernel-enforced, an agent that tries to read or write a denied path is refused by the OS. It is not a wall around everything: an agent can still ask the Watchfire daemon to start another agent without a sandbox.",
+      "The sandbox is off by default. Turn it on for a project with watchfire sandbox on, or for every project that follows the global setting with watchfire sandbox --global on. --sandbox and --no-sandbox override a single run.",
     ],
     setupSnippet: {
       caption:
-        "Seatbelt is the default on macOS — no setup needed beyond watchfire init. See the sandboxing concept for what the generated profile contains.",
-      language: "yaml",
-      code: "# .watchfire/project.yaml\nsandbox: auto  # Seatbelt on macOS",
+        "watchfire init asks whether to use the sandbox; you can change it at any time. See the sandboxing concept for what the generated profile contains.",
+      language: "bash",
+      code: "watchfire sandbox on   # Seatbelt on macOS",
     },
     relatedDocs: [
       {
@@ -412,17 +412,17 @@ const nonAgentIntegrations: readonly Integration[] = [
     tagline: "The preferred Linux backend — zero external dependencies on kernel 5.13+.",
     status: "first-class",
     summary:
-      "On Linux kernels 5.13 and newer, Watchfire applies Landlock filesystem restrictions in a re-exec'd helper process before launching the agent. Landlock is a kernel LSM, so the agent process can't escape the rules — and there's nothing to install beyond the kernel itself.",
+      "With the sandbox on, on Linux kernels 5.13 and newer, Watchfire applies Landlock filesystem restrictions in a re-exec'd helper process before launching the agent. Landlock is a kernel LSM, so the agent process can't lift the rules itself — and there's nothing to install beyond the kernel itself.",
     description:
       "Landlock is the preferred Linux sandbox backend for Watchfire. It's a kernel Linux Security Module — available on every kernel 5.13 or newer — which means agents are fenced at the syscall layer without any external dependency.",
     paragraphs: [
-      "When you start a session on a recent Linux kernel, Watchfire re-execs into a small helper process, applies Landlock filesystem rules, then exec's the agent. From that moment on the agent (and everything it spawns) sees a restricted view of the filesystem: writes scoped to the project directory, temp and tool caches, credential directories unreadable, and the rules can't be unset from user space.",
+      "The sandbox is off until you turn it on with watchfire sandbox on. Then, when you start a session on a recent Linux kernel, Watchfire re-execs into a small helper process, applies Landlock filesystem rules, then exec's the agent. From that moment on the agent (and everything it spawns) sees a restricted view of the filesystem: writes scoped to the project directory, temp and tool caches, credential directories unreadable, everything else in your home folder still readable, and the rules can't be unset from user space.",
       "Compared to Bubblewrap and other namespace-based sandboxes, Landlock has fewer moving parts — no mount namespace and no privileged setup. The kernel does the work.",
-      "If Landlock is disabled or unavailable on your kernel, Watchfire falls back to Bubblewrap automatically, and to an unsandboxed run (with a warning in the daemon log) if Bubblewrap isn't installed either. You can name a backend in project.yaml.",
+      "If Landlock is disabled or unavailable on your kernel, Watchfire falls back to Bubblewrap automatically, and to an unsandboxed run (with a warning in the daemon log) if Bubblewrap isn't installed either. If Landlock is there but its rules cannot be set, the agent does not start. You can name a backend in project.yaml.",
     ],
     setupSnippet: {
       caption:
-        "Watchfire detects Landlock support automatically. You can also name it explicitly.",
+        "With the sandbox on, Watchfire detects Landlock support automatically. Naming it also turns the sandbox on.",
       language: "yaml",
       code: "# .watchfire/project.yaml\nsandbox: landlock  # prefer Landlock",
     },
@@ -444,7 +444,7 @@ const nonAgentIntegrations: readonly Integration[] = [
     tagline: "Fallback Linux backend when Landlock isn't available.",
     status: "first-class",
     summary:
-      "On older Linux kernels (pre-5.13) or in environments where Landlock isn't usable, Watchfire falls back to Bubblewrap. It's the same blast-radius contract — restricted filesystem, blocked sensitive paths — via Linux namespaces rather than the kernel LSM.",
+      "On older Linux kernels (pre-5.13) or in environments where Landlock isn't usable, a sandboxed project falls back to Bubblewrap. It applies the same policy — limited writes, blocked credential paths — via Linux namespaces rather than the kernel LSM.",
     description:
       "Bubblewrap is Watchfire's Linux sandbox fallback when Landlock isn't available — typically on kernels older than 5.13, or in environments where the Landlock LSM has been disabled at boot.",
     paragraphs: [
@@ -454,7 +454,7 @@ const nonAgentIntegrations: readonly Integration[] = [
     ],
     setupSnippet: {
       caption:
-        "Install bubblewrap from your distro's package manager. Watchfire will use it automatically when Landlock is not available.",
+        "Install bubblewrap from your distro's package manager. With the sandbox on, Watchfire uses it automatically when Landlock is not available.",
       language: "bash",
       code: "# Debian / Ubuntu\nsudo apt install bubblewrap\n\n# Fedora\nsudo dnf install bubblewrap\n\n# Arch\nsudo pacman -S bubblewrap",
     },
@@ -534,11 +534,11 @@ const nonAgentIntegrations: readonly Integration[] = [
     tagline: "Write-protected by the macOS sandbox — describe what the agent needs in the instructions file.",
     status: "works",
     summary:
-      "On macOS the Watchfire sandbox stops agents from writing to .env files. It does not stop them reading one, so keep secrets you don't want an agent to see out of the project. Tell the agent what it needs to know via .watchfire/secrets/instructions.md.",
+      "On macOS, with the sandbox on, agents cannot write to .env files. It does not stop them reading one, so keep secrets you don't want an agent to see out of the project. Tell the agent what it needs to know via .watchfire/secrets/instructions.md.",
     description:
-      ".env files are write-protected by the macOS sandbox. Use the secrets instructions file to tell the agent what is available.",
+      ".env files are write-protected by the macOS sandbox when it is on. Use the secrets instructions file to tell the agent what is available.",
     bullets: [
-      "On macOS, .env files are write-protected at the sandbox layer — an agent cannot modify them. Reads are not blocked.",
+      "On macOS with the sandbox on, .env files are write-protected — an agent cannot modify them. Reads are not blocked.",
       "Linux backends are path-based and do not enforce this pattern.",
       "Describe setup the agent needs in .watchfire/secrets/instructions.md.",
     ],
@@ -551,7 +551,7 @@ const nonAgentIntegrations: readonly Integration[] = [
       {
         label: "Sandboxing concept",
         href: "/docs/concepts/sandboxing",
-        description: "What the sandbox blocks by default.",
+        description: "What the sandbox blocks when it is on.",
       },
     ],
     docsHref: "/docs/concepts/secrets",

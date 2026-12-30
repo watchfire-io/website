@@ -47,6 +47,10 @@ export const metadata: Metadata = {
 // Deep-dive blog posts that map to a specific release. Only entries that
 // actually exist in content/blog/ — verify before adding.
 const DEEP_DIVES: Record<string, { slug: string; label: string }> = {
+  "12.0.0": {
+    slug: "2026-12-30-crucible-12-0-work-that-passed",
+    label: "Crucible: work that passed",
+  },
   "11.0.0": {
     slug: "2026-12-05-hearth-11-0-many-agents-one-fire",
     label: "Hearth: many agents, one fire",

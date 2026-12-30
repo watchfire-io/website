@@ -13,17 +13,17 @@ watchfire chat
 
 ## Description
 
-`watchfire chat` opens a terminal-attached agent session for free-form conversation. The agent has full access to your project directory but is not assigned a specific task — it runs in the project root rather than an isolated worktree.
+`watchfire chat` opens a terminal-attached agent session for free-form conversation. The agent runs with your permissions, or in the [sandbox](/docs/concepts/sandboxing) if the project uses one, but is not assigned a specific task — it runs in the project root rather than an isolated worktree.
 
 This is useful for exploring your codebase, asking questions, making quick edits, or prototyping changes without creating a formal task.
 
-The chat is the project's primary interactive [session](/docs/concepts/sessions) — the first row of the Sessions tab in the GUI and TUI. For a conversation that should work on its own branch, next to whatever else is running, start a session instead: [`watchfire session new "<prompt>"`](/docs/commands/session) gives it its own worktree and asks what to do with the work when you stop it.
+The chat is the project's primary interactive [session](/docs/concepts/sessions) — the first row of the GUI's Work tab and the TUI's Sessions tab. For a conversation that should work on its own branch, next to whatever else is running, start a session instead: [`watchfire session new "<prompt>"`](/docs/commands/session) gives it its own worktree and asks what to do with the work when you stop it.
 
 ## Flags
 
 | Flag | Description |
 |------|-------------|
-| `--sandbox <backend>` | Override the sandbox backend. Valid values: `auto`, `seatbelt`, `landlock`, `bubblewrap`, `none`. |
+| `--sandbox <backend>` | Override the sandbox backend. Valid values: `auto`, `seatbelt`, `landlock`, `bwrap`, `none`. |
 | `--no-sandbox` | Shorthand for `--sandbox none` — disables sandboxing entirely. |
 
 Sandbox priority: CLI flag → project setting (`project.yaml`) → global default (`settings.yaml`).
@@ -57,7 +57,7 @@ Chat runs in the project root, so reads are free but any edits land on your curr
 watchfire chat --no-sandbox
 ```
 
-Useful when you need to read paths the sandbox blocks (credentials dirs, `.env`) for diagnosis. Prefer leaving the sandbox on for normal sessions.
+For a project that has the sandbox on, when you need to read paths it blocks (credential folders, or personal folders on macOS) for diagnosis. Without the flag, the chat follows the project's [sandbox setting](/docs/commands/sandbox), which is off by default.
 
 ### Equivalent using the run command
 

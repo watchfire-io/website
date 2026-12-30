@@ -6,6 +6,10 @@ tags: ["release", "architecture", "mcp", "deep-dive"]
 author: "Nuno Coração"
 ---
 
+<Callout type="warn" title="Update, December 2026">
+Since v12.0.0 the sandbox is **off by default** on new installs. Unless you turn it on, agents run with your permissions. Where this post says that agents are sandboxed, read it as "with the sandbox on". See [Sandboxing](/docs/concepts/sandboxing) for how it works today.
+</Callout>
+
 Every Watchfire release until now made the same assumption: a human sits at the top of the loop. You write the task, you pick the mode, you watch the terminal, you review the diff. The agent is the thing being driven.
 
 **Firestorm** inverts it. `watchfire mcp serve` exposes the entire orchestrator over the Model Context Protocol as an **18-tool factory**. The client on the other end is Claude Code, Codex, Gemini CLI, opencode, Copilot CLI — or something you wrote yourself. That outer agent plans and reviews; Watchfire manufactures the code in sandboxed, git-worktree-isolated runs and merges the results. The human moves up a level, from writing every task to supervising a system that writes them.

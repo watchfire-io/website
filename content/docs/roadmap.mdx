@@ -1,12 +1,13 @@
 ---
 title: Roadmap
-description: A snapshot of where Watchfire is heading after Hearth — what's shipped, what's likely next, and what we're still thinking about.
+description: A snapshot of where Watchfire is heading after Crucible — what's shipped, what's likely next, and what we're still thinking about.
 ---
 
 This page is a snapshot of intent, not a commitment. Watchfire is open
 source and small, and priorities shift with what users actually run into.
-Everything below is grounded in the [Hearth (v11.0.0)](/docs/changelog#1100-hearth)
-release and the foundations under it — [sessions](/docs/concepts/sessions)
+Everything below is grounded in the [Crucible (v12.0.0)](/docs/changelog#1200-crucible)
+release and the foundations under it — [checks and review](/docs/concepts/checks),
+[sessions](/docs/concepts/sessions)
 and [worktrees](/docs/concepts/worktrees), the
 [MCP server](/docs/components/mcp-server), the
 [Telegram bridge](/docs/concepts/telegram), the
@@ -22,41 +23,38 @@ won't ship anything that pretends to be a feature when it isn't. If a
 the bottom of the page.
 </Callout>
 
-## Now (shipped — v11.0.0 Hearth)
+## Now (shipped — v12.0.0 Crucible)
 
-Hearth is the sessions release: a project is no longer limited to one
-agent at a time. The [full changelog](/docs/changelog#1100-hearth) has
-every entry and the
-[release post](/blog/2026-12-05-hearth-11-0-many-agents-one-fire) tells
+Crucible is about the work that comes back: it can be tested before it
+lands, and there is one place to look at it. The
+[full changelog](/docs/changelog#1200-crucible) has every entry and the
+[release post](/blog/2026-12-30-crucible-12-0-work-that-passed) tells
 the story; the short version:
 
-- **Sessions** — several agents side by side in one project, each in
-  its own worktree or in the main checkout. Interactive sessions are
-  the ones you chat with; automated ones are wildfire, Run All, task
-  runs, Generate and Plan. Up to 16 agents per project.
-  [Sessions →](/docs/concepts/sessions)
-- **Finish actions** — choose what happens to the work when it ends:
-  open a pull request, push, merge, keep the branch or worktree,
-  discard, or wait for you. Set per project with
-  [`watchfire workflow`](/docs/commands/workflow) or per task.
-- **Parallel Run All** — `watchfire run all --parallel N` works
-  through the ready queue in N sessions at once.
-- **Pull request tracking and follow-ups** — the daemon follows the
-  pull requests it opened through `gh`, flags failing checks and
-  requested changes, and [`watchfire pr fix`](/docs/commands/pr) opens
-  a session on the pull request's branch.
-- **GitHub issue import and work repositories** — `watchfire task
-  import` turns issues into tasks; `watchfire init --work-repo` sets a
-  project up in a repository you do not own without committing
-  anything to it.
-- **History, resume and tokens** — past sessions stay in History as
-  conversations you can read and resume, and Insights lead with
-  sessions run, lines changed and tokens spent.
-- **A sessions-first GUI and TUI** — the GUI project view is one row
-  of tabs (Sessions, Tasks, Definition, Insights, Worktrees) and the
-  TUI opens on Sessions.
+- **Checks and repairs** — give a project commands that finished work
+  must pass. Watchfire runs them on the up-to-date branch, merges
+  exactly the commit that passed, and sends the agent back up to three
+  times when something fails. Opt-in, with an optional reviewer.
+  [Checks and Review →](/docs/concepts/checks)
+- **Inbox and Review** — what waits for you in every project, and a
+  page per result with its checks and diff: comment on lines, ask for
+  changes, undo the merge, or run your app on it.
+- **Task dependencies** — `depends_on` holds a task back until the work
+  it needs has landed.
+- **Runs that keep going** — automated runs continue after a daemon
+  restart, a crash or a usage limit, and one stuck task no longer ends
+  a run in a project with checks.
+- **A private daemon** — it listens on `127.0.0.1` only and requires an
+  access token.
+- **The sandbox is a choice** — off by default on new installs, set per
+  project or for all of them. [Sandboxing →](/docs/concepts/sandboxing)
+- **A reorganised app** — Home, Inbox, Sessions and Insights over all
+  projects; Work, Review, Plan and Settings in each one.
 
-Before Hearth: [Torch (v10)](/docs/changelog#1000-torch) put Watchfire
+Before Crucible: [Hearth (v11)](/docs/changelog#1100-hearth) let several
+agents work side by side in one project, with finish actions, pull
+request follow-ups and resumable history,
+[Torch (v10)](/docs/changelog#1000-torch) put Watchfire
 on your phone through the Telegram bridge,
 [Firestorm (v9)](/docs/changelog#900-firestorm) exposed the orchestrator
 to agents over MCP, and [Inferno (v8)](/docs/changelog#800-inferno)
@@ -86,7 +84,7 @@ architecture — written as direction, not as scoped work.
   already covers Claude Code, OpenAI Codex, opencode, Gemini CLI,
   GitHub Copilot CLI, and Cursor. Filling in the Copilot and Cursor
   metrics stubs and reading token usage from more backends' transcripts
-  (today only Claude Code sessions carry it) and
+  (today Claude Code and Codex sessions carry it) and
   adding new backends as they appear are natural follow-ups.
 - **Concurrent-edit handling for the Definition `$EDITOR` flow** —
   Phoenix's last-write-wins is fine for now but a preconditioned
@@ -101,8 +99,9 @@ are not scoped, sized, or scheduled.
 
 - **Cloud / hosted daemon mode** — a hosted `watchfired` so teams can
   drive runs from any machine, not just the one the daemon was
-  installed on. The daemon is already a network service; the hard parts
-  are auth, multi-tenancy, and what "sandbox" means off your laptop.
+  installed on. Today the daemon only listens on your own machine, on
+  purpose; the hard parts are auth, multi-tenancy, and what "sandbox"
+  means off your laptop.
 - **Multi-user fleet view** — shared dashboards, shared insights,
   shared integration credentials across a small team. Today the daemon
   is

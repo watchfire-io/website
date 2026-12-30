@@ -15,11 +15,11 @@ const PHASE_MS: Record<Phase, number> = {
 const STEPS: { label: string; hint: string; phases: Phase[] }[] = [
   { label: "Run", hint: "Four agents, one repo", phases: [0] },
   { label: "Step in", hint: "One needs you", phases: [1, 2] },
-  { label: "Finish", hint: "Pick how it lands", phases: [3] },
-  { label: "Follow", hint: "Pull request, checks green", phases: [4] },
+  { label: "Check", hint: "Tests fail, the agent fixes it", phases: [3] },
+  { label: "Land", hint: "Only what passed", phases: [4] },
 ];
 
-type RowState = "running" | "needs" | "ready" | "pr";
+type RowState = "running" | "needs" | "fixing" | "merged";
 
 function StateBadge({ state }: { state: RowState }) {
   const map: Record<RowState, { text: string; cls: string }> = {
@@ -31,12 +31,12 @@ function StateBadge({ state }: { state: RowState }) {
       text: "needs you",
       cls: "border-ember-400/60 bg-ember-400/20 text-ember-400 mc-pulse",
     },
-    ready: {
-      text: "finish…",
-      cls: "border-emerald-400/40 bg-emerald-400/10 text-emerald-300",
+    fixing: {
+      text: "fixing",
+      cls: "border-ember-400/40 bg-ember-400/10 text-ember-400",
     },
-    pr: {
-      text: "PR #128",
+    merged: {
+      text: "merged",
       cls: "border-emerald-400/40 bg-emerald-400/10 text-emerald-300",
     },
   };
@@ -52,14 +52,14 @@ function StateBadge({ state }: { state: RowState }) {
 
 function Dot({ state }: { state: RowState }) {
   const cls =
-    state === "needs"
+    state === "needs" || state === "fixing"
       ? "bg-ember-400"
       : state === "running"
         ? "bg-fire-500"
         : "bg-emerald-400";
   return (
     <span className="relative inline-flex h-1.5 w-1.5 shrink-0">
-      {state !== "pr" && (
+      {state !== "merged" && (
         <span
           className={`absolute inset-0 animate-ping rounded-full opacity-60 motion-reduce:animate-none ${cls}`}
         />
@@ -203,57 +203,41 @@ function TerminalBody({ phase }: { phase: Phase }) {
   if (phase === 3) {
     return (
       <div key="p3" className="space-y-1.5">
-        <Line className="text-zinc-300">
-          Dark mode toggle is in, with the preference saved per user.
+        <Line className="text-zinc-300">Task done. Running its checks.</Line>
+        <Line delay={400} className="text-zinc-300">
+          <span className="text-emerald-300">✓</span> lint
         </Line>
-        <Line delay={300} className="text-zinc-500">
-          Bash <span className="text-zinc-300">npm test</span>{" "}
-          <span className="text-emerald-300">214 passed</span>
+        <Line delay={900} className="text-zinc-300">
+          <span className="text-red-400">✕</span> test{" "}
+          <span className="text-zinc-500">1 failing</span>
         </Line>
-        <Line delay={600} className="text-zinc-500">
-          12 files changed{" "}
-          <span className="text-emerald-300">+214</span>{" "}
-          <span className="text-red-400">−38</span>
+        <Line delay={1500} className="text-ember-400">
+          Sent back to the agent. Fix 1 of 3.
         </Line>
-        <Line delay={900} className="text-emerald-300">
-          ✓ Task done. Waiting for a finish action.
+        <Line delay={2100} className="text-zinc-500">
+          Edit <span className="text-zinc-300">src/theme/toggle.tsx</span>
         </Line>
       </div>
     );
   }
   return (
-    <div key="p4" className="space-y-2">
-      <Line>
-        <div className="rounded-md border border-zinc-700/80 bg-zinc-900/60 p-2.5">
-          <div className="flex items-center gap-2">
-            <span className="rounded-full border border-emerald-400/40 bg-emerald-400/10 px-1.5 py-px text-[10px] text-emerald-300">
-              Open
-            </span>
-            <span className="truncate text-zinc-100">
-              Add dark mode toggle <span className="text-zinc-500">#128</span>
-            </span>
-          </div>
-          <div className="mt-1 truncate text-[10px] text-zinc-500">
-            watchfire/41-dark-mode-toggle → main
-          </div>
-          <div className="mt-2 space-y-1">
-            <div className="mc-line flex items-center gap-2" style={{ animationDelay: "500ms" }}>
-              <span className="text-emerald-300">✓</span>
-              <span className="text-zinc-300">lint</span>
-            </div>
-            <div className="mc-line flex items-center gap-2" style={{ animationDelay: "1300ms" }}>
-              <span className="text-emerald-300">✓</span>
-              <span className="text-zinc-300">unit tests</span>
-            </div>
-            <div className="mc-line flex items-center gap-2" style={{ animationDelay: "2100ms" }}>
-              <span className="text-emerald-300">✓</span>
-              <span className="text-zinc-300">build</span>
-            </div>
-          </div>
-        </div>
+    <div key="p4" className="space-y-1.5">
+      <Line className="text-zinc-300">
+        Fixed. Checking again, on top of main.
       </Line>
-      <Line delay={2700} className="text-emerald-300">
-        ✓ Checks passing. Watchfire will tell you when it merges.
+      <Line delay={500} className="text-zinc-300">
+        <span className="text-emerald-300">✓</span> lint
+      </Line>
+      <Line delay={1200} className="text-zinc-300">
+        <span className="text-emerald-300">✓</span> test{" "}
+        <span className="text-zinc-500">214 passed</span>
+      </Line>
+      <Line delay={1900} className="text-emerald-300">
+        ✓ Merged into main
+      </Line>
+      <Line delay={2500} className="text-zinc-500">
+        12 files changed <span className="text-emerald-300">+214</span>{" "}
+        <span className="text-red-400">−38</span>
       </Line>
     </div>
   );
@@ -277,7 +261,7 @@ export default function MissionControlDemo() {
   }, [phase, auto]);
 
   const searchState: RowState = phase === 1 ? "needs" : "running";
-  const darkState: RowState = phase === 3 ? "ready" : phase === 4 ? "pr" : "running";
+  const darkState: RowState = phase === 3 ? "fixing" : phase === 4 ? "merged" : "running";
   const selected = phase === 0 ? "flaky" : phase <= 2 ? "search" : "dark";
   const needsCount = phase === 1 ? 1 : 0;
 
@@ -300,7 +284,7 @@ export default function MissionControlDemo() {
 
       <div
         role="img"
-        aria-label="Animated preview of the Watchfire app: four agent sessions run side by side in one project, one asks for approval and is answered from a phone, another finishes and becomes a pull request whose checks pass."
+        aria-label="Animated preview of the Watchfire app: four agent sessions run side by side in one project, one asks for approval and is answered from a phone, another finishes, fails a test, fixes it, and is merged once its checks pass."
         className="overflow-hidden rounded-xl border border-zinc-700/70 bg-[#16181d] text-left shadow-[0_30px_120px_-20px_rgba(224,112,64,0.35),0_0_0_1px_rgba(255,255,255,0.03)]"
       >
         {/* Title bar */}
@@ -316,7 +300,7 @@ export default function MissionControlDemo() {
         {/* Tabs */}
         <div className="flex items-center gap-4 border-b border-zinc-800 px-3 text-[11px] sm:gap-5 sm:text-xs">
           <span className="flex items-center gap-1.5 border-b-2 border-fire-500 py-2 font-medium text-fire-300">
-            Sessions
+            Work
             <span
               className={`rounded-full px-1.5 text-[10px] leading-4 transition-colors duration-300 ${
                 needsCount
@@ -327,10 +311,9 @@ export default function MissionControlDemo() {
               4
             </span>
           </span>
-          <span className="py-2 text-zinc-500">Tasks</span>
-          <span className="py-2 text-zinc-500">Definition</span>
-          <span className="hidden py-2 text-zinc-500 sm:inline">Insights</span>
-          <span className="hidden py-2 text-zinc-500 sm:inline">Worktrees</span>
+          <span className="py-2 text-zinc-500">Review</span>
+          <span className="py-2 text-zinc-500">Plan</span>
+          <span className="py-2 text-zinc-500">Settings</span>
         </div>
 
         {/* Toolbar */}
@@ -419,36 +402,9 @@ export default function MissionControlDemo() {
               <span className="rounded-md border border-zinc-700 px-2 py-0.5 text-[10px] text-zinc-400">
                 Stop
               </span>
-              <span
-                className={`rounded-md border px-2 py-0.5 text-[10px] transition-colors duration-300 ${
-                  phase === 3
-                    ? "border-fire-500 bg-fire-500/15 text-fire-300"
-                    : "border-zinc-700 text-zinc-400"
-                }`}
-              >
-                Finish…
-              </span>
             </div>
             <div className="flex-1 p-3 font-mono text-[10.5px] leading-relaxed sm:text-[11.5px]">
               <TerminalBody phase={phase} />
-            </div>
-
-            {/* Finish menu */}
-            <div
-              className={`absolute right-3 top-11 w-44 rounded-lg border border-zinc-700 bg-[#22262f] p-1 text-[11px] shadow-2xl transition-all duration-300 ${
-                phase === 3
-                  ? "translate-y-0 opacity-100"
-                  : "pointer-events-none -translate-y-1 opacity-0"
-              }`}
-              aria-hidden="true"
-            >
-              <div className="rounded-md bg-fire-500/20 px-2 py-1.5 font-medium text-fire-200">
-                Open pull request
-              </div>
-              <div className="px-2 py-1.5 text-zinc-400">Push</div>
-              <div className="px-2 py-1.5 text-zinc-400">Merge</div>
-              <div className="px-2 py-1.5 text-zinc-400">Keep branch</div>
-              <div className="px-2 py-1.5 text-zinc-500">Discard</div>
             </div>
           </div>
         </div>

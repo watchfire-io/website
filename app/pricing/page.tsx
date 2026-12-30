@@ -79,7 +79,7 @@ const includedInFree: string[] = [
   "Every agent mode — chat, task, start-all, wildfire",
   "Every supported backend — Claude Code, Codex, opencode, Gemini CLI, Copilot CLI, Cursor Agent",
   "The watchfired daemon, CLI, TUI, and Watchfire.app GUI",
-  "Sandboxed git worktree isolation",
+  "Git worktree isolation, checks before merge, and an optional sandbox",
   "Two-way integrations and fleet insights",
   "Every future release under the same license",
   "All source on GitHub — no closed edition, no waiting list",
@@ -127,7 +127,7 @@ const realCostItems: CostItem[] = [
       <>
         Watchfire runs as a local daemon on your laptop, dev box, or CI
         runner. Each agent session is a PTY-managed subprocess in its own
-        sandboxed git worktree, so &ldquo;compute&rdquo; here is mostly CPU
+        git worktree, so &ldquo;compute&rdquo; here is mostly CPU
         for the agent itself, disk for the worktree copies, and a few
         hundred megabytes of RAM for the daemon and the GUI. On a normal
         development machine, the marginal cost is effectively zero. On a
@@ -183,7 +183,7 @@ const faqs: Faq[] = [
   {
     question: "Is there a hosted version of Watchfire?",
     answer:
-      "Not today. Watchfire is a daemon that runs on your machine, spawns coding agents inside sandboxed git worktrees, and stores all state on local disk. There is no hosted Watchfire Cloud, no managed control plane, and no waiting list to sign up for. If a hosted offering ever lands, it will be announced on the changelog and the blog — and the self-hosted edition will remain free and open source.",
+      "Not today. Watchfire is a daemon that runs on your machine, spawns coding agents in isolated git worktrees, and stores all state on local disk. There is no hosted Watchfire Cloud, no managed control plane, and no waiting list to sign up for. If a hosted offering ever lands, it will be announced on the changelog and the blog — and the self-hosted edition will remain free and open source.",
   },
   {
     question: "Will Watchfire ever charge for the open-source product?",

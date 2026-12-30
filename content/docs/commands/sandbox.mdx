@@ -1,9 +1,9 @@
 ---
 title: watchfire sandbox
-description: watchfire sandbox shows or changes whether agents run inside the OS sandbox — globally, or overridden per project. New in Watchfire 11.1.
+description: watchfire sandbox shows or changes whether agents run inside the OS sandbox — globally, or overridden per project. Off by default since v12.
 ---
 
-Show or change whether agents run inside the [sandbox](/docs/concepts/sandboxing) — Seatbelt on macOS, Landlock or Bubblewrap on Linux. New in [11.1.0](/docs/changelog#1110-hearth).
+Show or change whether agents run inside the [sandbox](/docs/concepts/sandboxing) — Seatbelt on macOS, Landlock or Bubblewrap on Linux. Since v12 it is **off by default** on new installs; installs from before v12 keep it on until you turn it off.
 
 There is one **global** setting, and every project follows it unless the project overrides it either way.
 
@@ -17,7 +17,7 @@ watchfire sandbox --global [on|off]
 With no argument it prints the setting and what it resolves to:
 
 ```text
-Project sandbox: follows the global setting (on)
+Project sandbox: follows the global setting (off)
 ```
 
 ## Project
@@ -32,21 +32,26 @@ Project sandbox: follows the global setting (on)
 
 | Command | `settings.yaml` | Effect |
 |---------|-----------------|--------|
-| `watchfire sandbox --global off` | `defaults.default_sandbox: none` | Agents in every project that follows the global setting run unsandboxed |
-| `watchfire sandbox --global on` | `defaults.default_sandbox: auto` | Sandboxed again; the platform picks the backend |
+| `watchfire sandbox --global on` | `defaults.default_sandbox: auto` | Agents in every project that follows the global setting run sandboxed; the platform picks the backend |
+| `watchfire sandbox --global off` | `defaults.default_sandbox: none` | Off again (the default) |
 
 ## Elsewhere
 
-- **GUI:** Settings → Defaults → **Sandbox agents** (global); the **Sandbox** select in a project's Settings tab — *Global setting*, *On* or *Off*.
+- **App:** Settings → Agents → **Sandbox** (global); Settings → General → **Sandbox** in a project — *Like the global setting*, *On* or *Off*. **Add project** asks in its second step.
+- **`watchfire init`** asks too, with the global setting as the default answer.
 - **TUI:** global settings → Defaults → Sandbox (space or enter toggles); project settings → Sandbox cycles Global default → On → Off.
 - **Per run:** `--sandbox <backend>` / `--no-sandbox` on [`run`](/docs/commands/run), `chat`, `generate` and `wildfire` still win over both settings.
 
 ## Notes
 
 - Changes apply the next time an agent starts. A running agent keeps its sandbox; chained and parallel tasks keep the sandbox their run started with.
-- Every existing project stores `sandbox: auto`, which since 11.1 means "follow the global setting". Nothing changes unless you turn the global setting off.
+- Runs started over [MCP](/docs/components/mcp-server) or [Telegram](/docs/concepts/telegram) follow the setting too, and so do a project's [checks](/docs/concepts/checks).
+- A sandboxed project cannot live under a protected folder such as `~/Documents`. An unsandboxed one can.
 - Values are validated — the daemon refuses one it does not know instead of falling back to the platform sandbox.
-- Turning the sandbox off removes the deny-list on `~/.ssh`, `~/.aws`, `.env` files and the rest. Read the [security model](/docs/security#sandbox-guarantees) first.
+- Without the sandbox, agents run with your permissions: nothing blocks `~/.ssh`, `~/.aws` and the rest, and their own approval prompts are off.
+- On Linux with neither Landlock nor Bubblewrap, and always on Windows, agents run without a sandbox even when the setting is on. Only the daemon log says so.
+- The sandbox has limits even when it works: see [what it does not stop](/docs/concepts/sandboxing#what-the-sandbox-does-not-stop).
+- Read the [security model](/docs/security#sandbox-guarantees).
 
 ## See also
 

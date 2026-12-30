@@ -35,7 +35,7 @@ import {
 } from "@/lib/security-page";
 
 const description =
-  "How Watchfire keeps agent runs contained: local-first design, kernel-level sandboxing, isolated git worktrees, and an open-source audit trail you can read.";
+  "How Watchfire keeps agent runs contained: local-first design, isolated git worktrees, an optional OS sandbox, and an open-source audit trail you can read.";
 
 const ogImage = buildBlogOgUrl({
   title: "Security",
@@ -101,20 +101,11 @@ const securityFaqItems: SecurityFaqEntry[] = [
     question: "Can the agent read my SSH keys?",
     answer: (
       <>
-        No. On macOS and Linux, the platform sandbox denies read{" "}
-        <span className="font-mono text-[0.9em]">and</span> write access to{" "}
-        <code className="font-mono text-[0.9em]">~/.ssh</code>,{" "}
-        <code className="font-mono text-[0.9em]">~/.aws</code>,{" "}
-        <code className="font-mono text-[0.9em]">~/.gnupg</code>,{" "}
-        <code className="font-mono text-[0.9em]">~/.netrc</code>, and{" "}
-        <code className="font-mono text-[0.9em]">~/.npmrc</code> for every
-        agent process. The enforcement is at the kernel level — Seatbelt on
-        macOS, Landlock (or Bubblewrap) on Linux — so it does not rely on the
-        agent being well-behaved.
+        Yes, unless you turn the sandbox on. It is off by default, and without it an agent runs with your permissions and with its own approval prompts turned off. With it, the operating system denies read and write access to <code className="font-mono text-[0.9em]">~/.ssh</code>, <code className="font-mono text-[0.9em]">~/.aws</code>, <code className="font-mono text-[0.9em]">~/.gnupg</code>, <code className="font-mono text-[0.9em]">~/.netrc</code>, and <code className="font-mono text-[0.9em]">~/.npmrc</code> — Seatbelt on macOS, Landlock (or Bubblewrap) on Linux — so it does not rely on the agent being well-behaved. Other files that hold secrets, such as cloud or container tool configs elsewhere in your home folder, stay readable. Turn it on for a project with <code className="font-mono text-[0.9em]">watchfire sandbox on</code>, or for all of them with <code className="font-mono text-[0.9em]">watchfire sandbox --global on</code>. Projects from before v12 keep the setting they had, which was on unless you changed it.
       </>
     ),
     answerText:
-      "No. On macOS and Linux, the platform sandbox denies read and write access to ~/.ssh, ~/.aws, ~/.gnupg, ~/.netrc, and ~/.npmrc for every agent process. The enforcement is at the kernel level — Seatbelt on macOS, Landlock (or Bubblewrap) on Linux — so it does not rely on the agent being well-behaved.",
+      "Yes, unless you turn the sandbox on. It is off by default, and without it an agent runs with your permissions and with its own approval prompts turned off. With it, the operating system denies read and write access to ~/.ssh, ~/.aws, ~/.gnupg, ~/.netrc, and ~/.npmrc — Seatbelt on macOS, Landlock (or Bubblewrap) on Linux — so it does not rely on the agent being well-behaved. Other files that hold secrets, such as cloud or container tool configs elsewhere in your home folder, stay readable. Turn it on for a project with watchfire sandbox on, or for all of them with watchfire sandbox --global on. Projects from before v12 keep the setting they had, which was on unless you changed it.",
   },
   {
     question: "Does Watchfire send my code to Anthropic, OpenAI, or anyone else?",
@@ -144,34 +135,24 @@ const securityFaqItems: SecurityFaqEntry[] = [
     question: "What happens if an agent goes rogue?",
     answer: (
       <>
-        The blast radius is bounded by three things: the sandbox on macOS and
-        Linux (no access to credential directories, and no writes outside the
-        project, /tmp and tool caches), the worktree (writes land on a{" "}
-        <code className="font-mono text-[0.9em]">watchfire/&lt;n&gt;</code>{" "}
-        branch, not on your checked-out branch), and your finish setting (turn
-        auto-merge off, or use the <code className="font-mono text-[0.9em]">ask</code>{" "}
-        or <code className="font-mono text-[0.9em]">pr</code> finish action,
-        and nothing lands on your branch until you say so). Restart protection
-        stops chaining when the same task restarts three times without
-        completing. If something looks wrong mid-run, stop the task — the
-        worktree and branch stay behind for forensics.
+        With the sandbox off, which is the default, an agent has your permissions: its instructions tell it to stay in its worktree, but nothing enforces that. For work you do not trust, turn the sandbox on; it blocks five credential paths and limits writes to the project, temp folders and tool folders. It does not block the network, and an agent can still ask the Watchfire daemon to start another agent without a sandbox. Either way the worktree puts its commits on a <code className="font-mono text-[0.9em]">watchfire/&lt;n&gt;</code> branch, not on your checked-out branch, and checks, a pull request or the ask finish action decide what lands. A merge can be undone from its review. Restart protection stops a run when the same task restarts three times without completing.
       </>
     ),
     answerText:
-      "The blast radius is bounded by three things: the sandbox on macOS and Linux (no access to credential directories, and no writes outside the project, /tmp and tool caches), the worktree (writes land on a watchfire/<n> branch, not on your checked-out branch), and your finish setting (turn auto-merge off, or use the ask or pr finish action, and nothing lands on your branch until you say so). Restart protection stops chaining when the same task restarts three times without completing. If something looks wrong mid-run, stop the task — the worktree and branch stay behind for forensics.",
+      "With the sandbox off, which is the default, an agent has your permissions: its instructions tell it to stay in its worktree, but nothing enforces that. For work you do not trust, turn the sandbox on; it blocks five credential paths and limits writes to the project, temp folders and tool folders. It does not block the network, and an agent can still ask the Watchfire daemon to start another agent without a sandbox. Either way the worktree puts its commits on a watchfire/<n> branch, not on your checked-out branch, and checks, a pull request or the ask finish action decide what lands. A merge can be undone from its review. Restart protection stops a run when the same task restarts three times without completing.",
   },
   {
     question: "Is the sandbox available on Linux?",
     answer: (
       <>
         Yes — Watchfire uses Landlock on Linux 5.13+ and falls back to
-        Bubblewrap on older kernels. Both block credential directories at the
-        kernel level. The one asymmetry: Seatbelt on macOS supports regex
-        patterns and additionally write-protects{" "}
+        Bubblewrap on older kernels. If neither is available, the agent runs
+        without a sandbox and only the daemon log says so. Linux also blocks
+        less than macOS: personal folders such as ~/Documents stay readable,
+        and only Seatbelt on macOS write-protects{" "}
         <code className="font-mono text-[0.9em]">.env</code> and{" "}
-        <code className="font-mono text-[0.9em]">.git/hooks</code> directly;
-        Landlock and Bubblewrap are path-based and don&rsquo;t enforce those
-        two patterns. Full backend matrix lives in{" "}
+        <code className="font-mono text-[0.9em]">.git/hooks</code>.
+        Full backend matrix lives in{" "}
         <Link
           href="/docs/security"
           className="text-fire-600 underline-offset-2 hover:underline dark:text-fire-400"
@@ -182,22 +163,17 @@ const securityFaqItems: SecurityFaqEntry[] = [
       </>
     ),
     answerText:
-      "Yes — Watchfire uses Landlock on Linux 5.13+ and falls back to Bubblewrap on older kernels. Both block credential directories at the kernel level. The one asymmetry: Seatbelt on macOS supports regex patterns and additionally write-protects .env and .git/hooks directly; Landlock and Bubblewrap are path-based and don't enforce those two patterns. Full backend matrix lives in /docs/security.",
+      "Yes — Watchfire uses Landlock on Linux 5.13+ and falls back to Bubblewrap on older kernels. If neither is available, the agent runs without a sandbox and only the daemon log says so. Linux also blocks less than macOS: personal folders such as ~/Documents stay readable, and only Seatbelt on macOS write-protects .env and .git/hooks. Full backend matrix lives in /docs/security.",
   },
   {
-    question: "Can I disable the sandbox?",
+    question: "Is the sandbox on by default?",
     answer: (
       <>
-        You can, but you have to ask for it explicitly per project — the
-        default is sandboxed. We don&rsquo;t recommend running unsandboxed for
-        any project you care about; the only legitimate reasons are
-        environments where the platform doesn&rsquo;t support sandboxing
-        (currently Windows) or short-lived test runs where you need the agent
-        to touch something the sandbox blocks.
+        It is off unless you turn it on. You are asked when you add a project, and can change it at any time with <code className="font-mono text-[0.9em]">watchfire sandbox on</code> or in the project&rsquo;s Settings; <code className="font-mono text-[0.9em]">watchfire sandbox --global on</code> covers every project that follows the global setting. If you used Watchfire before v12, nothing changed by itself: your sandbox stays on until you turn it off. We recommend it for work you will not be watching. There is no sandbox on Windows.
       </>
     ),
     answerText:
-      "You can, but you have to ask for it explicitly per project — the default is sandboxed. We don't recommend running unsandboxed for any project you care about; the only legitimate reasons are environments where the platform doesn't support sandboxing (currently Windows) or short-lived test runs where you need the agent to touch something the sandbox blocks.",
+      "It is off unless you turn it on. You are asked when you add a project, and can change it at any time with watchfire sandbox on or in the project's Settings; watchfire sandbox --global on covers every project that follows the global setting. If you used Watchfire before v12, nothing changed by itself: your sandbox stays on until you turn it off. We recommend it for work you will not be watching. There is no sandbox on Windows.",
   },
   {
     question: "Where do I report a vulnerability?",
@@ -325,10 +301,10 @@ export default function SecurityPage() {
             </h1>
             <p className="mt-5 text-base leading-relaxed text-zinc-600 dark:text-zinc-400 sm:text-lg">
               Watchfire runs AI coding agents against your source tree. That
-              only works if the containment is honest. Everything that runs is
-              local-first, every agent process is kernel-sandboxed, every
-              change lands in an isolated git worktree, and every line of code
-              that enforces it is open source.
+              only works if the containment is honest. The daemon is
+              local and private to your machine, every task works in its own git
+              worktree, and an OS sandbox is one switch away. That switch is off
+              by default, and this page says what that means.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <Link
@@ -364,11 +340,10 @@ export default function SecurityPage() {
           <div className="mx-auto max-w-5xl">
             <div className="max-w-2xl">
               <h2 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white sm:text-3xl">
-                Four things that are true on every run.
+                Four things containment rests on.
               </h2>
               <p className="mt-3 text-base leading-relaxed text-zinc-600 dark:text-zinc-400">
-                Not aspirations. These are the properties the daemon is built
-                to keep.
+                Three hold on every run. The sandbox holds when you turn it on.
               </p>
             </div>
             <ul className="mt-10 grid gap-4 sm:grid-cols-2">
@@ -463,7 +438,7 @@ export default function SecurityPage() {
                   </h3>
                 </div>
                 <p className="mt-3 text-sm text-zinc-600 dark:text-zinc-400">
-                  Where the sandbox is honest about its limits.
+                  What nothing on this page protects you from.
                 </p>
                 <ul className="mt-5 space-y-3">
                   {threatsOutOfScope.map((t) => (
@@ -491,12 +466,13 @@ export default function SecurityPage() {
           <div className="mx-auto max-w-5xl">
             <div className="max-w-2xl">
               <h2 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white sm:text-3xl">
-                What every agent run can &mdash; and can&rsquo;t &mdash; reach.
+                What a sandboxed agent can &mdash; and can&rsquo;t &mdash; reach.
               </h2>
               <p className="mt-3 text-base leading-relaxed text-zinc-600 dark:text-zinc-400">
-                These rules apply to every Watchfire-spawned agent process on
-                macOS and Linux. Windows currently runs unsandboxed; prefer a
-                supported platform for security-sensitive work.
+                These rules apply when the sandbox is on, on macOS and Linux.
+                Without it, an agent can reach whatever you can. Turn it on with{" "}
+                <code className="font-mono text-[0.9em]">watchfire sandbox on</code>.
+                There is no sandbox on Windows.
               </p>
             </div>
             <div className="mt-10 overflow-hidden rounded-2xl border border-zinc-200 bg-white/70 backdrop-blur-sm dark:border-zinc-800 dark:bg-zinc-900/60">

@@ -75,7 +75,7 @@ Issues are read from the project's pull request base repository when one is set,
 
 Tasks are created as **drafts** unless `--ready` is given. Issue text is written by other people, so read it before an agent acts on it. An issue that already has a task is skipped. With the `pr` finish action, the pull request closes the issue.
 
-The TUI's <kbd>g</kbd> and **Import** in the GUI's Tasks tab do the same.
+The TUI's <kbd>g</kbd> and **Import** under Plan → Tasks in the GUI do the same.
 
 ### task list
 
@@ -172,7 +172,18 @@ acceptance_criteria: |
 status: ready
 ```
 
-Setting `status: ready` triggers the agent immediately when `auto_start_tasks: true` (the default). Keep prompts focused — narrow scope is what stops the agent from drifting.
+`status: ready` puts the task in the queue; it does not start an agent. Start it with `watchfire run 4`, or work through the queue with `watchfire run all`. Keep prompts focused — narrow scope is what stops the agent from drifting.
+
+### Make a task wait for another
+
+```yaml
+task_number: 8
+title: "Use the new pagination in the orders list"
+depends_on: [4]
+status: ready
+```
+
+Run All and Wildfire start task 8 only once the work of task 4 has landed. Starting it by hand ignores the dependency. See [Task dependencies](/docs/concepts/checks#task-dependencies).
 
 ### List ready tasks
 
@@ -196,7 +207,7 @@ DONE
   3  Diagnose 500s on POST /api/orders    (success)
 ```
 
-Tasks are grouped by status and sorted by `position` then `task_number`. Add `--deleted` to include soft-deleted tasks.
+Tasks are grouped by status and sorted by `position` then `task_number`. Since v12 the list also says what a task is waiting for (`after #0004`), and how its [checks](/docs/concepts/checks) are going (`checking`, `fixing`, `waits for you`). Add `--deleted` to include soft-deleted tasks.
 
 ### Pin a task to a different backend
 
@@ -221,10 +232,10 @@ status: ready
 watchfire task delete 7
 ```
 
-Soft-deleting a `ready` task removes it from the queue. To stop an actively running agent, use the TUI/GUI session controls (Ctrl+C in the foreground session, or the stop button in the [Chat panel](/docs/components/gui#chat)) — `task delete` only affects the task definition, not the session.
+Soft-deleting a `ready` task removes it from the queue. To stop an actively running agent, use the TUI/GUI session controls (Ctrl+C in the foreground session, or **Stop** in the [Work tab](/docs/components/gui#work)) — `task delete` only affects the task definition, not the session.
 
 ## Common pitfalls
 
 - **Empty task list** — `watchfire task list` prints nothing because the project has no `ready` tasks (deleted ones are hidden by default). *Fix:* run `watchfire task list --deleted` to see soft-deleted tasks, or add new ones with `watchfire task add` / [`watchfire generate`](/docs/commands/generate).
-- **Editing a `done` task does not re-run it** — `watchfire task <number>` lets you change fields, but flipping `status` from `done` back to `ready` does not always re-trigger the agent. *Fix:* if you want a fresh run, add a new task instead of resurrecting a completed one.
+- **Editing a `done` task does not re-run it** — `watchfire task <number>` lets you change fields, but flipping `status` from `done` back to `ready` does not always re-trigger the agent. *Fix:* send it back with [`watchfire review changes`](/docs/commands/review#review-changes), which picks the right way to continue, or add a new task.
 - **`agent:` value rejected** — only the six supported backends are valid. *Fix:* use `claude-code`, `codex`, `opencode`, `gemini`, `copilot`, or `cursor` — see [Supported Agents](/docs/concepts/supported-agents).

@@ -60,13 +60,13 @@ export default async function Home() {
               <span className="absolute inset-0 animate-ping rounded-full bg-fire-500/60 motion-reduce:animate-none dark:bg-fire-400/60" />
               <span className="relative inline-block h-1.5 w-1.5 rounded-full bg-fire-500 dark:bg-fire-400" />
             </span>
-            v11.1.0 — Hearth
+            v12.0.0 — Crucible
           </span>
           <Link
-            href="/blog/2026-12-05-hearth-11-0-many-agents-one-fire"
+            href="/blog/2026-12-30-crucible-12-0-work-that-passed"
             className="group inline-flex items-center gap-1.5 rounded-full border border-zinc-300 bg-white/70 px-3 py-1 text-xs font-medium text-zinc-700 backdrop-blur-sm transition-colors hover:border-fire-500/50 hover:text-fire-600 dark:border-zinc-700 dark:bg-zinc-900/70 dark:text-zinc-300 dark:hover:border-fire-400/50 dark:hover:text-fire-300 sm:text-sm"
           >
-            New: several agents, side by side
+            New: work is tested before it lands
             <svg className="transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M5 12h14M13 5l7 7-7 7" />
               </svg>
@@ -81,9 +81,9 @@ export default async function Home() {
         </h1>
 
         <p className="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-zinc-600 dark:text-zinc-400 sm:text-xl">
-          Stop babysitting terminal tabs. Run your agents side by side, step in
-          the moment one needs you, and land every piece of work as a pull
-          request&nbsp;&mdash; from the app, the terminal, or your phone.
+          Run your agents side by side and step in the moment one needs you.
+          Give Watchfire your tests and it checks finished work, sends
+          failures back to be fixed, and lands only what passes.
         </p>
 
         <div className="mt-8 flex flex-col items-center">

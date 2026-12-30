@@ -1,0 +1,94 @@
+---
+title: "Crucible 12.0: work that lands is work that passed"
+date: "2026-12-30"
+summary: "Watchfire can now run your tests on finished work before merging it, send failures back to the agent, and park what still doesn't pass while the run goes on. Plus an Inbox for everything that needs you, a Review page with line comments and undo, runs that survive restarts and usage limits, and a sandbox that is now your choice."
+tags: ["release", "workflow", "agents", "gui"]
+author: "Nuno Coração"
+---
+
+Until this week, Watchfire merged a task because the agent said it was finished. Usually it was. Sometimes the tests were red, and you found out three tasks later, when everything built on top of it was red too.
+
+[Hearth](/blog/2026-12-05-hearth-11-0-many-agents-one-fire) let you run many agents at once, which made that worse: more work landing means more chances to land something broken. **Crucible 12.0 tests the work before it lands.**
+
+## Checks
+
+A check is a command that finished work has to pass. Watchfire can read them from your build files:
+
+```bash
+watchfire checks suggest --apply
+```
+
+When an agent finishes a task, Watchfire brings its branch up to date with the target, runs your checks in the task's worktree, and merges exactly the commit that passed. If the target moved while the checks ran, it checks again. Two tasks that each pass alone but break together are caught, because the second is tested on top of the first.
+
+When something fails, the agent gets the output and up to three attempts to fix it. Merge conflicts go the same way. If it still doesn't pass, the task waits for you with the reason, and **the run moves on to the next one**. One stuck task no longer costs you the night.
+
+You can also add a [reviewer](/docs/concepts/checks#reviewer): a second agent that reads the diff against your acceptance criteria before the merge. It's off by default and it does spend tokens.
+
+Checks are opt-in. A project without them merges as it always has. And they are only as good as your tests, so the next part still matters.
+
+## Inbox and Review
+
+With several agents in several projects, "what needs me?" was a question you answered by clicking around. The **Inbox** answers it in one list: agents with a question, work that didn't pass, pull requests with red checks, and results you haven't looked at. It's a page in the app, `v` in the TUI and `watchfire inbox` on the command line.
+
+Opening an item takes you to its **Review**: how the checks did, and a highlighted diff. From there you can:
+
+- comment on lines and send the comments back to an agent
+- undo a merge with a new commit
+- retry, merge anyway, or discard
+- start your app on that task's version of the code, on a port of its own
+
+Where your comments go depends on where the work is. Unmerged work continues on its branch, an open pull request gets a follow-up session, and merged work gets a new task.
+
+## Runs that keep going
+
+Long unattended runs used to end for boring reasons. Several of those are gone:
+
+- **Restarts and crashes.** The next daemon merges what was finished but not merged and continues Run All, Wildfire and single tasks where they were.
+- **Usage limits.** An automated run restarts its task by itself once the limit resets.
+- **Agents that stop halfway.** Watchfire asks them to go on, twice at most, then sets the task aside for you.
+- **Tasks in the wrong order.** `depends_on` holds a task back until the ones it needs have landed.
+
+You can also see whose turn it is: sessions now say "Working" or "Your turn". Claude Code and Codex report that themselves, so Watchfire no longer guesses from their screens.
+
+## The sandbox is now your choice
+
+On new installs the sandbox is **off by default**. You choose for each project when you add it, or for all of them in Settings.
+
+Be clear about what that means: without the sandbox an agent runs with your permissions, and Watchfire starts it with its own approval prompts turned off so that it can work unattended. Worktrees keep agents out of each other's way, but they don't protect your files. The sandbox blocks `~/.ssh`, `~/.aws` and `~/.gnupg`, and your personal folders on macOS. To turn it on:
+
+```bash
+watchfire sandbox --global on
+```
+
+It has limits. Agents can still read most other files, `.env` included, and use the network. On a Linux machine with neither Landlock nor Bubblewrap they run without it, and only the daemon log says so. The docs list [what the sandbox does not stop](/docs/concepts/sandboxing#what-the-sandbox-does-not-stop).
+
+**If you already use Watchfire, nothing changes by itself.** Your sandbox stays on until you turn it off.
+
+On Linux, please update even if you change nothing else. Landlock refused to handle agents with a settings file in the home folder, such as Claude Code, and the agent was then started with no sandbox at all. It also didn't keep agents from reading `~/.ssh` and other credentials. Both are fixed, and if Landlock's rules can't be set, the agent now doesn't start.
+
+## A private daemon
+
+The daemon used to accept unauthenticated calls on every network interface, and from any web page. It now listens on `127.0.0.1` only, requires a token that is new at every start, and refuses other web origins. That alone is a good reason to upgrade.
+
+## The app, reorganised
+
+The dashboard is now four pages: **Home**, **Inbox**, **Sessions** and **Insights**. A project has four tabs instead of eight: **Work**, **Review**, **Plan** and **Settings**. Cmd+K finds projects, tasks and actions from any window, and adding a project takes two steps.
+
+You can also drop an image on an agent's terminal, which works even for sandboxed agents that can't read your Desktop. Codex conversations can now be resumed and count in the token figures.
+
+## Upgrading
+
+Update the CLI and the app **together**, then restart the daemon:
+
+```bash
+watchfire update
+watchfire daemon stop && watchfire daemon start
+```
+
+The daemon now requires a token, so an older CLI, app or `watchfire mcp serve` can't talk to it. Then, in a project you care about:
+
+```bash
+watchfire checks suggest --apply
+```
+
+The full list is in the [changelog](/docs/changelog), and the details are in [Checks and Review](/docs/concepts/checks).

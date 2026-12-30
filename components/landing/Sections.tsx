@@ -3,14 +3,14 @@ import {
   ArrowRight,
   BellRing,
   ChartColumn,
+  CircleX,
   Flame,
   GitBranch,
-  GitPullRequest,
-  History,
   Hourglass,
+  Inbox,
   Layers,
-  LayoutGrid,
   Plug,
+  RefreshCw,
   ShieldCheck,
 } from "lucide-react";
 import type { ReactNode } from "react";
@@ -31,9 +31,9 @@ const pains = [
     body: "Six terminals, six agents, and no idea which one finished ten minutes ago.",
   },
   {
-    Icon: GitBranch,
-    title: "Two agents, one checkout",
-    body: "They edit the same files at the same time. You get to referee the merge.",
+    Icon: CircleX,
+    title: "“Done!” It wasn’t.",
+    body: "The agent said it was finished. The tests were red, and three more tasks were built on top.",
   },
   {
     Icon: Hourglass,
@@ -237,71 +237,77 @@ function StepInVisual() {
   );
 }
 
+const checkRuns = [
+  {
+    label: "First try",
+    checks: [
+      { name: "lint", ok: true, note: "4.1s" },
+      { name: "test", ok: false, note: "2 failing" },
+    ],
+  },
+  {
+    label: "After 1 fix",
+    checks: [
+      { name: "lint", ok: true, note: "4.0s" },
+      { name: "test", ok: true, note: "31.6s" },
+    ],
+  },
+];
+
 function LandVisual() {
+  const [first, second] = checkRuns.map((run) => (
+    <div
+      key={run.label}
+      className="rounded-lg border border-zinc-800 bg-[#1a1d24] p-3 font-mono text-[11px]"
+    >
+      <div className="mb-2 text-[10px] uppercase tracking-wider text-zinc-500">
+        {run.label}
+      </div>
+      <div className="space-y-1.5">
+        {run.checks.map((c) => (
+          <div key={c.name} className="flex items-center gap-2">
+            <span className={c.ok ? "text-emerald-300" : "text-red-400"}>
+              {c.ok ? "✓" : "✕"}
+            </span>
+            <span className="text-zinc-300">{c.name}</span>
+            <span className="ml-auto text-zinc-500">{c.note}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  ));
+
   return (
     <Panel>
-      <div className="flex items-start gap-3">
-        <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-400/10">
-          <GitPullRequest
-            className="h-4 w-4 text-emerald-300"
-            aria-hidden="true"
-          />
-        </span>
-        <div className="min-w-0">
-          <div className="truncate text-sm font-semibold text-zinc-100">
-            Add search index <span className="text-zinc-500">#131</span>
-          </div>
-          <div className="truncate font-mono text-[10px] text-zinc-500">
-            watchfire/42-search-index → main
-          </div>
+      <div className="min-w-0 pb-4">
+        <div className="truncate text-sm font-semibold text-zinc-100">
+          Add search index <span className="text-zinc-500">#42</span>
         </div>
-        <span className="ml-auto shrink-0 rounded-full border border-ember-400/50 bg-ember-400/10 px-2 py-0.5 text-[10px] font-medium text-ember-400">
-          needs attention
-        </span>
-      </div>
-
-      <div className="mt-4 space-y-1.5 rounded-lg border border-zinc-800 bg-[#1a1d24] p-3 font-mono text-[11px]">
-        <div className="flex items-center gap-2">
-          <span className="text-emerald-300">✓</span>
-          <span className="text-zinc-300">lint</span>
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="text-red-400">✕</span>
-          <span className="text-zinc-300">integration tests</span>
-          <span className="ml-auto text-zinc-600">2 failing</span>
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="text-ember-400">●</span>
-          <span className="text-zinc-300">review</span>
-          <span className="ml-auto text-zinc-600">changes requested</span>
+        <div className="truncate font-mono text-[10px] text-zinc-500">
+          watchfire/42-search-index → main
         </div>
       </div>
 
-      <div className="mt-3 flex items-center gap-2">
-        <span className="rounded-md bg-gradient-to-br from-fire-500 to-ember-500 px-3 py-1.5 text-xs font-semibold text-white">
-          Follow up
-        </span>
-        <span className="text-[11px] text-zinc-500">
-          sends an agent back into this branch
-        </span>
-      </div>
+      {first}
 
-      <div className="mt-4 rounded-lg border border-fire-500/30 bg-fire-500/[0.06] p-3">
-        <div className="flex items-center gap-2 text-xs font-medium text-fire-200">
-          <span className="relative inline-flex h-1.5 w-1.5">
-            <span className="absolute inset-0 animate-ping rounded-full bg-fire-500/60 motion-reduce:animate-none" />
-            <span className="relative inline-block h-1.5 w-1.5 rounded-full bg-fire-500" />
-          </span>
-          Follow-up session started
+      <div className="my-3 rounded-lg border border-fire-500/30 bg-fire-500/[0.06] p-3">
+        <div className="text-xs font-medium text-fire-200">
+          Sent back to the agent
         </div>
         <div className="mt-1.5 font-mono text-[10.5px] leading-relaxed text-zinc-400">
-          <span className="text-fire-400">&gt;</span> Fix the 2 failing
-          integration tests and address the review:
-          <br />
-          <span className="text-zinc-500">
-            “index rebuild should not block writes”
-          </span>
+          <span className="text-fire-400">&gt;</span> search.test.ts: expected
+          3 results, received 0
         </div>
+      </div>
+
+      {second}
+
+      <div className="mt-3 flex items-center gap-2 rounded-lg border border-emerald-400/30 bg-emerald-400/[0.07] px-3 py-2.5 text-xs font-medium text-emerald-300">
+        <span aria-hidden="true">✓</span>
+        Merged into main
+        <span className="ml-auto font-normal text-zinc-500">
+          the commit that passed
+        </span>
       </div>
     </Panel>
   );
@@ -349,7 +355,7 @@ const acts: {
     points: [
       "Answer Claude Code approval prompts from Telegram, with one tap",
       "A live terminal for every session, one click away",
-      "Resume a past Claude Code conversation from History",
+      "Resume a past Claude Code or Codex conversation",
     ],
     href: "/docs/concepts/telegram",
     cta: "Watchfire on your phone",
@@ -360,18 +366,18 @@ const acts: {
     label: "Land",
     title: (
       <>
-        Done means a pull request.{" "}
-        <span className={gradientCls}>Not a stray branch.</span>
+        Done means it passed.{" "}
+        <span className={gradientCls}>Not that it said so.</span>
       </>
     ),
-    body: "When a session finishes you pick the ending: pull request, push, merge, keep, or discard. Then Watchfire keeps watching. CI goes red or a reviewer asks for changes, and one click sends an agent back in with the failures already in its prompt.",
+    body: "Give a project its test command. Watchfire runs it on finished work, on top of the current branch, before anything merges. If it fails, the agent gets the output and up to three attempts to fix it. If it still fails, the task waits for you and the run moves on.",
     points: [
-      "Set a default once, or choose per session",
-      "Tracks checks and reviews with no webhooks to set up",
-      "Works in repositories you do not own, with nothing committed to them",
+      "Finds your test, lint and build commands for you",
+      "Comment on the diff to send work back, or undo a merge",
+      "Or land it as a pull request, with follow-ups when CI goes red",
     ],
-    href: "/docs/commands/pr",
-    cta: "Pull request follow-ups",
+    href: "/docs/concepts/checks",
+    cta: "How checks work",
     visual: <LandVisual />,
   },
 ];
@@ -439,31 +445,31 @@ const extras = [
   {
     Icon: Flame,
     title: "Hand over the roadmap",
-    body: "Wildfire runs your ready tasks, refines the drafts and generates new ones from your project definition, until it has nothing new to add.",
+    body: "Wildfire runs your ready tasks, refines the drafts and writes new ones from your project definition, until it has nothing left to add.",
     href: "/docs/concepts/agent-modes",
   },
   {
     Icon: ShieldCheck,
-    title: "Your keys stay yours",
-    body: "On macOS and Linux every agent runs in a native sandbox. ~/.ssh, ~/.aws and ~/.gnupg are blocked by default.",
+    title: "A sandbox when you want one",
+    body: "It’s off by default, and agents run with your permissions. Turn it on and, on macOS and Linux, they can’t read ~/.ssh, ~/.aws or ~/.gnupg.",
     href: "/docs/concepts/sandboxing",
   },
   {
-    Icon: LayoutGrid,
-    title: "Every repo, one dashboard",
-    body: "One daemon drives all your projects. See which are working, which are done, and which one needs you.",
-    href: "/docs/components/gui",
+    Icon: Inbox,
+    title: "One inbox for every repo",
+    body: "Questions, failed checks and results to review, from all your projects in one list. Empty means nothing needs you.",
+    href: "/docs/concepts/checks#inbox",
   },
   {
-    Icon: History,
-    title: "Nothing gets lost",
-    body: "Sessions that end stay in History as readable conversations. Claude Code sessions can be resumed where they stopped.",
-    href: "/docs/concepts/sessions",
+    Icon: RefreshCw,
+    title: "Runs that survive the night",
+    body: "After a restart, a crash or a usage limit, automated runs pick up where they stopped. One stuck task doesn’t end the run.",
+    href: "/docs/concepts/agent-modes",
   },
   {
     Icon: ChartColumn,
     title: "Know what they shipped",
-    body: "Sessions run, lines changed, agent time and Claude Code token usage, per project and across all of them.",
+    body: "Sessions run, lines changed, agent time and Claude Code and Codex tokens, per project and across all of them.",
     href: "/docs/concepts/insights",
   },
   {

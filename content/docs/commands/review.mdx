@@ -1,0 +1,84 @@
+---
+title: watchfire review
+description: watchfire review shows a task's checks and diff, and lets you mark it reviewed, send it back to an agent, undo its merge, or run the app on it.
+---
+
+Look at a task's work and decide what happens to it. New in v12.0.0. Run it in the project's folder.
+
+## Usage
+
+```bash
+watchfire review 12          # where it stands, its checks, and the files it changed
+watchfire review 12 --diff   # and the changes themselves
+```
+
+The output ends with the commands that make sense for this task.
+
+## Subcommands
+
+### review done
+
+```bash
+watchfire review done 12 13
+watchfire review done --all
+```
+
+Marks results as reviewed, so they leave the [Inbox](/docs/commands/inbox). `--all` covers every result of this project that waits for review. It does not touch work that needs a decision.
+
+### review changes
+
+```bash
+watchfire review changes 12 "Use cents, not floats"
+```
+
+Sends the work back to an agent. Work that has not landed continues on its own branch, an open pull request gets a follow-up session, and merged work gets a new task. To comment on single lines, use the app or the TUI.
+
+### review undo
+
+```bash
+watchfire review undo 12
+```
+
+Reverts the task's merge with a new commit on the checked-out branch. Refused when your checkout has edits in the way or the revert conflicts.
+
+### review run
+
+```bash
+watchfire review run 12
+```
+
+Starts your app on the task's work and prints its address. Ctrl+C stops it. It needs a run command, set with [`watchfire checks set --run`](/docs/commands/checks#checks-set).
+
+## Merge or discard
+
+Work that waits for a decision is finished with [`watchfire session finish`](/docs/commands/session):
+
+```bash
+watchfire session finish 12 --merge     # also merges work that did not pass
+watchfire session finish 12 --discard
+```
+
+## In the TUI
+
+Open a review with `Enter` in the Inbox (`v`) or `d` on a done task.
+
+| Key | Action |
+|-----|--------|
+| `j` / `k` | Move through the diff |
+| `]` / `[` | Next or previous file |
+| `c` | Comment on the line |
+| `s` | Send the request for changes |
+| `e` | Mark reviewed |
+| `r` | Retry |
+| `m` | Merge |
+| `u` | Undo the merge |
+| `f` | Other finish actions |
+| `x` | Discard |
+| `o` | Start or stop the app |
+| `Esc` | Back |
+
+## Related
+
+- [Review](/docs/concepts/checks#review)
+- [`watchfire checks`](/docs/commands/checks)
+- [`watchfire session`](/docs/commands/session)

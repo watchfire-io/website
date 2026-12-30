@@ -1,0 +1,34 @@
+---
+title: watchfire inbox
+description: watchfire inbox lists what waits for you across every Watchfire project — agents with a question, work that did not pass, and results to review.
+---
+
+Show what waits for you, in every project. New in v12.0.0.
+
+## Usage
+
+```bash
+watchfire inbox
+watchfire inbox --here
+```
+
+| Flag | Description |
+|------|-------------|
+| `--here` | Only the project in the current folder. |
+
+The list has two groups:
+
+- **Needs you**: agents that ask something, work that did not pass its checks or could not be merged, failed tasks, work waiting for a finish action, and pull requests that need attention.
+- **To review**: results you have not looked at yet.
+
+Below them is one line per project, saying what is at work and what is ready to run, and commands you could run next.
+
+Open an item with [`watchfire review <task>`](/docs/commands/review) in its project's folder. In the TUI, `v` opens the same Inbox.
+
+The command needs a v12 daemon.
+
+## Related
+
+- [Inbox](/docs/concepts/checks#inbox)
+- [`watchfire review`](/docs/commands/review)
+- [`watchfire status`](/docs/commands/status)

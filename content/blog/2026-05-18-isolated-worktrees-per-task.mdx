@@ -6,6 +6,10 @@ tags: ["deep-dive", "architecture"]
 author: "Nuno Coração"
 ---
 
+<Callout type="warn" title="Update, December 2026">
+Since v12.0.0 the sandbox is **off by default** on new installs. Unless you turn it on, agents run with your permissions. Where this post says that agents are sandboxed, read it as "with the sandbox on". See [Sandboxing](/docs/concepts/sandboxing) for how it works today.
+</Callout>
+
 Picture three agents you want to run in parallel against the same repository. One is refactoring the auth middleware. One is filling in a missing test suite for a billing module that nobody fully trusts. One is rewriting the README so it stops lying about how installation actually works. All three start in the next thirty seconds.
 
 How do you arrange for that to not be a disaster?
@@ -57,7 +61,7 @@ The reason worktrees are the load-bearing primitive — and not just an implemen
 
 **Safe failure.** A broken task is a discardable branch and a discardable directory. The agent hallucinated a refactor that does not compile? Delete `watchfire/<n>`, delete `.watchfire/worktrees/<n>/`, the project is in exactly the state it was before the task ran. There is no rollback to plan, no commits to revert on `main`, no "wait, did this touch the lockfile?" panic. Failure is a directory you `rm -rf` and a branch you `git branch -D`.
 
-**Composable with sandboxing.** Worktrees give you isolation at the Git layer: separate working tree, separate branch, separate index. The macOS sandbox profile gives you isolation at the OS layer: no writes outside the project, no access to `~/.ssh` or `~/.aws`, restricted network. The two compose. A misbehaving agent inside a worktree cannot escape into the developer's source tree, and a misbehaving agent inside the sandbox cannot escape onto the developer's machine. Two cheap layers stacked on top of each other beats one expensive one. We cover the second layer in the [sandboxing concepts page](/docs/concepts/sandboxing).
+**Composable with sandboxing.** Worktrees give you isolation at the Git layer: separate working tree, separate branch, separate index. The macOS sandbox profile gives you isolation at the OS layer: limited writes outside the project and no access to `~/.ssh` or `~/.aws`. The network stays open. The two compose. The worktree keeps an agent's commits off the developer's branch, and the sandbox limits what a misbehaving agent can reach on the machine. Neither is absolute: a worktree is a folder, not a barrier, and a sandboxed agent can still read most files. Two cheap layers stacked on top of each other beats one expensive one. We cover the second layer in the [sandboxing concepts page](/docs/concepts/sandboxing).
 
 ## The lifecycle, step by step
 
@@ -65,7 +69,7 @@ Here is what the daemon actually does for a single task, from the moment it pick
 
 1. The daemon scans `.watchfire/tasks/`, finds task `0042` with `status: ready`, and decides it is next in line.
 2. It runs `git worktree add .watchfire/worktrees/0042 -b watchfire/0042` against the project's default branch. The new branch is cut from the current `HEAD` of whatever branch the developer has checked out.
-3. It spawns the agent — by default Claude Code, but any supported backend works — with its working directory set to `.watchfire/worktrees/0042/`. The agent inherits a sandbox profile that scopes filesystem access to that directory plus a handful of read-only paths.
+3. It spawns the agent — by default Claude Code, but any supported backend works — with its working directory set to `.watchfire/worktrees/0042/`. With the sandbox on, writes are limited to the project, temp folders and tool folders.
 4. The agent reads `.watchfire/tasks/0042.yaml`, follows the prompt, edits files inside the worktree, and commits as it goes. Every commit lands on `watchfire/0042`. None of them touch the default branch.
 5. When the agent finishes, it writes `status: done` and `success: true` back into the task YAML and exits.
 6. The daemon's file watcher detects the change to the task file. If `auto_merge` is `true`, it runs `git merge watchfire/0042` against the currently checked-out branch.

@@ -19,13 +19,13 @@ export const trustPillars: TrustPillar[] = [
     icon: "HardDrive",
   },
   {
-    title: "Sandboxed agent runs",
-    body: "On macOS and Linux every agent process is wrapped in a platform-native sandbox — Seatbelt on macOS, Landlock or Bubblewrap on Linux. Credential directories (~/.ssh, ~/.aws, ~/.gnupg) and files (~/.netrc, ~/.npmrc) are blocked by the operating system, not by an honor system. On Windows agents run unsandboxed.",
+    title: "A sandbox you can turn on",
+    body: "You choose for each project whether its agents run in the operating system's sandbox — Seatbelt on macOS, Landlock or Bubblewrap on Linux. It is off by default: without it, agents run with your permissions and with their own approval prompts turned off. With it, credential directories (~/.ssh, ~/.aws, ~/.gnupg) and files (~/.netrc, ~/.npmrc) are blocked by the operating system. There is no sandbox on Windows.",
     icon: "ShieldCheck",
   },
   {
     title: "Isolated git worktrees",
-    body: "Each task gets its own git worktree on its own branch, so its changes stay off your checked-out branch until they are merged. What happens next is your setting: auto-merge (on by default), or a finish action that opens a pull request, pushes, or waits for you.",
+    body: "Each task gets its own git worktree on its own branch, so its changes stay off your checked-out branch until they are merged. Give the project checks and its work merges only once it passes them. What happens next is your setting: auto-merge (on by default), or a finish action that opens a pull request, pushes, or waits for you.",
     icon: "GitBranch",
   },
   {
@@ -41,10 +41,13 @@ export interface ThreatItem {
 
 export const threatsInScope: ThreatItem[] = [
   {
-    text: "An agent reading or exfiltrating credentials in ~/.ssh, ~/.aws, ~/.gnupg, ~/.netrc, or ~/.npmrc.",
+    text: "With the sandbox on: an agent reading credentials in ~/.ssh, ~/.aws, ~/.gnupg, ~/.netrc, or ~/.npmrc.",
   },
   {
-    text: "An agent planting a .git/hooks payload that runs the next time you commit (enforced on macOS).",
+    text: "With the sandbox on: an agent planting a .git/hooks payload that runs the next time you commit (macOS).",
+  },
+  {
+    text: "Another machine or a web page calling the daemon. It listens on 127.0.0.1 only, requires a token that is new at every start, and refuses other web origins.",
   },
   {
     text: "A forged inbound webhook impersonating Slack, Discord, or GitHub to drive the daemon.",
@@ -53,11 +56,14 @@ export const threatsInScope: ThreatItem[] = [
     text: "A replayed inbound delivery executing the same slash command twice.",
   },
   {
-    text: "An agent writing outside the project directory, /tmp, and its tool caches.",
+    text: "With the sandbox on: an agent writing outside the project directory, temp folders, and the tool folders it is allowed.",
   },
 ];
 
 export const threatsOutOfScope: ThreatItem[] = [
+  {
+    text: "Agents running without the sandbox, which is the default. They have your user's full permissions, and Watchfire starts them with their own approval prompts turned off.",
+  },
   {
     text: "The agent's reasoning itself. If a task prompt tells the agent to delete files in its worktree, it will.",
   },
@@ -68,10 +74,16 @@ export const threatsOutOfScope: ThreatItem[] = [
     text: "A locally-privileged user who can attach a debugger or read the OS keyring directly.",
   },
   {
-    text: "A network attacker who can intercept loopback traffic on a multi-user machine.",
+    text: "Everything else a sandboxed agent can read. Only the listed credential paths are denied (plus personal folders on macOS); other secrets in your home folder are readable, and the network is open.",
   },
   {
-    text: "Windows hosts. The sandbox is not yet implemented there — agents run with your user's full permissions.",
+    text: "Linux hosts with neither Landlock nor Bubblewrap. With the sandbox on, agents still start, without one, and only the daemon log says so.",
+  },
+  {
+    text: "An agent using the daemon, sandboxed or not. It could ask the daemon to start another agent without a sandbox. The access token keeps other machines and web pages out, not agents: they run as you and may read it, because they use the watchfire CLI.",
+  },
+  {
+    text: "Windows hosts. The sandbox is not implemented there, so agents always run with your user's full permissions.",
   },
 ];
 
@@ -95,12 +107,12 @@ export const sandboxBoundaries: SandboxBoundary[] = [
   },
   {
     resource: "/tmp and tool caches",
-    detail: "Scratch space plus ~/.npm, ~/.cache, ~/.cargo, ~/go and similar",
+    detail: "Scratch space, ~/.npm, ~/.cache, ~/.cargo, ~/go, the agent's own config and, on macOS, ~/Library/Application Support and the keychain folder",
     level: "read-write",
   },
   {
     resource: "Rest of the filesystem",
-    detail: "Read-only access for compilers, language servers, and lookups",
+    detail: "Readable, including other config files that may hold secrets",
     level: "read-only",
   },
   {
@@ -120,13 +132,13 @@ export const sandboxBoundaries: SandboxBoundary[] = [
   },
   {
     resource: "~/Desktop, ~/Documents, ~/Downloads",
-    detail: "Personal directories outside the project (macOS)",
+    detail: "Blocked on macOS only, with Music, Movies and Pictures. Readable on Linux",
     level: "blocked",
   },
   {
     resource: ".env files and .git/hooks",
-    detail: "Write-protected on macOS (Seatbelt regex denies); still readable",
-    level: "blocked",
+    detail: "Readable. Write-protected on macOS only",
+    level: "read-only",
   },
 ];
 

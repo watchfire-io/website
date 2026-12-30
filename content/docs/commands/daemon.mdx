@@ -41,7 +41,9 @@ Stop the daemon.
 watchfire daemon stop
 ```
 
-Sends a SIGTERM to the daemon process, gracefully shutting it down. All active agent sessions will be terminated.
+Sends a SIGTERM to the daemon process and waits up to 35 seconds for it to shut down. All agents are stopped; a merge or pull request in progress is given time to finish.
+
+Since v12, single tasks, Run All and Wildfire [continue where they were](/docs/components/daemon#runs-that-survive-a-restart) at the next start. Chats and sessions you started by hand do not. To stop everything for good, stop the runs first, or use **Quit Watchfire** in the tray.
 
 ## Notes
 
@@ -50,7 +52,7 @@ Sends a SIGTERM to the daemon process, gracefully shutting it down. All active a
 - If the daemon shuts down, all connected CLI/TUI instances will close
 - The daemon manages all projects registered in `~/.watchfire/projects.yaml`
 - Lifecycle events (start/stop, update checks, OAuth, integration errors) are logged to `~/.watchfire/daemon.log` (capped at ~64 MiB); the verbose per-project trail — wildfire chain decisions, agent start/exit, merges — goes to `~/.watchfire/logs/<project_id>/daemon.log` (self-rotating, 16 MiB × 1 backup). See [Daemon Logs](/docs/components/daemon#daemon-logs).
-- The daemon orchestrates every supported agent backend (Claude Code, Codex, opencode, Gemini, Copilot) — it is not tied to a specific agent. See [Supported Agents](/docs/concepts/supported-agents).
+- The daemon orchestrates every supported agent backend (Claude Code, Codex, opencode, Gemini, Copilot, Cursor) — it is not tied to a specific agent. See [Supported Agents](/docs/concepts/supported-agents).
 
 ## Examples
 
@@ -93,10 +95,10 @@ watchfire daemon stop
 watchfire daemon start
 ```
 
-Use this pair after a Watchfire upgrade — a running daemon keeps running the old version, and v11's session features stay hidden until it is restarted — or when the connection-info file has gone stale and the CLI hangs on `connection refused`.
+Use this pair after a Watchfire upgrade, because a running daemon keeps running the old version, or when the connection-info file has gone stale and the CLI hangs on `connection refused`.
 
 ## Common pitfalls
 
 - **Daemon already running** — `watchfire daemon start` exits because `watchfired` is already up. *Fix:* run `watchfire daemon status` first; only stop/start if you actually want a fresh process.
-- **Stop terminates every active session** — `watchfire daemon stop` kills every connected agent across every project, not just the current one. *Fix:* let in-flight tasks finish first, or stop only the specific session via the TUI/GUI or [`watchfire session stop`](/docs/commands/session).
-- **Stale `~/.watchfire/daemon.yaml`** — CLI reports `connection refused` even though the daemon "should" be up. *Fix:* see [CLI/TUI can't connect to daemon](/docs/troubleshooting#cli-tui-cant-connect-to-daemon).
+- **Stop terminates every active session** — `watchfire daemon stop` stops every agent across every project, not just the current one. Automated runs resume at the next start; chats do not. *Fix:* let chats finish first, or stop only the specific session via the TUI/GUI or [`watchfire session stop`](/docs/commands/session).
+- **Stale `~/.watchfire/daemon.yaml`** — CLI reports `connection refused` even though the daemon "should" be up. *Fix:* see [CLI/TUI can't connect to daemon](/docs/troubleshooting#clitui-cant-connect-to-daemon).

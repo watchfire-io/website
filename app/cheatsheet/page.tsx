@@ -128,6 +128,7 @@ success: null             # null (pending) | true | false
 failure_reason: ""        # set by agent when success: false
 position: 1
 agent_sessions: 0
+depends_on: [3, 4]        # optional — wait until these landed
 # NEVER write created_at / started_at / completed_at /
 # updated_at / deleted_at — the daemon fills these in.
 `;
@@ -136,11 +137,15 @@ const projectYaml = `project_id: a1b2c3d4-e5f6-7890-abcd-ef1234567890
 name: my-project
 default_agent: claude-code   # claude-code | codex | opencode |
                              # gemini | copilot | cursor
-sandbox: auto                # auto | seatbelt | landlock |
-                             # bwrap | none
+sandbox: auto                # auto (follow global) | on | none |
+                             # seatbelt | landlock | bwrap
 auto_merge: true             # merge worktree on task done
 auto_delete_branch: true     # delete branch after merge
-auto_start_tasks: true       # start agent when task = ready
+checks:                      # must pass before work merges
+  - name: test
+    command: npm test
+reviewer: ""                 # optional agent that reads the diff
+run_command: npm run dev     # starts the app from a review
 definition: |
   What the project is, the stack, key conventions.
   The agent reads this before every task.
@@ -394,7 +399,7 @@ export default function CheatsheetPage() {
                   },
                   {
                     left: "watchfire daemon stop",
-                    right: "SIGTERM — kills every session across projects.",
+                    right: "SIGTERM — ends every session; runs resume at the next start.",
                   },
                   {
                     left: "watchfire integrations list",
@@ -466,8 +471,9 @@ export default function CheatsheetPage() {
                   { left: "t", right: "Set status → Draft." },
                   {
                     left: "d",
-                    right: "Mark Done · or open diff if already Done.",
+                    right: "Mark Done · or open its review if already Done.",
                   },
+                  { left: "v", right: "Inbox of all projects." },
                   { left: "w", right: "Wildfire mode." },
                   { left: "!", right: "Start all ready tasks." },
                   { left: "i", right: "Per-project insights overlay." },
@@ -537,7 +543,7 @@ export default function CheatsheetPage() {
               <pre className="overflow-x-auto rounded-lg border border-zinc-200 bg-zinc-50/80 p-3 font-mono text-[11.5px] leading-relaxed text-zinc-800 dark:border-zinc-800 dark:bg-zinc-950/70 dark:text-zinc-200">
                 {`.watchfire/
 ├── project.yaml         project config (id, default_agent,
-│                        sandbox, auto_merge, definition)
+│                        sandbox, checks, definition)
 ├── tasks/               one YAML file per task
 │   ├── 0001.yaml
 │   └── 0002.yaml
@@ -708,6 +714,91 @@ export default function CheatsheetPage() {
               </p>
             </SectionCard>
 
+            {/* Checks, Inbox, Review */}
+            <SectionCard
+              title="Checks, Inbox & review"
+              href="/docs/concepts/checks"
+              hrefLabel="docs →"
+            >
+              <MiniTable
+                rows={[
+                  {
+                    left: "watchfire checks",
+                    right: "Show what finished work must pass.",
+                  },
+                  {
+                    left: "watchfire checks suggest",
+                    right: (
+                      <>
+                        Read them from the build files; <code>--apply</code> to use
+                        them.
+                      </>
+                    ),
+                  },
+                  {
+                    left: "watchfire checks add <name> <cmd>",
+                    right: (
+                      <>
+                        Add or change one; <code>checks remove &lt;name&gt;</code>.
+                      </>
+                    ),
+                  },
+                  {
+                    left: "watchfire checks set",
+                    right: (
+                      <>
+                        <code>--reviewer &lt;agent&gt;</code> ·{" "}
+                        <code>--timeout &lt;min&gt;</code> ·{" "}
+                        <code>--run &lt;cmd&gt;</code>
+                      </>
+                    ),
+                  },
+                  {
+                    left: "watchfire checks result <n>",
+                    right: "How a task did, with the failing output.",
+                  },
+                  {
+                    left: "watchfire inbox",
+                    right: (
+                      <>
+                        What waits for you in every project; <code>--here</code>{" "}
+                        for this one.
+                      </>
+                    ),
+                  },
+                  {
+                    left: "watchfire review <n>",
+                    right: (
+                      <>
+                        Checks and changed files; <code>--diff</code> for the
+                        changes.
+                      </>
+                    ),
+                  },
+                  {
+                    left: "watchfire review done <n…>",
+                    right: (
+                      <>
+                        Mark as reviewed, or <code>--all</code>.
+                      </>
+                    ),
+                  },
+                  {
+                    left: 'watchfire review changes <n> "…"',
+                    right: "Send the work back to an agent.",
+                  },
+                  {
+                    left: "watchfire review undo <n>",
+                    right: "Undo its merge with a new commit.",
+                  },
+                  {
+                    left: "watchfire review run <n>",
+                    right: "Start your app on the work. Ctrl+C stops it.",
+                  },
+                ]}
+              />
+            </SectionCard>
+
             {/* Agent Modes */}
             <SectionCard
               title="Agent modes"
@@ -729,7 +820,7 @@ export default function CheatsheetPage() {
                   {
                     left: "Start All",
                     right:
-                      "Drain every ready task — sequentially, or in N parallel lanes; stops on merge conflict.",
+                      "Drain every ready task — sequentially, or in N parallel lanes. With checks, a task that fails waits and the run goes on.",
                   },
                   {
                     left: "Wildfire",
@@ -886,11 +977,11 @@ export default function CheatsheetPage() {
                     className="mt-[6px] inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-fire-500 dark:bg-fire-400"
                   />
                   <span>
-                    <strong>Sandbox blocks credential dirs.</strong> Agents
-                    cannot read <code>~/.ssh</code>, <code>~/.aws</code>,{" "}
-                    <code>~/.gnupg</code>, <code>~/.netrc</code>, or{" "}
-                    <code>.env</code> files. Use the secrets file to pass what
-                    they actually need.
+                    <strong>The sandbox is off by default.</strong> Agents run with
+                    your permissions until you run{" "}
+                    <code>watchfire sandbox on</code>. Then they cannot read{" "}
+                    <code>~/.ssh</code>, <code>~/.aws</code>,{" "}
+                    <code>~/.gnupg</code> or <code>~/.netrc</code>.
                   </span>
                 </li>
                 <li className="flex gap-2">
@@ -913,8 +1004,8 @@ export default function CheatsheetPage() {
                   <span>
                     <strong>Restart protection.</strong> Three consecutive
                     same-task restarts cause Start All / Wildfire to bail to
-                    chat mode — usually rate limits or auth. Stop the agent and
-                    fix the root cause.
+                    chat mode — usually auth or crashes. Usage limits don&rsquo;t count: the run
+                    continues once the limit resets.
                   </span>
                 </li>
               </ul>

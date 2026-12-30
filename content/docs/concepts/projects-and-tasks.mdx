@@ -16,7 +16,9 @@ default_agent: codex
 sandbox: auto
 auto_merge: true
 auto_delete_branch: true
-auto_start_tasks: true
+checks:
+  - name: test
+    command: npm test
 definition: |
   This project is a web application that...
 next_task_number: 5
@@ -27,15 +29,27 @@ next_task_number: 5
 | Setting | Default | Description |
 |---------|---------|-------------|
 | `default_agent` | (optional) | Project-level default agent backend for new sessions |
-| `sandbox` | `auto` | Sandbox mechanism (auto-detects platform backend) |
+| `sandbox` | `auto` | `auto` follows the [global setting](/docs/concepts/sandboxing), which is off by default since v12; `on`, `none` or a backend name override it |
 | `auto_merge` | `true` | Merge worktree on task completion (when no finish action is set) |
 | `auto_delete_branch` | `true` | Delete branch after successful merge (when no finish action is set) |
-| `auto_start_tasks` | `true` | Start agent when task set to ready |
 | `definition` | (empty) | Project context for the AI agent |
+
+You may still see `auto_start_tasks` in the file. It never had an effect, and since v12 no client shows it.
+
+### Checks
+
+Since v12 (Crucible) a project can say what finished work must pass before it is merged. All of it is optional; without `checks` and `reviewer`, work is merged as it is. See [Checks and Review](/docs/concepts/checks), and change them with [`watchfire checks`](/docs/commands/checks).
+
+| Setting | Default | Description |
+|---------|---------|-------------|
+| `checks` | (none) | List of `name` and `command` |
+| `check_timeout` | `15` | Minutes one check may take |
+| `reviewer` | (off) | Agent that reads the diff against the acceptance criteria before the merge |
+| `run_command` | (none) | Starts your app from a review, on the port in `PORT` |
 
 ### Workflow Settings
 
-Since v11 (Hearth) a project can also say how its sessions branch, where they work and how they finish. Every key is optional and omitted when empty — with none set the project behaves exactly as in v10. Change them with [`watchfire workflow`](/docs/commands/workflow) or the Workflow section of project settings in the GUI.
+Since v11 (Hearth) a project can also say how its sessions branch, where they work and how they finish. Every key is optional and omitted when empty — with none set the project behaves exactly as in v10. Change them with [`watchfire workflow`](/docs/commands/workflow) or under Settings → Finished work in the app.
 
 ```yaml
 finish_action: "pr"                   # ask | pr | push | merge | keep_branch | keep_worktree
@@ -59,7 +73,7 @@ max_parallel: 3                       # Default Run All lanes (0/1 = one at a ti
 | `push_remote` | Remote that `pr` and `push` publish to |
 | `pr_base_repo` / `pr_base_branch` | Repository and branch pull requests target — the upstream in a fork workflow |
 | `worktree_root` | Directory worktrees are created under, e.g. outside the repository |
-| `setup_command` | Command run once in each new worktree, inside the sandbox, before the agent starts |
+| `setup_command` | Command run once in each new worktree, under the project's sandbox setting, before the agent starts |
 | `max_parallel` | Sessions `watchfire run all` uses by default |
 
 For a repository you do not own, [`watchfire init --work-repo`](/docs/commands/init) presets these: `.watchfire/` hidden through the local git exclude file, worktrees outside the repository, and finishing by opening a pull request.
@@ -95,7 +109,7 @@ Each project's `.watchfire/` directory contains:
 ```
 .watchfire/
 ├── project.yaml            # Project configuration
-├── tasks/                  # Task YAML files
+├── tasks/                  # Task YAML files, metrics and check results
 ├── memory.md               # Persistent project knowledge across agent sessions
 ├── secrets/                # Secrets and setup instructions
 │   └── instructions.md
@@ -150,8 +164,9 @@ updated_at: "2026-01-15T10:30:00Z"
 | `failure_reason` | string | Agent-reported failure (set by the agent when `success: false`) |
 | `merge_failure_reason` | string | Auto-merge failure populated by the daemon when the silent merge can't land — e.g. dirty default branch, merge conflict, post-merge hook failure. The task's own work still landed on its `watchfire/<n>` branch; only the merge step failed |
 | `position` | int | Order within the task list |
+| `depends_on` | list (optional) | Task numbers whose work must have landed before Run All or Wildfire starts this one, e.g. `[3, 4]` (v12) |
 
-### Fields the daemon keeps (v11)
+### Fields the daemon keeps
 
 The daemon records where a task's work lives and what happened to it. You rarely write these by hand — and an agent must never drop them — but they are useful to read:
 
@@ -166,6 +181,8 @@ The daemon records where a task's work lives and what happened to it. You rarely
 | `finished_with`, `finish_error` | The finish action that actually ran, or why the last attempt failed |
 | `pr_url`, `pr_state`, `pr_checks`, `pr_review`, `pr_checked_at` | The pull request a finish action opened and its last known state (`open` / `draft` / `merged` / `closed`), checks (`pending` / `passing` / `failing`) and review (`approved` / `changes_requested`). See [`watchfire pr`](/docs/commands/pr) |
 | `follow_up_of` | The task whose pull request this session follows up on |
+| `verify_state`, `verify_attempts` | How the task's [checks](/docs/concepts/checks) went — `checking`, `fixing`, `passed`, `failed`, or `overridden` when you merged it anyway — and how many repairs were tried (v12) |
+| `reviewed_at`, `undone_commit` | When you marked the result reviewed, and the merge commit you undid (v12) |
 
 Agents report completion by editing the status lines of their task file. If an agent rewrites the file and drops these fields, the daemon restores them before the finish action runs.
 
@@ -195,25 +212,28 @@ A task in `draft` status is being written or refined. It is not ready for an age
 
 ### Ready
 
-A task in `ready` status is queued for execution. If `auto_start_tasks` is enabled, setting a task to ready will automatically start an agent. When multiple tasks are ready, the next one is picked by:
+A task in `ready` status is queued for execution. Setting a task to ready does not start an agent by itself: start it with `watchfire run <n>`, or work through the queue with Run All or Wildfire. When multiple tasks are ready, the next one is picked by:
 
 1. Sort by `position` (ascending)
 2. If equal, sort by `task_number` (ascending)
-3. Pick first
+3. Skip tasks whose `depends_on` tasks have not landed yet
+4. Pick first
 
 With parallel Run All (`watchfire run all --parallel N`) each lane picks the next ready task nobody else is working on.
 
 ### Done
 
 A task in `done` status has been completed (or failed). Check the `success` field:
-- `success: true` — Task completed successfully. If the auto-merge later failed (dirty default branch, merge conflict, post-merge hook), `merge_failure_reason` is populated and a `TASK_FAILED` notification fires; the run-all chain stops so the user can resolve the merge by hand. The agent's work itself is preserved on `watchfire/<n>`.
+- `success: true` — Task completed successfully. If the auto-merge later failed (dirty default branch, merge conflict, post-merge hook), `merge_failure_reason` is populated and a `TASK_FAILED` notification fires. The agent's work itself is preserved on its branch. In a project without checks the run stops there, so you can resolve the merge by hand; in a project with checks the agent gets a chance to fix a conflict, and the run goes on either way.
 - `success: false` — Task failed or was blocked. Check `failure_reason` for details.
+
+In a project with [checks](/docs/concepts/checks), work the agent reports as successful is tested before it lands. If it still fails after three repairs, the task is parked with `verify_state: failed` and `success: false` until you decide.
 
 When the project or the task sets a **finish action**, that decides what happens next instead of the auto-merge: `ask` leaves the task waiting (`finish_state: pending`) until you choose, `pr` and `push` publish the branch, `merge` merges it locally, `keep_branch` and `keep_worktree` leave it for you. If a pull request or push cannot be completed, the work stays where it is and the task waits with the reason in `finish_error` — it is never merged locally instead.
 
 ## Reviewing work
 
-Both clients expose an inline diff view of a task's changes. It works pre-merge (against the `watchfire/<n>` branch) and post-merge (resolving the merge commit). Output is `cap at 10000 lines`. Open the [Inspect tab](/docs/components/gui#inspect) in the GUI, or press `d` in the [CLI/TUI](/docs/components/cli) for the same view.
+Finished work is listed in the [Inbox](/docs/concepts/checks#inbox) until you have looked at it. A [review](/docs/concepts/checks#review) shows how its checks did and a diff, before the merge (against the task's branch) and after it (from the merge commit), capped at 10 000 lines. Open it from the app's Inbox or a project's **Review** tab, press `d` on a done task in the [TUI](/docs/components/cli#inbox-and-review), or run [`watchfire review <n>`](/docs/commands/review).
 
 ## Multi-Project Management
 

@@ -22,8 +22,8 @@ export default function GuiLayoutSvg({
     >
       <title id={titleId}>Watchfire.app project window layout</title>
       <desc id={descId}>
-        A schematic of a Watchfire project window: one row of tabs — Sessions,
-        Tasks, Definition, Insights, Worktrees — opened on Sessions, with the
+        A schematic of a Watchfire project window: four tabs — Work,
+        Review, Plan and Settings — opened on Work, with the
         toolbar that starts sessions, the session list grouped into
         Interactive, Automated and History on the left, the selected
         session&apos;s terminal on the right, and the integrated terminal
@@ -57,23 +57,18 @@ export default function GuiLayoutSvg({
       <circle cx="74" cy="36" r="5" fill="#28c940" opacity="0.85" />
       <text x="400" y="40" fontSize="11" fontFamily="Outfit, system-ui, sans-serif" fill="#a1a1aa" textAnchor="middle">website</text>
 
-      {/* ── Tab row: Sessions · Tasks · Definition · Insights · Worktrees ── */}
+      {/* ── Tab row (v12): Work · Review · Plan · Settings ── */}
       <g fontFamily="Outfit, system-ui, sans-serif">
         <rect x="38" y="62" width="86" height="24" rx="6" fill="#22262f" stroke="#2d3140" strokeWidth="1" />
-        <text x="50" y="78" fontSize="11" fill="#fafafa" fontWeight="600">Sessions</text>
+        <text x="50" y="78" fontSize="11" fill="#fafafa" fontWeight="600">Work</text>
         {/* Sessions running or waiting to be finished */}
         <rect x="98" y="67" width="18" height="14" rx="7" fill="#e29020" fillOpacity="0.22" />
         <text x="107" y="77.5" fontSize="9" fill="#e29020" fontWeight="600" textAnchor="middle">4</text>
         <rect x="38" y="90" width="86" height="2" rx="1" fill={`url(#${titleId}-accent)`} />
-        <text x="142" y="78" fontSize="11" fill="#71717a">Tasks</text>
-        <text x="188" y="78" fontSize="11" fill="#71717a">Definition</text>
-        <text x="256" y="78" fontSize="11" fill="#71717a">Insights</text>
-        <text x="312" y="78" fontSize="11" fill="#71717a">Worktrees</text>
+        <text x="142" y="78" fontSize="11" fill="#71717a">Review</text>
+        <text x="198" y="78" fontSize="11" fill="#71717a">Plan</text>
+        <text x="240" y="78" fontSize="11" fill="#71717a">Settings</text>
 
-        {/* Secrets · Trash · Settings as icons */}
-        <rect x="700" y="68" width="12" height="12" rx="3" fill="none" stroke="#52525b" strokeWidth="1.2" />
-        <rect x="722" y="68" width="12" height="12" rx="3" fill="none" stroke="#52525b" strokeWidth="1.2" />
-        <circle cx="750" cy="74" r="6" fill="none" stroke="#52525b" strokeWidth="1.2" />
       </g>
       <line x1="20" y1="96" x2="780" y2="96" stroke="#2d3140" strokeWidth="0.5" />
 

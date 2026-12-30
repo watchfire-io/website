@@ -18,6 +18,7 @@ const CHANGELOG_PATH = join(process.cwd(), "content/docs/changelog.mdx");
 
 // Source of truth for release dates until/unless they get codified into the MDX itself.
 const RELEASE_DATES: Record<string, string> = {
+  "12.0.0": "2026-12-30",
   "11.1.0": "2026-12-07",
   "11.0.0": "2026-12-05",
   "10.3.0": "2026-11-13",

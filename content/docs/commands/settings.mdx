@@ -1,6 +1,6 @@
 ---
 title: watchfire settings
-description: watchfire settings opens an interactive form to configure agent backend, custom binary paths, sandbox profile, and other per-project options.
+description: watchfire configure walks you through a project's basic settings, and this page says where every other setting lives.
 ---
 
 Configure project settings interactively.
@@ -16,33 +16,39 @@ watchfire config       # alias
 
 `watchfire configure` lets you interactively update your project's settings. It presents each configurable option and saves changes to `.watchfire/project.yaml`.
 
-Global Watchfire settings (the default agent for new projects and custom binary paths) are managed from the GUI Settings panel and persisted to `~/.watchfire/settings.yaml`. The CLI configure command only edits the per-project file.
+Global Watchfire settings (the agent for new projects, the sandbox and custom binary paths) are managed from the app's Settings or the TUI (<kbd>Ctrl</kbd>+<kbd>g</kbd>) and persisted to `~/.watchfire/settings.yaml`. The CLI configure command only edits the per-project file.
 
-Workflow settings — finish action, branch template, base ref, push remote, pull request target, worktree location, setup command and parallel lanes — have their own command: [`watchfire workflow`](/docs/commands/workflow). In the GUI they are the Workflow section of project settings.
+Three groups of project settings have their own command:
+
+- [`watchfire checks`](/docs/commands/checks) — what finished work must pass, the reviewer and the run command
+- [`watchfire sandbox`](/docs/commands/sandbox) — whether agents run in a sandbox
+- [`watchfire workflow`](/docs/commands/workflow) — finish action, branch template, base ref, push remote, pull request target, worktree location, setup command and parallel lanes
 
 ## Configurable Settings
 
 | Setting | Description | Default |
 |---------|-------------|---------|
-| **Sandbox mode** | Sandbox mechanism for agent processes | `auto` |
-| **Auto-merge** | Automatically merge completed task branches to the default branch | `true` |
-| **Auto-delete branch** | Delete worktree branches after successful merge | `true` |
-| **Auto-start tasks** | Start an agent automatically when a task status is set to ready | `true` |
-| **Default agent** | Project default backend (`claude-code`, `codex`, `opencode`, `gemini`, or `copilot`) | Inherited from global default |
+| **Project name** | Name shown in every client | Folder name |
 | **Project color** | Hex color used to identify the project in the GUI | — |
+| **Auto-merge** | Automatically merge completed task branches | `true` |
+| **Auto-delete worktrees** | Delete the worktree and branch after a successful merge | `true` |
+
+The *Auto-start tasks* question is gone since v12: the setting never did anything. Start tasks with Run All or Wildfire.
 
 Auto-merge and auto-delete branch apply while the project sets no finish action. Once `finish_action` is set with `watchfire workflow`, that decides what happens to completed work instead; `watchfire workflow --reset` returns the project to these two toggles.
 
-The **Default agent** picker writes to `default_agent` in `.watchfire/project.yaml`. Leave it unset and Watchfire falls back to the global default agent (and ultimately to `claude-code` if no default is configured anywhere).
+The project's default agent is picked in the app or the TUI's Settings tab and stored as `default_agent` in `.watchfire/project.yaml`. Leave it unset and Watchfire falls back to the global default agent (and ultimately to `claude-code` if no default is configured anywhere).
 
 ## Settings UI (GUI)
 
-The GUI Settings panel exposes both project and global settings, including dedicated controls for agent selection and binary discovery:
+The app has all project and global settings:
 
-- **Project default agent** — picker that selects which backend the project should prefer
-- **Per-task agent** — pickers in the task editor for overriding the agent on individual tasks
-- **Global default agent** — used by any project that does not set its own `default_agent`
-- **Custom binary paths** — per-backend path override for `claude`, `codex`, `opencode`, `gemini`, and `copilot` when Watchfire cannot locate the binary on `PATH`
+- **A project's Settings tab** — General (agent, [sandbox](/docs/concepts/sandboxing), parallel tasks), [Checks](/docs/concepts/checks), Finished work, Secrets, Worktrees and Trash
+- **Per-task agent** — picker in the task editor for overriding the agent on individual tasks
+- **Settings → Agents** — the agent for new projects, the global sandbox setting, and a path per agent program for when Watchfire cannot locate it
+- **Settings → New projects** — whether new projects merge finished work and delete merged branches
+
+See [the GUI page](/docs/components/gui#settings) for all of them.
 
 When a custom path is set, Watchfire uses it instead of searching `PATH` or known install locations. See [Supported Agents](/docs/concepts/supported-agents) for the resolution order Watchfire applies to each backend.
 
@@ -63,7 +69,7 @@ This means project and global settings only apply when a task does not pin its o
 - Global settings (default agent, custom binary paths) are stored in `~/.watchfire/settings.yaml`
 - Changes take effect immediately for new agent sessions
 - Running agent sessions are not affected by settings changes
-- Initial project settings are configured during `watchfire init`
+- Initial project settings come from your settings for new projects; `watchfire init` asks about the agent and the sandbox
 
 ## Examples
 
@@ -73,7 +79,7 @@ This means project and global settings only apply when a task does not pin its o
 watchfire configure
 ```
 
-Opens the interactive prompt for each row in the configurable-settings table — sandbox mode, auto-merge, auto-delete-branch, auto-start-tasks, default agent, project color. Press Enter to keep the existing value.
+Opens the interactive prompt for each row in the configurable-settings table. Press Enter to keep the existing value.
 
 ### Toggle auto-merge for the current project
 
@@ -92,7 +98,6 @@ default_agent: codex
 sandbox: auto
 auto_merge: false
 auto_delete_branch: true
-auto_start_tasks: true
 ```
 
 The CLI rewrites these fields in place. Other project keys (like `definition` and `next_task_number`) are preserved.
@@ -101,4 +106,4 @@ The CLI rewrites these fields in place. Other project keys (like `definition` an
 
 - **Looking for global settings here** — `watchfire configure` only edits the per-project file. *Fix:* global default agent and custom binary paths live in `~/.watchfire/settings.yaml` and are managed from the GUI Settings panel.
 - **Running session not affected** — flipping `auto_merge` mid-task does not retroactively merge the running task. *Fix:* settings only take effect for new agent sessions; finish or cancel the active session first.
-- **Default agent picker shows unexpected backends** — only `claude-code`, `codex`, `opencode`, `gemini`, and `copilot` are valid. *Fix:* if your shell has a custom binary, set the path in [GUI Settings → Agents](/docs/components/gui#global-settings) instead of inventing a new agent name.
+- **`default_agent` is rejected** — only `claude-code`, `codex`, `opencode`, `gemini`, `copilot` and `cursor` are valid. *Fix:* if your shell has a custom binary, set the path in [GUI Settings → Agents](/docs/components/gui#global-settings) instead of inventing a new agent name.

@@ -150,7 +150,7 @@ If Watchfire cannot find the binary, set an explicit path in the Watchfire globa
 - Each Watchfire session gets its own `COPILOT_HOME` under `~/.watchfire/copilot-home/<session>/`
 - Watchfire writes its generated `AGENTS.md` into that session home and points Copilot at it via `COPILOT_CUSTOM_INSTRUCTIONS_DIRS`
 - Your real `~/.copilot/{config.json,mcp-config.json,session-store.db}` are symlinked in so existing GitHub login, MCP config, and session history are reused
-- Sessions run in yolo mode (`--allow-all`); the Watchfire sandbox is the boundary, not Copilot's prompt gate
+- Sessions run in yolo mode (`--allow-all`), so Copilot's own prompt gate is off. If you want a boundary, turn on the [Watchfire sandbox](/docs/concepts/sandboxing)
 
 **What this means in practice**
 
@@ -173,7 +173,7 @@ If Watchfire cannot find the binary, set an explicit path in the Watchfire globa
 - Each Watchfire session gets its own home under `~/.watchfire/cursor-home/<session>/`
 - Watchfire symlinks the user's real `~/.cursor/` auth/config files into that session home (missing files are skipped)
 - The composed Watchfire system prompt is installed as `AGENTS.md` in the session home
-- Sessions launch headless via `cursor-agent --workspace <worktree> --print` with the yolo / trust flag; the Watchfire sandbox is the boundary
+- Sessions launch headless via `cursor-agent --workspace <worktree> --print` with the yolo / trust flag. If you want a boundary, turn on the [Watchfire sandbox](/docs/concepts/sandboxing)
 
 **What this means in practice**
 

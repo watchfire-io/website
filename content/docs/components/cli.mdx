@@ -26,7 +26,8 @@ The CLI/TUI is the primary interface for developers. A single binary (`watchfire
 | `watchfire define` | `def` | Edit project definition in $EDITOR |
 | `watchfire definition retrofit` | `defn retrofit` | Fold completed tasks back into the definition |
 | `watchfire configure` | `config` | Configure project settings (interactive) |
-| `watchfire sandbox` | | Show or change whether agents run sandboxed — `on` / `off` / `global` for the project, `--global on\|off` for the default — see [`watchfire sandbox`](/docs/commands/sandbox) |
+| `watchfire checks` | | Show or change what finished work must pass — `suggest`, `add`, `remove`, `set`, `result` — see [`watchfire checks`](/docs/commands/checks) |
+| `watchfire sandbox` | | Show or change whether agents run sandboxed (off by default) — `on` / `off` / `global` for the project, `--global on\|off` for the default — see [`watchfire sandbox`](/docs/commands/sandbox) |
 | `watchfire workflow` | | Show or change how sessions branch, where they work and how they finish — see [`watchfire workflow`](/docs/commands/workflow) |
 
 ### Task Management
@@ -41,6 +42,21 @@ The CLI/TUI is the primary interface for developers. A single binary (`watchfire
 | `watchfire task <taskid>` | | Edit task (interactive) |
 | `watchfire task delete <taskid>` | `task rm <taskid>` | Soft delete task |
 | `watchfire task restore <taskid>` | | Restore soft-deleted task |
+
+### Inbox & Review
+
+New in v12. See [Checks and Review](/docs/concepts/checks).
+
+| Command | Alias | Description |
+|---------|-------|-------------|
+| `watchfire inbox` | | What waits for you, in every project (`--here` = this project only) |
+| `watchfire review <taskid>` | | A task's checks and the files it changed (`--diff` adds the changes) |
+| `watchfire review done <taskid...>` | | Mark results reviewed (`--all` for all of them) |
+| `watchfire review changes <taskid> <text>` | | Send the work back to an agent |
+| `watchfire review undo <taskid>` | | Undo a task's merge with a new commit |
+| `watchfire review run <taskid>` | | Start your app on the task's work |
+
+Full references: [`watchfire inbox`](/docs/commands/inbox), [`watchfire review`](/docs/commands/review). They need a v12 daemon.
 
 ### Execution
 
@@ -99,15 +115,16 @@ See the [Telegram Bridge](/docs/concepts/telegram) concept page and [`watchfire 
 4. Append .watchfire/ to .gitignore
    (--work-repo / --git-exclude: hide it via .git/info/exclude instead)
 5. Commit .gitignore change (skipped with --git-exclude)
-6. Prompt for the coding agent (Claude Code, Codex, opencode, Gemini, Copilot, Cursor)
+6. Prompt for the coding agent, if your settings name none
    — seeded into project.default_agent
-7. Prompt for project definition (optional)
-8. Prompt for project settings
-9. Save project.yaml
-10. Register project in ~/.watchfire/projects.yaml
+7. Ask whether this project's agents run in a sandbox
+   (default: the global setting)
+8. Save project.yaml
+9. Register project in ~/.watchfire/projects.yaml
+10. Print next steps: checks, definition, TUI
 ```
 
-The agent prompt only appears when the global default is set to "Ask per project" (or unset). If a global default is configured, init skips the prompt and uses it. See the [Supported Agents](/docs/concepts/supported-agents) doc for backend-specific setup.
+Whether finished work is merged and its branch deleted comes from your settings for new projects. See the [Supported Agents](/docs/concepts/supported-agents) doc for backend-specific setup.
 
 ## TUI Mode
 
@@ -146,6 +163,7 @@ On the Tasks tab a compact **agent badge** (e.g. `[codex]`) appears next to a ta
 | `Enter` | Select/edit item |
 | `Esc` | Close overlay / cancel |
 | `Ctrl+n` / `Ctrl+p` | Next / previous session (works while the terminal has focus) |
+| `v` | Inbox: what waits for you, in every project (from the Sessions and Tasks tabs) |
 | `Ctrl+q` | Quit |
 | `Ctrl+h` | Help overlay |
 | `Ctrl+g` | Global settings overlay |
@@ -154,9 +172,9 @@ On the Tasks tab a compact **agent badge** (e.g. `[codex]`) appears next to a ta
 | `Ctrl+i` | Integrations overlay (Outbound / Inbound tabs) |
 | `Ctrl+b` | Branches overlay (merge, prune, delete) |
 
-`Ctrl+f` opens the fleet rollup — sessions, lines changed, tokens, a per-day chart, the agent breakdown and a `7d` / `30d` / `90d` / `All` window switcher — backed by the same data the GUI Dashboard rollup card renders.
+`Ctrl+f` opens the fleet rollup — sessions, lines changed, tokens, a per-day chart, the agent breakdown and a `7d` / `30d` / `90d` / `All` window switcher — backed by the same data as the GUI's Insights page.
 
-`Ctrl+e` triggers `InsightsService.ExportReport` with the same scope precedence as the GUI: the active project if one is selected, otherwise the dashboard (global). Single-task export is reachable from the task action menu.
+`Ctrl+e` triggers `InsightsService.ExportReport` with the same scope precedence as the GUI: the active project if one is selected, otherwise all projects. Single-task export is reachable from the task action menu.
 
 ### Sessions Tab
 
@@ -177,6 +195,27 @@ The Sessions tab lists everything at work in the project: **Interactive** (the p
 | `w` / `!` | Start wildfire / start all ready tasks |
 
 The session keys need a v11 daemon; against an older one they are hidden.
+
+Files dropped on your terminal and pasted images reach the agent as they would in its own terminal (v12). Images from outside the project are copied to `~/.watchfire/dropped/` first, so sandboxed agents can read them too.
+
+### Inbox and Review
+
+<kbd>v</kbd> opens the [Inbox](/docs/concepts/checks#inbox) of all projects; the status bar shows how many items wait. A result opens as a [review](/docs/concepts/checks#review): its checks and its diff on one page. You also get there with <kbd>d</kbd> on a done task.
+
+| Key | Action |
+|-----|--------|
+| `Enter` | Open the item: its review, or the agent's terminal |
+| `e` / `E` | Mark reviewed / mark all reviewed |
+| `]` / `[` | Next / previous file |
+| `c` | Comment on the line under the cursor |
+| `s` | Request changes, with your comments |
+| `r` | Send the task back to an agent |
+| `u` | Undo the merge |
+| `m` / `x` / `f` | Merge / discard / other ways to finish |
+| `o` | Run or stop your app on this work |
+| `Esc` | Back |
+
+Against a daemon older than v12 the review shows only the diff.
 
 ### Integrations Overlay (`Ctrl+I`)
 
@@ -203,16 +242,17 @@ When the task list is focused:
 | `s` | Start task (set to Ready + start agent) |
 | `r` | Move task to Ready |
 | `t` | Move task to Draft |
-| `d` | Open inline diff overlay |
+| `d` | Mark done; on a done task, open its [review](#inbox-and-review) |
+| `v` | Inbox |
 | `i` | Open project Insights overlay |
 | `x` | Delete (soft) |
 | `g` | Import GitHub issues as tasks (`Space` checks, `a` checks all, `t` toggles draft/ready, `Enter` imports) |
 
 The session keys (`n`, `f`, `]` / `[`, `F`, `P`) work on the Tasks tab too.
 
-The diff overlay renders the same `FileDiffSet` as the GUI [Inspect tab](/docs/components/gui#inspect).
+The task list says what a task is waiting for (`after #0003`), and how its [checks](/docs/concepts/checks) are going.
 
-The Insights overlay (`i`) is the TUI mirror of the GUI [Insights tab](/docs/components/gui#insights) — KPI strip, stacked-bar tasks-per-day, agent donut, duration histogram, and a `7d` / `30d` / `90d` / `All` window switcher. See the [Insights concept page](/docs/concepts/insights) for the underlying metrics and how the windows aggregate.
+The Insights overlay (`i`) is the TUI mirror of the GUI [Insights page](/docs/components/gui#insights) — KPI strip, stacked-bar tasks-per-day, agent donut, duration histogram, and a `7d` / `30d` / `90d` / `All` window switcher. See the [Insights concept page](/docs/concepts/insights) for the underlying metrics and how the windows aggregate.
 
 ### Tabs
 
@@ -221,7 +261,7 @@ The Insights overlay (`i`) is the TUI mirror of the GUI [Insights tab](/docs/com
 | **Sessions** | Interactive and automated sessions, work waiting to be finished, and History. |
 | **Tasks** | The task queue grouped by status. Tasks with a per-task `agent` override show an agent badge next to the title. |
 | **Definition** | Project definition (press `e` to edit in $EDITOR, `r` to [retrofit from completed tasks](/docs/concepts/agent-modes#retrofit-definition)) |
-| **Settings** | Git config, automation toggles, workflow settings, and a **coding agent** selector that cycles through the registered backends (project default). |
+| **Settings** | Name, color, a **coding agent** selector that cycles through the registered backends, the sandbox (Global default → On → Off), automation toggles and workflow settings. |
 
 The right panel shows the selected session's live terminal, or a past session's transcript while one is open. The pre-v11 Chat / Logs tabs are gone — past sessions are in History, and `watchfire logs` is unchanged.
 
@@ -236,6 +276,7 @@ The Add / Edit Task overlay includes an **agent** field — a cycling selector b
 - Resizable panels (40/60 default split)
 - Real-time streaming from daemon
 - Context-sensitive keyboard shortcuts
+- **Working** / **Your turn** for each session
 - Agent issue banners (auth errors, rate limits, approval prompts)
 - Auto-reconnect on daemon disconnection
 

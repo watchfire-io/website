@@ -79,6 +79,14 @@ acceptance_criteria: |
 If you can't write acceptance criteria, the task isn't ready — refine it before
 moving it to `ready`.
 
+Criteria that are commands and apply to every task, such as "the tests pass",
+belong in the project's [checks](/docs/concepts/checks). Then Watchfire runs them
+itself before it merges anything, instead of taking the agent's word for it:
+
+```bash
+watchfire checks suggest --apply
+```
+
 ## 2. Sizing tasks
 
 ### Aim for one PR-worth of change
@@ -174,15 +182,21 @@ once or twice when starting a project, not modes you live in.
 
 ## 5. Sandbox and worktree hygiene
 
-Watchfire's auto-merge path is conservative on purpose. It will refuse to
-proceed if the default branch is dirty, and it expects you to leave the
-worktrees alone.
+The sandbox is off by default since v12: agents run with your permissions. Before
+you leave Wildfire or a long Run All alone, consider
+[`watchfire sandbox on`](/docs/commands/sandbox) for that project, which blocks
+`~/.ssh`, `~/.aws` and `~/.gnupg`, and personal folders on macOS. See
+[what it does not stop](/docs/concepts/sandboxing#what-the-sandbox-does-not-stop).
+
+Watchfire's merge path is conservative on purpose. It never resets your
+uncommitted edits, and it expects you to leave the worktrees alone.
 
 ### Keep your default branch clean
 
 Auto-merge runs on the branch you started Watchfire from. If that branch has
-uncommitted changes, the merge will fail and the task's branch is left
-unmerged. Stash or commit your in-flight work before kicking off a batch:
+uncommitted changes to tracked files, the merge is refused and the task's branch is
+left unmerged. (With [checks](/docs/concepts/checks), only if the merge would touch
+those files.) Stash or commit your in-flight work before kicking off a batch:
 
 ```bash
 git status      # confirm clean
@@ -208,9 +222,9 @@ task again and let the agent re-run.
   workflow to be the merge gate.
 
 With `auto_merge: false`, completed tasks stay on their `watchfire/<n>` branch
-until you merge them yourself. Use the [Inspect
-tab](/docs/components/gui#inspect) or the TUI's <kbd>d</kbd> binding to review
-the diff before merging.
+until you merge them yourself. Read the diff first: in the app's
+[Review tab](/docs/components/gui#review), with <kbd>d</kbd> in the TUI, or with
+[`watchfire review <n> --diff`](/docs/commands/review).
 
 ### Or pick a finish action
 
@@ -226,7 +240,7 @@ See [`watchfire workflow`](/docs/commands/workflow).
 ## 6. Working with multiple agent backends
 
 Watchfire ships with adapters for Claude Code, Codex, opencode, Gemini CLI,
-and GitHub Copilot CLI (see [Supported
+GitHub Copilot CLI, and Cursor Agent (see [Supported
 Agents](/docs/concepts/supported-agents)). The same task definition can run on
 any of them.
 
@@ -250,40 +264,45 @@ Tasks](/docs/concepts/projects-and-tasks#agent-selection).
 
 Insights records a per-task `<n>.metrics.yaml` file with `agent`, `duration_ms`,
 `tokens_in`, `tokens_out`, and `cost_usd` (where the backend exposes it). The
-Project View Insights tab and the [cross-project
+project's Insights page and the [cross-project
 rollup](/docs/concepts/insights#cross-project-insights-rollup) chart these by
 backend, so running the same task twice on different agents gives you a side-by-side
 read.
 
 ### Tokens and time at a glance
 
-The [Insights tab](/docs/concepts/insights) leads with sessions run, lines
+The [Insights page](/docs/concepts/insights) leads with sessions run, lines
 changed, tokens spent and agent time, and breaks sessions and tokens down per
 agent. Token usage is summed from each session's transcript, and only Claude
-Code transcripts carry it today — so every surface says how many sessions the
+Code and Codex transcripts carry it — so every surface says how many sessions the
 total is built from when it is not all of them. Don't read a token total as
 complete across backends.
 
-## 7. Beacon dashboard hygiene
+## 7. Keeping up with what comes back
 
-The dashboard is the single pane you'll stare at most. A little discipline up
-front keeps it readable.
+Agents are fast; reading what they did is the slow part. A little discipline keeps
+it manageable.
+
+### Work from the Inbox
+
+Start your day in the [Inbox](/docs/concepts/checks#inbox): the app's Inbox page,
+<kbd>v</kbd> in the TUI, or `watchfire inbox`. Clear **Needs you** first, because
+those agents and tasks are stuck until you decide. Then go through **To review** and
+mark each result reviewed, so that the list stays short enough to trust.
 
 ### Name projects deliberately
 
-The Dashboard renders one card per registered project, keyed by the `name`
-field in `project.yaml`. Use names that sort sensibly and read at a glance
+Home, the Inbox and the Sessions page show every registered project by the `name`
+field in `project.yaml`. Use names that read at a glance
 ("`watchfire-website`", "`internal-api`") rather than throwaway directory
-names ("`tmp`", "`test2`"). The card grid is sorted by activity, but ties fall
-back to name order.
+names ("`tmp`", "`test2`").
 
 ### Use filter chips to triage
 
-The [Dashboard filter chips](/docs/components/gui#status-bar--filters) —
+The [filter chips on Home](/docs/components/gui#projects) —
 `All`, `Working`, `Needs attention`, `Idle`, `Has ready tasks` — narrow the
-grid to one bucket at a time. When the fleet grows past 6–8 projects, **start
-your day on `Needs attention`**: any project with a `done` + `success: false`
-task lights up red. Clear those before touching anything else.
+project list to one bucket at a time. `Has ready tasks` finds the projects where an
+agent could be working right now.
 
 ### Wire up at least one outbound channel
 
@@ -317,6 +336,9 @@ The shortlist of things that make Watchfire feel worse than it is:
   Watchfire will assign. `watchfire task add` increments it for you. Manually
   bumping or rolling it back can collide with existing task files or skip
   numbers.
+- **Leaving a project without checks alone overnight.** Without
+  [checks](/docs/concepts/checks), whatever the agent calls done is merged. One
+  command that runs your tests changes that.
 - **Running Wildfire on an empty definition.** Wildfire's Generate phase reads
   `project.definition` to invent new tasks. If the definition is empty, the
   generated tasks are generic and the loop produces noise. Run
@@ -397,7 +419,7 @@ parallel cleanup — see the [Recipes](/docs/recipes) page.
   a task list.
 - [`watchfire wildfire`](/docs/commands/wildfire) — the autonomous loop.
 - [Agent Modes](/docs/concepts/agent-modes) — the full mode reference.
-- [Insights & Metrics](/docs/concepts/insights) — what the dashboard charts
+- [Insights & Metrics](/docs/concepts/insights) — what the app charts
   and how it computes them.
 - [Integrations](/docs/concepts/integrations) — outbound channels and inbound
   slash commands.

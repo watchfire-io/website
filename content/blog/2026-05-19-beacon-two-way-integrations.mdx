@@ -6,6 +6,10 @@ tags: ["deep-dive", "beacon", "integrations"]
 author: "Nuno Coração"
 ---
 
+<Callout type="warn" title="Update, December 2026">
+Since v12.0.0 the sandbox is **off by default** on new installs. Unless you turn it on, agents run with your permissions. Where this post says that agents are sandboxed, read it as "with the sandbox on". See [Sandboxing](/docs/concepts/sandboxing) for how it works today.
+</Callout>
+
 The whole point of [the Wildfire loop](/blog/2026-05-18-inside-wildfire-mode) is that it runs without you. The daemon picks the next task, spawns an agent in [its own worktree](/blog/2026-05-18-isolated-worktrees-per-task), waits for [the sandbox](/blog/2026-05-19-how-watchfire-sandboxes-every-agent) to keep the agent honest, merges the result, and rolls on. By the time you sit back down at the laptop, an afternoon's worth of work has either landed or stalled out somewhere you need to look.
 
 That second case is the interesting one. A loop you do not have to watch is only valuable if it can find you when it needs you. If the auth refactor fails at three in the afternoon and the only place that information lives is a YAML file inside `.watchfire/tasks/`, the loop has been silently broken since lunch. "Unattended" collapses the moment it starts to mean "unobserved."

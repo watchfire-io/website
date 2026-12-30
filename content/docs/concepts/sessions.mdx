@@ -8,7 +8,7 @@ A **session** is an agent at work in a project. Until v11 a project ran one agen
 Everything on this page is additive. A project that sets none of the [workflow options](/docs/commands/workflow) behaves exactly as it did in v10: tasks run in a worktree and are merged according to `auto_merge` and `auto_delete_branch`.
 
 <Callout title="Restart the daemon after upgrading">
-Sessions need a v11 daemon. After upgrading, run `watchfire daemon stop && watchfire daemon start`. The GUI, TUI and CLI say so when they find an older daemon, and hide the session surfaces until then.
+After upgrading, run `watchfire daemon stop && watchfire daemon start`. The GUI, TUI and CLI say so when they find a daemon older than they are, and hide what it cannot do until then.
 </Callout>
 
 ## Two types of session
@@ -18,9 +18,11 @@ Sessions need a v11 daemon. After upgrading, run `watchfire daemon stop && watch
 | **Interactive** | A session you talk to | The project's chat, and sessions you start by hand with a prompt |
 | **Automated** | A session that runs by itself | Wildfire, Run All, single task runs, Generate and Plan |
 
-The GUI's Sessions tab, the TUI's Sessions tab, `watchfire session list` and Telegram's `/sessions` all group sessions this way.
+The Work tab of a project in the GUI, the TUI's Sessions tab, `watchfire session list` and Telegram's `/sessions` all group sessions this way.
 
 A session you start by hand runs **next to** whatever the project is already doing. It never replaces the running agent. A project can have up to 16 agents at work at once.
+
+Each session says whether it is **Working** or it is **Your turn**. Claude Code and Codex report this themselves; for the other agents Watchfire reads the screen. The **Sessions** page of the app's home window shows every running agent of every project, those that need you first.
 
 ## Where a session works
 
@@ -41,7 +43,7 @@ Each running agent gets a slot number (1, 2, 3, …), exported to the agent as `
 
 | Surface | How |
 |---------|-----|
-| GUI | **New session** in the Sessions tab toolbar |
+| GUI | **New session** in the toolbar of the Work tab |
 | TUI | <kbd>n</kbd> on the Sessions tab |
 | CLI | [`watchfire session new "<prompt>"`](/docs/commands/session) (add `--main` for the main checkout) |
 | Telegram | [`/session [main\|worktree] <prompt>`](/docs/concepts/telegram) |
@@ -61,14 +63,19 @@ A finish action is what happens to a session's or task's branch when the work is
 | `keep_worktree` | Commit and leave everything in place | kept | kept |
 | `discard` | Delete the work. Only ever applied when you choose it | removed | deleted |
 
-Set the action per project with [`watchfire workflow --finish <action>`](/docs/commands/workflow) or the Workflow section of project settings, or per task. A session you start by hand defaults to `ask`. Apply an action to waiting work with **Finish…** in the GUI, the finish menu in the TUI, or [`watchfire session finish`](/docs/commands/session#session-finish).
+Set the action per project with [`watchfire workflow --finish <action>`](/docs/commands/workflow) or under **Settings → Finished work** in the project, or per task. A session you start by hand defaults to `ask`. Apply an action to waiting work with **Finish…** in the GUI, the finish menu in the TUI, or [`watchfire session finish`](/docs/commands/session#session-finish).
 
 A few rules hold whatever the action:
 
+- **Checks come first.** In a project with [checks](/docs/concepts/checks), a task's work has to pass them before it lands.
 - **Uncommitted edits are committed first.**
 - **There is no fallback to a local merge.** If a pull request or push cannot be completed, the work stays exactly where it is and the task waits with the reason.
 - **An empty branch is never published.** `pr` or `push` with no commits removes the worktree and records that there was nothing to publish.
-- **A merge is refused while your checkout has uncommitted tracked changes.**
+- **Your uncommitted edits are never reset.** Without checks, a merge is refused while your checkout has uncommitted tracked changes. With checks, it is refused only if it would touch those files.
+
+### When a hand-started session ends
+
+A session you **stop** always waits for you. When its agent exits **by itself**, in a project with checks and no finish action of its own, its work is checked and merged (v12). Follow-ups and sessions started from another branch are the exception: they wait for you.
 
 ## Parallel Run All
 
@@ -80,7 +87,7 @@ Wildfire stays single-lane, because its refine and generate phases read merged r
 
 For every pull request a finish action opened, the daemon polls its state, checks and review verdict through the `gh` CLI. This is read-only and needs no webhook or admin rights, so it works on repositories you do not own.
 
-- Failing checks or requested changes raise a notification and put the task under **Needs attention**.
+- Failing checks or requested changes raise a notification and put the task under **Needs you** in the [Inbox](/docs/concepts/checks#inbox).
 - A merged pull request removes the local branch that was kept for it.
 - **Follow up** (GUI and TUI) or [`watchfire pr fix <n>`](/docs/commands/pr) opens a session on the pull request's own branch, with the failing checks and review feedback as its prompt. Finishing that session with `push` updates the pull request.
 
@@ -88,13 +95,17 @@ Follow-ups are always started by a person, never automatically.
 
 ## History, resume and conversations
 
-Sessions that have ended stay in the Sessions tab under **History**, newest first, with when they ended, how long they ran, the agent and the tokens used. Picking one shows its transcript as a conversation.
+Sessions that have ended stay under **History** in the GUI's Work tab and the TUI's Sessions tab, newest first, with when they ended, how long they ran, the agent and the tokens used. Picking one shows its transcript as a conversation.
 
 A session in History has a **Resume** button. It starts a live session that continues that conversation in the folder it ran in: the main checkout, or the worktree of a session that is still waiting to be finished. From the CLI, use `watchfire session new --resume <log-id>`.
 
-Resume works for Claude Code sessions that left a transcript. It is refused, with the reason, when the folder is gone or there is no conversation to continue.
+Resume works for Claude Code and (since v12) Codex sessions that left a transcript. It is refused, with the reason, when the folder is gone or there is no conversation to continue.
 
 Every session belongs to a **conversation**. A resumed session joins the conversation it continues, so History lists one row per conversation with tokens and time summed.
+
+## Restarts and usage limits
+
+Automated runs continue by themselves after the daemon restarts and after a usage limit resets. Interactive sessions do not; resume them from History. See [Runs that survive a restart](/docs/components/daemon#runs-that-survive-a-restart).
 
 ## Stopping
 
@@ -104,7 +115,7 @@ Stopping a worktree session keeps its worktree and branch, so you can resume it 
 
 ## Working in a repository you do not own
 
-`watchfire init --work-repo` (or **Work repository** in Add Project) sets a project up to leave no trace in the repository: nothing is committed, `.watchfire/` is hidden through the local git exclude file, worktrees live outside the repository, and work finishes by opening a pull request. See [`watchfire init`](/docs/commands/init).
+`watchfire init --work-repo` (or **I share this repository with others** in Add Project) sets a project up to leave no trace in the repository: nothing is committed, `.watchfire/` is hidden through the local git exclude file, worktrees live outside the repository, and work finishes by opening a pull request. See [`watchfire init`](/docs/commands/init).
 
 ## Related
 

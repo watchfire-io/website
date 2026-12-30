@@ -36,7 +36,7 @@ The agent:
 2. Reads the task prompt and acceptance criteria
 3. Works autonomously to complete the task
 4. Sets `status: done` and `success: true/false` when finished
-5. Watchfire detects completion and handles merge/cleanup
+5. Watchfire detects completion, runs the project's [checks](/docs/concepts/checks) if it has any, and handles merge/cleanup
 
 ## Start All
 
@@ -56,14 +56,20 @@ watchfire run all --parallel 3
 
 In the GUI, the lanes control next to Run All sets the same thing; `max_parallel` in [`watchfire workflow`](/docs/commands/workflow) sets the project default. Stopping the run stops every lane. Wildfire stays single-lane: its refine and generate phases read merged results.
 
-The chain stops if:
+The run ends when:
 - All ready tasks are complete
-- A merge conflict occurs (prevents cascading failures)
+- A merge fails, in a project without [checks](/docs/concepts/checks) (prevents cascading failures)
 - You cancel with Ctrl+C
+
+In a project with checks, a task that cannot land waits for you and the run goes on. Only tasks that [depend on it](/docs/concepts/checks#task-dependencies) are held back.
+
+### Restarts and usage limits
+
+Since v12 a single task, Run All or Wildfire continues after the daemon restarts or crashes, and restarts its task by itself once a usage limit resets. An agent that stops halfway is reminded, twice at most; then its task waits for you and the run goes on. See [the daemon page](/docs/components/daemon#runs-that-survive-a-restart) for the details and for what does not resume.
 
 ### Restart Protection
 
-If the same task is restarted 3 or more times consecutively without completing (e.g., due to rate limits, crashes, or auth errors), the daemon stops chaining and transitions to chat mode instead. This prevents infinite loops where a failing task blocks progress. The restart counter resets when a different task is chained (successful progression) or you stop the agent manually.
+If the same task is restarted 3 or more times consecutively without completing (e.g., due to crashes or auth errors), the daemon stops chaining and transitions to chat mode instead. This prevents infinite loops where a failing task blocks progress. The restart counter resets when a different task is chained (successful progression) or you stop the agent manually.
 
 ## Wildfire
 
@@ -73,7 +79,7 @@ The flagship mode. A fully autonomous three-phase loop that can plan, execute, a
 watchfire wildfire
 ```
 
-Since v8.0 "Inferno", Wildfire can also be started from the GUI: the Sessions tab toolbar (the Project View header before 11.0.0) has a Wildfire control with a confirm-before-start modal (Wildfire runs unattended and spends tokens continuously), a live Execute → Refine → Generate phase indicator, and a Stop control. In the TUI, press <kbd>w</kbd> from the task list.
+Wildfire can also be started from the GUI: the toolbar of a project's Work tab has a Wildfire control with a confirm-before-start modal (Wildfire runs unattended and spends tokens continuously), a live Execute → Refine → Generate phase indicator, and a Stop control. In the TUI, press <kbd>w</kbd> from the task list.
 
 ### Phase 1: Execute
 
@@ -90,7 +96,7 @@ When no ready tasks remain, picks up `draft` tasks. The agent:
 
 When no draft tasks remain, the agent:
 - Analyzes the project and completed work
-- Creates new tasks if meaningful work remains
+- Creates new tasks if meaningful work remains, with `depends_on` where one needs another
 - If new tasks are created, the loop restarts from Phase 1
 
 ### Wildfire State Machine
@@ -107,7 +113,7 @@ When the Generate phase creates no new tasks, Wildfire transitions to chat mode.
 
 ### Restart Protection
 
-If the same task is restarted 3 or more times consecutively without completing (e.g., due to rate limits, crashes, or auth errors), the daemon stops the Wildfire loop and transitions to chat mode instead. This prevents infinite loops where a failing task blocks the entire autonomous cycle. The restart counter resets when a different task is chained (successful progression) or you stop the agent manually.
+If the same task is restarted 3 or more times consecutively without completing (e.g., due to crashes or auth errors), the daemon stops the Wildfire loop and transitions to chat mode instead. This prevents infinite loops where a failing task blocks the entire autonomous cycle. The restart counter resets when a different task is chained (successful progression) or you stop the agent manually.
 
 ## Generate Definition
 
@@ -139,7 +145,7 @@ watchfire definition retrofit
 
 A `last_retrofit_task_number` watermark on `project.yaml` tracks how far the definition has been folded, so each run only considers tasks completed since the previous one. After a retrofit, a confirm-gated archive can soft-delete exactly the folded tasks — they're flagged `retrofit_archived` and still count in [Insights](/docs/concepts/insights).
 
-Also available from the GUI (Definition tab → "Retrofit from completed tasks") and the TUI (<kbd>r</kbd> on the Definition tab). See [`watchfire definition retrofit`](/docs/commands/definition#definition-retrofit) for flags.
+Also available from the GUI (Plan → Definition → "Retrofit from completed tasks") and the TUI (<kbd>r</kbd> on the Definition tab). See [`watchfire definition retrofit`](/docs/commands/definition#definition-retrofit) for flags.
 
 ## Mode Comparison
 

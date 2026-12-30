@@ -22,20 +22,22 @@ watchfire init
 3. Generates an initial `project.yaml` with a UUID, project name, and selected project default agent
 4. Appends `.watchfire/` to `.gitignore` (creates the file if missing)
 5. Commits the `.gitignore` change
-6. Prompts for an optional project definition
-7. Prompts for project settings, including which agent/backend the project should prefer
+6. Asks which agent the project should use, if your settings name none
+7. Asks whether the project's agents run in a [sandbox](/docs/concepts/sandboxing)
+8. Registers the project and prints the next steps
 
 ## Interactive Prompts
 
-During initialization, you'll be asked to configure:
+Since v12 `init` asks at most two questions:
 
 | Setting | Description | Default |
 |---------|-------------|---------|
-| **Agent/backend** | Project default agent written to `.watchfire/project.yaml` | Global default agent if set, otherwise `claude-code` |
-| **Project definition** | A description of your project used as context for every agent session | Empty |
-| **Auto-merge** | Automatically merge completed task branches | `true` |
-| **Auto-delete branches** | Delete worktree branches after merge | `true` |
-| **Auto-start tasks** | Start an agent when a task is set to ready | `true` |
+| **Agent/backend** | Project default agent written to `.watchfire/project.yaml`. Only asked when no global default is set | — |
+| **Run this project's agents in a sandbox?** | Without one, agents run with your permissions. With one, they cannot read `~/.ssh`, `~/.aws` and a few other credential paths (nor, on macOS, your personal folders), and can write only to the project, temp and tool folders | Your global setting (off on new installs) |
+
+If you choose the sandbox and the project is in a folder it blocks, such as `~/Documents`, `init` offers to go on without it.
+
+Whether finished work is merged and its branch deleted comes from your settings for new projects. Change either for this project with [`watchfire configure`](/docs/commands/settings), and write a definition with [`watchfire generate`](/docs/commands/generate) or [`watchfire define`](/docs/commands/definition).
 
 The selected backend is stored as `default_agent` in the project config. You can change it later in project settings.
 
@@ -73,7 +75,7 @@ cd my-project
 watchfire init
 ```
 
-Run from the repo root. `init` detects the existing git repo, creates `.watchfire/`, appends an entry to `.gitignore`, and walks you through the interactive prompts. Example generated config:
+Run from the repo root. `init` detects the existing git repo, creates `.watchfire/`, appends an entry to `.gitignore`, and asks its questions. Example generated config:
 
 ```yaml
 project_id: a1b2c3d4-e5f6-7890-abcd-ef1234567890
@@ -82,7 +84,6 @@ default_agent: codex
 sandbox: auto
 auto_merge: true
 auto_delete_branch: true
-auto_start_tasks: true
 definition: ""
 next_task_number: 1
 ```
@@ -106,17 +107,18 @@ git init
 watchfire init
 ```
 
-When prompted for **Agent/backend**, pick `codex`, `opencode`, `gemini`, or `copilot` — the choice is written to `default_agent` in `project.yaml` and inherited by every session in the project. You can change it later with [`watchfire configure`](/docs/commands/settings).
+When prompted for the agent, pick one of `codex`, `opencode`, `gemini`, `copilot` or `cursor` — the choice is written to `default_agent` in `project.yaml` and inherited by every session in the project. You can change it later with [`watchfire configure`](/docs/commands/settings).
 
-### Bootstrap definition and tasks immediately after
+### Bootstrap checks, definition and tasks immediately after
 
 ```bash
 watchfire init
+watchfire checks suggest --apply
 watchfire generate
 watchfire plan
 ```
 
-A common starter sequence: initialise, draft a definition from the codebase, then generate the first task list. Refine the definition with [`watchfire define`](/docs/commands/definition) between `generate` and `plan` for sharper output.
+A common starter sequence: initialise, use the [checks](/docs/commands/checks) your build files offer, draft a definition from the codebase, then generate the first task list. Refine the definition with [`watchfire define`](/docs/commands/definition) between `generate` and `plan` for sharper output.
 
 ## Common pitfalls
 

@@ -7,12 +7,12 @@ export const siteTagline = "Mission control for your coding agents.";
 export const siteTitle = `${siteName} — ${siteTagline}`;
 
 export const siteDescription =
-  "Mission control for your coding agents. Run Claude Code, OpenAI Codex, opencode, Gemini CLI, GitHub Copilot CLI, or Cursor Agent side by side in isolated git worktrees, sandboxed on macOS and Linux — watch every session live and finish each one as a pull request.";
+  "Mission control for your coding agents. Run Claude Code, OpenAI Codex, opencode, Gemini CLI, GitHub Copilot CLI, or Cursor Agent side by side in isolated git worktrees, watch every session live, and merge only the work that passes your checks.";
 
 export const siteShareDescription =
-  "Mission control for your coding agents. Every agent, every project, one place: start sessions, watch them live, and finish each one as a pull request — from the app, the terminal or your phone.";
+  "Mission control for your coding agents. Every agent, every project, one place: start sessions, watch them live, and land only the work that passes your checks — from the app, the terminal or your phone.";
 
-export const softwareVersion = "11.1.0";
+export const softwareVersion = "12.0.0";
 
 export const socialLinks = {
   github: "https://github.com/watchfire-io/watchfire",

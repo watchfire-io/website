@@ -1,4 +1,4 @@
-// The v11 TUI: tabs across the top (Sessions, Tasks, Definition, Settings),
+// The TUI (v11, v12): tabs across the top (Sessions, Tasks, Definition, Settings),
 // the Sessions tab's three groups on the left — Interactive, Automated,
 // History — and the selected session's terminal on the right.
 export default function TuiPreviewSvg({

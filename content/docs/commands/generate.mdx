@@ -23,7 +23,7 @@ The generated definition is saved to your `project.yaml` and serves as context f
 
 | Flag | Description |
 |------|-------------|
-| `--sandbox <backend>` | Override the sandbox backend. Valid values: `auto`, `seatbelt`, `landlock`, `bubblewrap`, `none`. |
+| `--sandbox <backend>` | Override the sandbox backend. Valid values: `auto`, `seatbelt`, `landlock`, `bwrap`, `none`. |
 | `--no-sandbox` | Shorthand for `--sandbox none` — disables sandboxing entirely. |
 
 Sandbox priority: CLI flag → project setting (`project.yaml`) → global default (`settings.yaml`).
@@ -32,7 +32,7 @@ These flags also apply to `watchfire plan`.
 
 ## Agent Selection
 
-Both `watchfire generate` and `watchfire plan` run on the project's default agent, falling back to the global default and finally to `claude-code`. Any of the supported backends (Claude Code, Codex, opencode, Gemini, Copilot) can perform definition and task generation. See [Supported Agents](/docs/concepts/supported-agents).
+Both `watchfire generate` and `watchfire plan` run on the project's default agent, falling back to the global default and finally to `claude-code`. Any of the supported backends (Claude Code, Codex, opencode, Gemini, Copilot, Cursor) can perform definition and task generation. See [Supported Agents](/docs/concepts/supported-agents).
 
 ## Related: watchfire plan
 
@@ -42,7 +42,7 @@ To generate tasks from an existing project definition, use:
 watchfire plan
 ```
 
-This spawns an agent session that reads your project definition and creates a set of tasks in `.watchfire/tasks/`. It's useful for breaking down a project into actionable work items.
+This spawns an agent session that reads your project definition and creates a set of tasks in `.watchfire/tasks/`. It's useful for breaking down a project into actionable work items. Tasks that build on each other can get [`depends_on`](/docs/concepts/checks#task-dependencies).
 
 ## Examples
 
@@ -64,13 +64,14 @@ watchfire plan
 
 `plan` reads the current `project.definition` and writes new task YAML files to `.watchfire/tasks/`. Run it after a meaningful definition edit so the task list reflects the new scope.
 
-### Skip the sandbox when bootstrapping
+### Choose the sandbox for one run
 
 ```bash
-watchfire generate --no-sandbox
+watchfire generate --sandbox auto   # with the platform's sandbox
+watchfire generate --no-sandbox     # without one
 ```
 
-Useful on a brand-new machine where the sandbox configuration hasn't been verified yet — keep this flag scoped to the bootstrap step and re-enable the sandbox for normal task runs.
+Without a flag, the run follows the project's [sandbox setting](/docs/commands/sandbox), which is off by default.
 
 ## Common pitfalls
 

@@ -27,7 +27,7 @@ These bindings are active anywhere in the TUI, regardless of which panel is focu
 
 ## TUI — Sessions tab
 
-The tab the TUI opens on (v11). It lists Interactive and Automated sessions and the History of past conversations. These keys need a v11 daemon.
+The tab the TUI opens on. It lists Interactive and Automated sessions and the History of past conversations.
 
 | Shortcut | Action |
 |----------|--------|
@@ -43,6 +43,7 @@ The tab the TUI opens on (v11). It lists Interactive and Automated sessions and 
 | <kbd>F</kbd> | Follow up on the selected task's open pull request |
 | <kbd>P</kbd> | Refresh pull request status now |
 | <kbd>w</kbd> / <kbd>!</kbd> | Start wildfire / start all ready tasks |
+| <kbd>v</kbd> | Open the Inbox |
 
 ### Finish menu
 
@@ -52,6 +53,24 @@ The tab the TUI opens on (v11). It lists Interactive and Automated sessions and 
 | <kbd>Enter</kbd> | Apply the action |
 | <kbd>y</kbd> / <kbd>n</kbd> | Confirm / cancel Discard |
 | <kbd>Esc</kbd> / <kbd>q</kbd> | Close |
+
+## TUI — Inbox and Review
+
+New in v12. <kbd>v</kbd> opens the [Inbox](/docs/concepts/checks#inbox) of all projects from the Sessions and Tasks tabs. <kbd>d</kbd> on a done task opens its review directly.
+
+| Shortcut | Action |
+|----------|--------|
+| <kbd>j</kbd> / <kbd>k</kbd> | Move through the list or the diff |
+| <kbd>Enter</kbd> | Open the item: its review, or the agent's terminal |
+| <kbd>e</kbd> / <kbd>E</kbd> | Mark reviewed / mark all reviewed |
+| <kbd>]</kbd> / <kbd>[</kbd> | Next / previous file |
+| <kbd>c</kbd> | Comment on the line under the cursor |
+| <kbd>s</kbd> | Request changes, with your comments |
+| <kbd>r</kbd> | Send the task back to an agent |
+| <kbd>u</kbd> | Undo the merge |
+| <kbd>m</kbd> / <kbd>x</kbd> / <kbd>f</kbd> | Merge / discard / other ways to finish |
+| <kbd>o</kbd> | Run or stop your app on this work |
+| <kbd>Esc</kbd> | Back |
 
 ## TUI — task list navigation
 
@@ -69,7 +88,7 @@ Movement and search inside the Tasks tab when the left panel has focus.
 
 ## TUI — task actions
 
-Available when the task list is focused. <kbd>d</kbd> is context-sensitive — on a `done` task it opens the inline diff viewer; on any other task it sets the task to done.
+Available when the task list is focused. <kbd>d</kbd> is context-sensitive — on a `done` task it opens its review; on any other task it sets the task to done.
 
 | Shortcut | Action |
 |----------|--------|
@@ -82,7 +101,8 @@ Available when the task list is focused. <kbd>d</kbd> is context-sensitive — o
 | <kbd>!</kbd> | Start all ready tasks sequentially |
 | <kbd>r</kbd> | Set selected task to Ready |
 | <kbd>t</kbd> | Set selected task to Draft |
-| <kbd>d</kbd> | Mark Done · or open the diff overlay if already Done |
+| <kbd>d</kbd> | Mark Done · or open the review if already Done |
+| <kbd>v</kbd> | Open the Inbox |
 | <kbd>i</kbd> | Open per-project insights overlay |
 | <kbd>x</kbd> | Soft-delete the selected task |
 | <kbd>D</kbd> | Toggle the trash view |
@@ -234,47 +254,41 @@ Opened with <kbd>Ctrl</kbd>+<kbd>g</kbd>. The overlay has a categories pane on t
 
 ## GUI — window management
 
-v8 "Inferno" made the GUI multi-window: a persistent home (mission control) window, one window per project, and an optional always-on-top mini-monitor. These bindings live in the app menu and work from any window. The mini-monitor is excluded from the window cycle.
+The GUI has a home window, one window per project, and an optional always-on-top mini-monitor. These bindings work from any window. The mini-monitor is excluded from the window cycle.
 
 | Shortcut | Action |
 |----------|--------|
-| <kbd>Cmd</kbd>+<kbd>N</kbd> / <kbd>Ctrl</kbd>+<kbd>N</kbd> | Open or focus the home (mission control) window |
+| <kbd>Cmd</kbd>+<kbd>K</kbd> / <kbd>Ctrl</kbd>+<kbd>K</kbd> | Go to… — find pages, projects, tasks and actions. In a terminal, <kbd>Ctrl</kbd>+<kbd>K</kbd> belongs to the shell |
+| <kbd>Cmd</kbd>+<kbd>,</kbd> / <kbd>Ctrl</kbd>+<kbd>,</kbd> | Settings: the app's in the home window, the project's in a project window |
+| <kbd>Cmd</kbd>+<kbd>N</kbd> / <kbd>Ctrl</kbd>+<kbd>N</kbd> | Open or focus the home window |
 | <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>]</kbd> / <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>]</kbd> | Cycle focus to the next open window |
 | <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>[</kbd> / <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>[</kbd> | Cycle focus to the previous open window |
 | <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd> / <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd> | Open the always-on-top mini-monitor |
 
-## GUI — dashboard
+## GUI — Inbox and Review
 
-The dashboard exposes a small set of global shortcuts. Filter chips and the layout toggle are mouse-driven controls, but their selection persists across reloads via `localStorage[wf-dashboard-filter]` and `localStorage[wf-dashboard-layout]`.
+The same keys work in the home window's Inbox and in a project's Review tab.
 
 | Shortcut | Action |
 |----------|--------|
-| <kbd>Cmd</kbd>+<kbd>,</kbd> / <kbd>Ctrl</kbd>+<kbd>,</kbd> | Open Settings |
+| <kbd>j</kbd> / <kbd>k</kbd> | Next / previous item |
+| <kbd>e</kbd> | Mark the result reviewed |
+| <kbd>Esc</kbd> | Back to the Inbox (home window) |
+| <kbd>Cmd</kbd>+<kbd>Enter</kbd> / <kbd>Ctrl</kbd>+<kbd>Enter</kbd> | Save a line comment · send the request for changes |
 
-## GUI — task workspace
+## GUI — project window
 
-Project View shortcuts. The integrated terminal toggle is global to the project view; the Inspect tab adds vim-style file navigation while it has focus.
+The integrated terminal toggle works anywhere in the project.
 
 | Shortcut | Action |
 |----------|--------|
 | <kbd>Cmd</kbd>+<kbd>`</kbd> / <kbd>Ctrl</kbd>+<kbd>`</kbd> | Toggle the integrated terminal panel |
-| <kbd>Cmd</kbd>+<kbd>,</kbd> / <kbd>Ctrl</kbd>+<kbd>,</kbd> | Open project settings |
 | <kbd>Cmd</kbd>+<kbd>Enter</kbd> / <kbd>Ctrl</kbd>+<kbd>Enter</kbd> | Start the session (in the New session dialog) |
 | <kbd>Esc</kbd> | Close any modal or slide-out panel |
 
-### Inspect tab
-
-| Shortcut | Action |
-|----------|--------|
-| <kbd>j</kbd> | Move to next file in the diff |
-| <kbd>k</kbd> | Move to previous file in the diff |
-| <kbd>/</kbd> | Open the file filter |
-| <kbd>r</kbd> | Refresh the diff |
-| <kbd>Esc</kbd> | Close the file filter (when focused) |
-
 ### Markdown editor
 
-The rich markdown editor (project definition, Add Project wizard, and the task modal's prompt / acceptance criteria fields) adds formatting keybindings.
+The rich markdown editor (project definition, and the task editor's prompt / acceptance criteria fields) adds formatting keybindings.
 
 | Shortcut | Action |
 |----------|--------|
@@ -283,7 +297,7 @@ The rich markdown editor (project definition, Add Project wizard, and the task m
 
 ### Settings search
 
-The Global Settings view has its own keyboard search.
+The app's Settings have their own keyboard search.
 
 | Shortcut | Action |
 |----------|--------|

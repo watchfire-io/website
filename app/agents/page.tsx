@@ -16,7 +16,7 @@ import { agentBackends, type AgentBackendIcon } from "@/lib/agent-backends";
 import type { BreadcrumbList } from "@/lib/jsonld-types";
 
 const description =
-  "Watchfire orchestrates six coding agent backends — Claude Code, Codex, opencode, Gemini CLI, Copilot CLI, and Cursor Agent — through one task model, one worktree-per-task workflow, and one sandbox.";
+  "Watchfire orchestrates six coding agent backends — Claude Code, Codex, opencode, Gemini CLI, Copilot CLI, and Cursor Agent — through one task model, one worktree-per-task workflow, and one set of checks before work merges.";
 
 export const metadata: Metadata = {
   robots: { index: false, follow: false },
@@ -95,8 +95,8 @@ export default function AgentsIndexPage() {
                 Watchfire is backend-agnostic. Pick the coding agent you
                 already use &mdash; Claude Code, Codex, opencode, Gemini
                 CLI, Copilot CLI, or Cursor Agent &mdash; and Watchfire
-                wraps it in per-task git worktrees, a platform sandbox,
-                and clean transcripts. One task model, every backend.
+                wraps it in per-task git worktrees, an optional
+                sandbox, and clean transcripts. One task model, every backend.
               </p>
               <p className="mt-4 text-sm text-zinc-600 dark:text-zinc-400 sm:text-base">
                 Watchfire works with more than just agents &mdash; see the

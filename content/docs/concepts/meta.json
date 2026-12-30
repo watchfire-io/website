@@ -6,6 +6,7 @@
     "projects-and-tasks",
     "agent-modes",
     "sessions",
+    "checks",
     "worktrees",
     "sandboxing",
     "secrets",

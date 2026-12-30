@@ -1,6 +1,6 @@
 ---
 title: Troubleshooting
-description: Watchfire troubleshooting — fixes for daemon startup, GUI connection, stuck tasks, dirty merges, sandbox denials, and where to file a bug.
+description: Watchfire troubleshooting — fixes for daemon startup, GUI connection, upgrades, stuck tasks, failed checks and merges, sandbox denials, and where to file a bug.
 ---
 
 A scannable answer to "something broke — what now?" Each section names a
@@ -99,6 +99,30 @@ See [`watchfire daemon`](/docs/commands/daemon) for what each subcommand
 does, and the [daemon command pitfalls](/docs/commands/daemon#common-pitfalls)
 for related quick fixes.
 
+## Nothing can talk to the daemon after upgrading to 12
+
+After upgrading, the CLI, the app or an MCP client is refused by the
+daemon with `Unauthenticated`, although the daemon is running.
+
+### Cause
+
+Since 12.0.0 the daemon requires an access token, which it writes to
+`~/.watchfire/daemon.yaml` at every start. A CLI, app or
+`watchfire mcp serve` from before v12 does not send it.
+
+### Fix
+
+Update the CLI and the app to the same version, then restart the daemon:
+
+```bash
+watchfire update
+watchfire daemon stop && watchfire daemon start
+watchfire version
+```
+
+Restart your MCP clients too, so that they start the new
+`watchfire mcp serve`.
+
 ## GUI shows "no daemon"
 
 `Watchfire.app` opens, but the project list is empty and the header
@@ -144,11 +168,15 @@ but no agent is running and `status` is still `ready` (or a stuck
 
 ### Cause
 
-If the daemon crashes mid-task, the daemon process terminates without
-marking the task `done`. Watchfire's [task statuses](/docs/concepts/projects-and-tasks#task-lifecycle)
+Since v12, single tasks, Run All and Wildfire
+[continue by themselves](/docs/components/daemon#runs-that-survive-a-restart)
+when the daemon starts again. A task still sits half-finished if its run
+does not resume: you stopped it, you used **Quit Watchfire** in the
+tray, the run was interrupted more than an hour ago, or it was
+interrupted three times in a row without finishing a task. Watchfire's
+[task statuses](/docs/concepts/projects-and-tasks#task-lifecycle)
 are only `draft`, `ready`, or `done` — there is no `running` status to
-clean up, but a task that started can sit half-finished if no one
-restarts it.
+clean up.
 
 ### Fix
 
@@ -167,6 +195,35 @@ review and re-shape it first, set `status: draft` and let the
 [Refine phase](/docs/commands/wildfire) pick it up on the next
 wildfire cycle.
 
+## Work did not pass its checks
+
+A task shows `waits for you`, its `verify_state` is `failed`, and
+nothing was merged.
+
+### Cause
+
+The project has [checks](/docs/concepts/checks), and the work still
+failed them, or still conflicted with its target, after three attempts
+to fix it.
+
+### Fix
+
+See what failed, then decide:
+
+```bash
+watchfire checks result <task_number>
+watchfire review <task_number> --diff
+```
+
+`watchfire review` ends with the commands that make sense: send it back
+with `watchfire review changes`, or finish it with
+`watchfire session finish <task_number> --merge` or `--discard`.
+
+If the check itself is wrong, for example because a dependency is not
+installed in the worktree, fix that first. A
+[setup command](/docs/commands/workflow) runs once in each new worktree,
+and `watchfire checks set --timeout` gives slow checks more time.
+
 ## Worktree won't merge
 
 A task completes with `success: true` but the changes never land on
@@ -176,7 +233,8 @@ hanging around with the work on it.
 
 ### Cause
 
-Auto-merge runs after the agent marks the task done. It bails when the
+This is about projects without [checks](/docs/concepts/checks). There,
+auto-merge runs after the agent marks the task done. It bails when the
 default branch has uncommitted changes, when the merge would conflict,
 or when the worktree was deleted out from under the daemon. The work
 is fine — the merge step is what failed.
@@ -260,8 +318,9 @@ to `.env`, or touch `.git/hooks`.
 
 ### Cause
 
-The agent process runs inside a platform sandbox. macOS Seatbelt blocks
-`.env`, `.git/hooks`, credential dirs (`~/.ssh`, `~/.aws`, `~/.gnupg`,
+The project has the [sandbox](/docs/concepts/sandboxing) on. It is off
+by default since v12, but stays on in installs from before that. macOS Seatbelt blocks
+writes to `.env` and `.git/hooks`, and all access to credential dirs (`~/.ssh`, `~/.aws`, `~/.gnupg`,
 `~/.netrc`, `~/.npmrc`), and personal dirs (`~/Desktop`, `~/Documents`,
 `~/Downloads`, `~/Music`, `~/Movies`, `~/Pictures`). Linux Landlock
 and Bubblewrap block the same credential dirs. The full matrix is on
@@ -269,9 +328,7 @@ the [Sandboxing page](/docs/concepts/sandboxing).
 
 ### Fix
 
-First, decide whether the denial is **correct**. The sandbox catches
-real exfiltration attempts and AI hallucinations equally well —
-denying a write to `~/.ssh` is a feature, not a bug. The
+First, decide whether the denial is **correct**. Denying a write to `~/.ssh` is what the sandbox is for. The
 [Security threat model](/docs/security#sandbox-guarantees) lays out
 what the sandbox is supposed to block.
 
@@ -290,7 +347,7 @@ watchfire run <task_number> --no-sandbox
 lists every flag and project-level setting.
 
 If a project always needs to run unsandboxed, turn it off for that
-project instead of passing the flag every time (11.1+):
+project instead of passing the flag every time:
 `watchfire sandbox off`. See [`watchfire sandbox`](/docs/commands/sandbox).
 
 The cleaner long-term fix is usually to rewrite the task prompt so the
@@ -370,7 +427,7 @@ Every notification path funnels through `models.ShouldNotify`, which
 combines the master toggle, per-event toggle, quiet-hours window, and
 the per-project mute list before any toast, sound, or relay fires.
 Any one of those gates being off silences the event. The
-[GUI Notifications panel](/docs/components/gui#notifications) and the
+[GUI Notifications page](/docs/components/gui#notification-preferences) and the
 TUI globalsettings tab read and write the same fields in
 `~/.watchfire/settings.yaml`.
 
@@ -379,11 +436,11 @@ TUI globalsettings tab read and write the same fields in
 Open global settings (the GUI Settings panel, or <kbd>Ctrl</kbd>+<kbd>g</kbd>
 in the TUI) and confirm:
 
-- **Master notifications** is on
+- **Notifications** is on
 - The specific event kind (`TASK_FAILED`, `RUN_COMPLETE`,
   `WEEKLY_DIGEST`) is on
 - **Quiet hours** doesn't currently overlap the time you're testing
-- The project isn't on the **per-project mute** list
+- The project isn't muted (**Mute notifications** in its Settings → General)
 
 For the deeper Beacon model — bus, JSONL fallback log, sound gating —
 see the [daemon notifications section](/docs/components/daemon#desktop-notifications).
@@ -479,16 +536,15 @@ the updater keeps working.
 
 ## Sessions are missing after upgrading to 11.0
 
-You installed 11.0.0, but the GUI shows a "daemon is older than this
-app" notice, the Sessions tab and Worktrees tab are missing, or
+You installed 11.0.0 or later, but the GUI shows a "daemon is older than
+this app" notice, sessions, checks or the Inbox are missing, or
 `watchfire session` / `watchfire pr` refuse to run.
 
 ### Cause
 
 The daemon that was already running is still the old one. Upgrading
-replaces the binaries on disk, not the process. The clients detect a
-daemon older than 11.0 and hide the new surfaces until it is replaced;
-everything from v10 keeps working meanwhile.
+replaces the binaries on disk, not the process. The clients detect an
+older daemon and hide what it cannot do until it is replaced.
 
 ### Fix
 
@@ -499,6 +555,7 @@ watchfire daemon stop && watchfire daemon start
 ```
 
 Stopping the daemon stops every running agent, so pick a quiet moment.
+A v12 daemon continues automated runs that a v12 daemon was running.
 The GUI re-reads what the daemon supports every 15 seconds, so the
 notice clears on its own once the new daemon is up — and open windows
 reconnect to it even if it comes back on a new port.
@@ -538,7 +595,10 @@ included, so git could not open `/dev/null`.
 
 Upgrade to 11.0.0 or later: the standard device nodes stay writable
 inside the sandbox. On an older release, run the session with
-`--no-sandbox` or `--sandbox bwrap` as a stopgap.
+`--no-sandbox` or `--sandbox bwrap` as a stopgap. Better still, upgrade
+to 12.0.0, which fixes two more Landlock problems: agents with a
+settings file in your home folder ran without any sandbox, and reads of
+`~/.ssh` were not blocked.
 
 ## Where to ask for help
 

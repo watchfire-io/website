@@ -1,9 +1,9 @@
 ---
 title: Watchfire
-description: Watchfire documentation — turn specs into scoped tasks, hand each one to Claude Code, Codex, opencode, Gemini, Copilot, or Cursor in a sandboxed worktree.
+description: Watchfire documentation — turn specs into scoped tasks, hand each one to Claude Code, Codex, opencode, Gemini, Copilot, or Cursor in its own git worktree.
 ---
 
-Watchfire orchestrates coding agent sessions based on task files. It supports **Claude Code**, **OpenAI Codex**, **opencode**, **Gemini CLI**, **GitHub Copilot CLI**, and **Cursor Agent**. The daemon runs **several agents per project** — the main agent working through the task queue, and [sessions](/docs/concepts/sessions) you start next to it — and coordinates **many projects concurrently**, spawning each session in a sandboxed PTY with git worktree isolation. When the work is done you choose what happens to it: merge, push, open a pull request, keep or discard. Thin clients (CLI/TUI and GUI) connect over gRPC.
+Watchfire orchestrates coding agent sessions based on task files. It supports **Claude Code**, **OpenAI Codex**, **opencode**, **Gemini CLI**, **GitHub Copilot CLI**, and **Cursor Agent**. The daemon runs **several agents per project** — the main agent working through the task queue, and [sessions](/docs/concepts/sessions) you start next to it — and coordinates **many projects concurrently**, giving each task its own git worktree. Agents run with your permissions, or in an OS [sandbox](/docs/concepts/sandboxing) if you turn it on. When the work is done it can be [tested before it lands](/docs/concepts/checks), and you choose what happens to it: merge, push, open a pull request, keep or discard. Thin clients (CLI/TUI and GUI) connect over gRPC.
 
 ## Components
 
@@ -19,15 +19,16 @@ Watchfire orchestrates coding agent sessions based on task files. It supports **
 2. **Create tasks** describing what you want built
 3. **Start agents** that work in isolated git worktrees (one branch per task)
 4. **Monitor** progress through the TUI or GUI with live terminal output
-5. **Review and finish** completed work — merge it, push it, or open a pull request that Watchfire then follows
+5. **Check** finished work with your own commands before it lands, if you set any
+6. **Review and finish** completed work — merge it, push it, or open a pull request that Watchfire then follows
 
-The daemon watches task files for changes. When an agent marks a task as done, Watchfire automatically stops the agent, applies the project's finish action (by default, merges the worktree if auto-merge is enabled), and chains to the next task.
+The daemon watches task files for changes. When an agent marks a task as done, Watchfire automatically stops the agent, runs the project's checks if it has any, applies the project's finish action (by default, merges the worktree if auto-merge is enabled), and chains to the next task.
 
 ## Quick Example
 
 ```bash
 cd your-project
-watchfire init        # Initialize project & define what you're building
+watchfire init        # Set up the project
 watchfire wildfire    # Agents generate tasks, code, and merge — autonomously
 ```
 
@@ -38,8 +39,9 @@ watchfire wildfire    # Agents generate tasks, code, and merge — autonomously
 - [Quick Start](/docs/quickstart) — Get up and running in minutes
 - [Architecture](/docs/concepts/architecture) — Understand how the pieces fit together
 - [Sessions](/docs/concepts/sessions) — Run several agents side by side and choose what happens to their work
+- [Checks and Review](/docs/concepts/checks) — Test work before it is merged, and see what needs you
 - [Tips & Best Practices](/docs/tips) — Field guide to writing tasks, sizing work, and picking modes
 - [Keyboard Shortcuts](/docs/keyboard-shortcuts) — Printable cheat sheet of every TUI and GUI binding
 - [Cheatsheet](/cheatsheet) — One-page printable reference for the whole workflow (CLI, TUI, YAML, modes, gotchas)
 - [Troubleshooting](/docs/troubleshooting) — Common errors and copy-paste fixes
-- [Roadmap](/docs/roadmap) — Where Watchfire is heading after Forge
+- [Roadmap](/docs/roadmap) — Where Watchfire is heading

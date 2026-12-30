@@ -6,6 +6,10 @@ tags: ["deep-dive", "wildfire"]
 author: "Nuno Coração"
 ---
 
+<Callout type="warn" title="Update, December 2026">
+Since v12.0.0 the sandbox is **off by default** on new installs. Unless you turn it on, agents run with your permissions. Where this post says that agents are sandboxed, read it as "with the sandbox on". See [Sandboxing](/docs/concepts/sandboxing) for how it works today.
+</Callout>
+
 You have a `project.yaml`, a half-written list of tasks, and a rough sense of where the codebase should be a week from now. The slow part is rarely the coding — it is keeping the queue in front of the agent honest as the repo changes underneath it. Wildfire mode delegates that bookkeeping. You hand it a definition and a starting list of tasks, and it executes, refines, and grows the queue on its own until it decides the project is done or you stop it.
 
 This post walks through what the loop does, how a single pass looks from the outside, and why it is structured the way it is. The mechanics are covered in [the agent modes reference](/docs/concepts/agent-modes); this is the why behind the shape.
@@ -64,7 +68,7 @@ Repeating is what turns the phases into a system. Each Generate decision is info
 Autonomy without safeguards is just a foot-gun on a timer. Wildfire has a few specific rails worth knowing about:
 
 - **Worktree isolation.** Every Execute-phase agent runs inside its own `.watchfire/worktrees/<n>/` directory on a dedicated `watchfire/<n>` branch. If it goes off the rails, you delete the branch and the worktree, and your working tree is untouched.
-- **Sandboxed processes.** On macOS, agents run under `sandbox-exec` with a restricted profile — no `~/.ssh`, no `~/.aws`, no writes outside the project. See the [security notes](/docs/security) for the exact policy.
+- **Sandboxed processes.** On macOS, agents run under `sandbox-exec` with a restricted profile — no `~/.ssh`, no `~/.aws`, no writes outside the project, temp folders and tool folders. See the [security notes](/docs/security) for the exact policy.
 - **Merge only on success.** The daemon only merges a worktree branch back when the agent sets `success: true`. A failed or stuck task leaves its branch behind for inspection rather than landing junk on the default branch.
 - **No force-pushes, ever.** The daemon does not rewrite published history. If a merge conflicts, it stops the chain rather than papering over it.
 - **The Generate contract.** When the Generate phase produces no new tasks, Wildfire stops. It does not loop forever looking for something to do, and it does not invent work to keep itself busy. "Nothing left" is a valid terminal state.

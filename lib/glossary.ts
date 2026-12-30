@@ -32,7 +32,7 @@ export const glossaryCategories: GlossaryCategoryMeta[] = [
     id: "concepts",
     title: "Concepts",
     description:
-      "The building blocks: projects, tasks, the worktree-and-sandbox pairing, and the agent backend Watchfire happens to be driving.",
+      "The building blocks: projects, tasks, the worktrees they run in, the checks they pass, and the agent backend Watchfire happens to be driving.",
   },
   {
     id: "components",
@@ -82,7 +82,7 @@ export const glossary: GlossaryEntry[] = [
     aliases: ["start-all", "run all ready tasks"],
     category: "modes",
     definition:
-      "Runs every task currently in `ready` status — one after another by default, or in several sessions at once with `watchfire run all --parallel N`. Each task gets its own worktree and its own sandboxed agent process; failed ones stop being retried but never block the next task from starting.",
+      "Runs every task currently in `ready` status — one after another by default, or in several sessions at once with `watchfire run all --parallel N`. Each task gets its own worktree and its own agent process. In a project with checks, a task that does not pass waits for you and only holds back the tasks that depend on it.",
     seeAlso: ["task-mode", "ready", "wildfire"],
     docsHref: "/docs/concepts/agent-modes",
   },
@@ -92,7 +92,7 @@ export const glossary: GlossaryEntry[] = [
     aliases: ["wildfire", "autonomous mode", "wildfire loop"],
     category: "modes",
     definition:
-      "The autonomous loop. Wildfire alternates between executing ready tasks, refining drafts, and generating new draft tasks from the project definition until you stop it. The worktree and sandbox keep the blast radius bounded even when nobody is watching.",
+      "The autonomous loop. Wildfire alternates between executing ready tasks, refining drafts, and generating new draft tasks from the project definition until you stop it. It continues after a daemon restart or a usage limit, and with checks set, only work that passed is merged.",
     seeAlso: ["generate-tasks", "generate-definition", "draft", "definition"],
     docsHref: "/docs/commands/wildfire",
   },
@@ -145,7 +145,7 @@ export const glossary: GlossaryEntry[] = [
     category: "concepts",
     definition:
       "Each task or session gets its own git worktree under `.watchfire/worktrees/` on a dedicated branch (`watchfire/<n>` by default). Parallel sessions never touch each other's files, a failed run never pollutes `main`, and finished work can be reviewed like any other branch before it is merged, pushed, or opened as a pull request.",
-    seeAlso: ["sandbox", "session", "managed-workspace", "finish-action", "task-mode"],
+    seeAlso: ["checks", "sandbox", "session", "managed-workspace", "finish-action", "task-mode"],
     docsHref: "/docs/concepts/worktrees",
   },
   {
@@ -209,12 +209,52 @@ export const glossary: GlossaryEntry[] = [
     docsHref: "/docs/commands/init",
   },
   {
+    slug: "checks",
+    term: "Checks",
+    aliases: ["verified merge", "repairs", "reviewer", "watchfire checks"],
+    category: "concepts",
+    definition:
+      "Commands finished work must pass before it lands, such as `npm test`. Watchfire brings the task's branch up to date with its target, runs them in the task's worktree and merges exactly the commit that passed. On a failure or a conflict the agent gets the output and up to three attempts to repair it; then the task waits for you and the run goes on. Optionally a second agent, the reviewer, reads the diff against the acceptance criteria.",
+    seeAlso: ["inbox", "review", "auto-merge", "finish-action"],
+    docsHref: "/docs/concepts/checks",
+  },
+  {
+    slug: "inbox",
+    term: "Inbox",
+    aliases: ["watchfire inbox", "needs you"],
+    category: "concepts",
+    definition:
+      "What waits for you in every project: agents that ask something, work that did not pass its checks or could not be merged, and results you have not looked at. A page in the app, `v` in the TUI, `watchfire inbox` on the command line.",
+    seeAlso: ["review", "checks"],
+    docsHref: "/docs/commands/inbox",
+  },
+  {
+    slug: "review",
+    term: "Review",
+    aliases: ["watchfire review", "undo merge", "request changes"],
+    category: "concepts",
+    definition:
+      "One page about a task's work: how its checks did, and the diff. Mark it reviewed, comment on lines and send them back to an agent, undo its merge with a new commit, merge anyway, discard, or start your app on it.",
+    seeAlso: ["inbox", "checks", "follow-up"],
+    docsHref: "/docs/commands/review",
+  },
+  {
+    slug: "depends-on",
+    term: "depends_on",
+    aliases: ["task dependencies"],
+    category: "lifecycle",
+    definition:
+      "A list of task numbers on a task. Start All and Wildfire do not start it until those tasks have landed; starting it by hand ignores the list. Generate and Plan can set it.",
+    seeAlso: ["ready", "start-all", "checks"],
+    docsHref: "/docs/concepts/projects-and-tasks",
+  },
+  {
     slug: "sandbox",
     term: "Sandbox",
     aliases: ["seatbelt", "sandbox-exec", "landlock", "bubblewrap"],
     category: "concepts",
     definition:
-      "The kernel-level isolation each agent process runs inside: Seatbelt (`sandbox-exec`) on macOS, Landlock on Linux 5.13+, Bubblewrap as a fallback. It denies access to `~/.ssh`, `~/.aws`, `~/.gnupg`, `~/.netrc`, `~/.npmrc`, and `.git/hooks` by default. Enforcement is at the kernel level, not on the agent being well-behaved.",
+      "Optional kernel-level isolation for agent processes: Seatbelt (`sandbox-exec`) on macOS, Landlock on Linux 5.13+, Bubblewrap as a fallback. It denies access to `~/.ssh`, `~/.aws`, `~/.gnupg`, `~/.netrc` and `~/.npmrc`, and limits writes to the project, temp and tool folders; other files stay readable and the network is open. Off by default since v12: without it, agents run with your permissions. Turn it on per project with `watchfire sandbox on`, or globally.",
     seeAlso: ["worktree", "agent-backend"],
     docsHref: "/docs/concepts/sandboxing",
   },
@@ -254,7 +294,7 @@ export const glossary: GlossaryEntry[] = [
     aliases: ["watchfired", "watchfire daemon"],
     category: "components",
     definition:
-      "The single orchestrator process. Spawns agent PTYs, manages git worktrees, watches task files, tracks status, and serves gRPC to every client. Lives at `~/.watchfire/daemon.yaml`; start with `watchfire daemon start` or `watchfired --foreground` for live logs.",
+      "The single orchestrator process. Spawns agent PTYs, manages git worktrees, watches task files, tracks status, and serves gRPC on `127.0.0.1` to clients that present its access token. Its address and token are in `~/.watchfire/daemon.yaml`; start with `watchfire daemon start` or `watchfired --foreground` for live logs.",
     seeAlso: ["cli", "gui", "pty"],
     docsHref: "/docs/components/daemon",
   },
@@ -274,7 +314,7 @@ export const glossary: GlossaryEntry[] = [
     aliases: ["watchfire gui", "watchfire desktop", "watchfire app"],
     category: "components",
     definition:
-      "The Electron desktop client. One window per project, opening on a Sessions tab with live agent terminals and session history, plus point-and-click task management and a system tray. Shares state with the CLI/TUI through the same daemon — open both at once and they stay in sync.",
+      "The Electron desktop client. Home, Inbox, Sessions and Insights cover all projects; each project has a window of its own with four tabs — Work, Review, Plan and Settings — and there is a system tray. Shares state with the CLI/TUI through the same daemon — open both at once and they stay in sync.",
     seeAlso: ["daemon", "cli"],
     docsHref: "/docs/components/gui",
   },
@@ -295,8 +335,8 @@ export const glossary: GlossaryEntry[] = [
     aliases: ["status: ready"],
     category: "lifecycle",
     definition:
-      "A task status meaning \"safe to execute.\" If `auto_start_tasks` is on, the daemon picks `ready` tasks up immediately; otherwise they sit in the queue waiting for Task mode, Start All, or Wildfire to consume them.",
-    seeAlso: ["draft", "start-all", "auto-start-tasks"],
+      "A task status meaning \"safe to execute.\" Ready tasks sit in the queue until Task mode, Start All, or Wildfire runs them. One with `depends_on` is held back from runs until the tasks it needs have landed.",
+    seeAlso: ["draft", "start-all", "depends-on"],
   },
   {
     slug: "done",
@@ -331,7 +371,7 @@ export const glossary: GlossaryEntry[] = [
     aliases: ["auto merge", "automerge"],
     category: "lifecycle",
     definition:
-      "Per-project setting (chosen at `watchfire init`) that decides whether a successful task's branch is merged into the default branch automatically. With it off, the worktree lands on `watchfire/<n>` and waits for you to merge by hand. It applies when the project sets no finish action; a finish action takes over when one is set.",
+      "Per-project setting that decides whether a successful task's branch is merged into the default branch automatically. With it off, the worktree lands on `watchfire/<n>` and waits for you to merge by hand. It applies when the project sets no finish action; a finish action takes over when one is set. If the project has checks, the work has to pass them first.",
     seeAlso: ["auto-delete-branch", "finish-action", "worktree", "done"],
   },
   {
@@ -351,7 +391,7 @@ export const glossary: GlossaryEntry[] = [
     aliases: ["project config", "project file"],
     category: "config",
     definition:
-      "The per-project config file at `.watchfire/project.yaml`. Holds the project id, name, default branch, default agent backend, sandbox settings, auto-merge toggles, the optional workflow settings (finish action, branch template, base ref, worktree root, setup command, parallel lanes), the next-task counter, and the project definition. Edit it in place or via `watchfire settings` and `watchfire workflow`.",
+      "The per-project config file at `.watchfire/project.yaml`. Holds the project id, name, default branch, default agent backend, sandbox settings, auto-merge toggles, the optional workflow settings (finish action, branch template, base ref, worktree root, setup command, parallel lanes), the checks finished work must pass, the next-task counter, and the project definition. Edit it in place or via `watchfire settings` and `watchfire workflow`.",
     seeAlso: ["task-yaml", "definition", "next-task-number", "agent-backend"],
     docsHref: "/docs/concepts/projects-and-tasks",
   },

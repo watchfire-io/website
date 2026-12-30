@@ -108,7 +108,7 @@ One exception, since 10.2.0: plain text is **never typed at a session parked on 
 
 ## Approval prompts
 
-An agent stopped on a question used to be invisible. When Claude Code parked on a tool-permission prompt, a plan-approval prompt, or an `AskUserQuestion` list, nothing surfaced anywhere — the session just sat blocked until someone looked at the screen. Since 10.2.0 the daemon detects those dialogs and raises **`input_required`**, a fifth blocking issue type alongside `auth_required`, `rate_limited`, `trust_dialog` and `sandbox_denied`. It shows on the TUI banner ("Waiting for your approval"), the GUI issue banner and needs-attention panel, the gRPC status, and MCP [`get_agent_status`](/docs/components/mcp-server) — carrying the full prompt and the ordered option labels.
+An agent stopped on a question used to be invisible. When Claude Code parked on a tool-permission prompt, a plan-approval prompt, or an `AskUserQuestion` list, nothing surfaced anywhere — the session just sat blocked until someone looked at the screen. Since 10.2.0 the daemon detects those dialogs and raises **`input_required`**, a fifth blocking issue type alongside `auth_required`, `rate_limited`, `trust_dialog` and `sandbox_denied`. It shows on the TUI banner ("Waiting for your approval"), the GUI issue banner and Inbox, the gRPC status, and MCP [`get_agent_status`](/docs/components/mcp-server) — carrying the full prompt and the ordered option labels.
 
 On Telegram, each dialog becomes one message per paired, un-muted chat — **whether or not `/watch` is on**. Roughly (the option labels are whatever Claude Code shows):
 

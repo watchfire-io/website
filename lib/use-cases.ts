@@ -195,7 +195,7 @@ status: ready
 `,
     whyWatchfire: [
       "Per-task worktrees mean concurrent migrations don't fight over the working tree — package A and package B run side by side on their own branches.",
-      "The sandbox blocks each agent from writing outside the project, so a runaway codemod on one slice can't accidentally rewrite another team's files.",
+      "Give the project checks and each slice merges only once it passes them on top of the current branch, so package B can't break on what package A just landed.",
       "Each task's acceptance criteria nail the slice's contract — 'no v4 options remain', 'lockfile committed' — so 'looks done' isn't enough to close the task.",
       "If one package's transform is dirty, you re-queue just that task. The clean ones merge immediately instead of waiting for the laggard.",
       "The daemon tracks every transcript, so when a reviewer asks 'why this approach for package C?' the answer is one click away.",
@@ -244,8 +244,8 @@ status: ready
       },
       {
         step: 3,
-        title: "Run inside the sandboxed worktree",
-        body: "Watchfire spins the task up in its own worktree with the sandbox on. The agent can run the test runner, read coverage reports, and iterate locally — but it can't read your SSH keys or rewrite global config. You get coverage that came from real test runs, not made-up assertions.",
+        title: "Run inside its own worktree",
+        body: "Watchfire spins the task up in its own worktree. The agent can run the test runner, read coverage reports, and iterate locally — and with the optional sandbox on, it can't read your SSH keys. You get coverage that came from real test runs, not made-up assertions.",
       },
       {
         step: 4,
@@ -395,7 +395,7 @@ status: ready
       "Per-task git worktrees mean background tasks can't touch the file you're editing on `main` — there's no 'oh, the agent stomped my work' failure mode.",
       "Wildfire mode keeps the queue moving on its own, refining drafts and starting the next ready task as soon as one finishes, so the background pile actually drains instead of stalling.",
       "Each task gets its own worktree and agent process, so a feature that wedges a process only wedges its own session.",
-      "The daemon survives client restarts — close the TUI, reboot the laptop, the background tasks keep running and pick back up.",
+      "Close the TUI and the background tasks keep running. After a crash or a quick restart the next daemon continues the run where it was, and a run that hits a usage limit goes on once it resets.",
       "When a feature lands, it's on its own reviewable branch with the full transcript attached, so you can context-switch in for a focused review without losing your place on the main thread.",
     ],
     related: ["migration", "refactor", "docs-sprint"],
@@ -620,7 +620,7 @@ status: ready
     tag: "Switching from raw CLI",
     icon: "Terminal",
     intent:
-      "You already drive Claude Code, Codex, or another agent CLI directly. You like it. You're not looking to swap models or rewrite your workflow. You want the same agent, with worktree isolation so it stops trampling your working tree, a sandbox so it stops reading random files, and a task contract so the work has a shape you can review.",
+      "You already drive Claude Code, Codex, or another agent CLI directly. You like it. You're not looking to swap models or rewrite your workflow. You want the same agent, with worktree isolation so it stops trampling your working tree, checks its work has to pass, and a task contract so the work has a shape you can review.",
     workflow: [
       {
         step: 1,
@@ -630,12 +630,12 @@ status: ready
       {
         step: 2,
         title: "Translate your next prompt into a task",
-        body: "Instead of typing the same intent into the agent CLI prompt, write it as a task: prompt, acceptance criteria, status `ready`. The four real shifts are: task instead of prompt, worktree instead of working tree, sandbox, and diff-review instead of mid-run intervention.",
+        body: "Instead of typing the same intent into the agent CLI prompt, write it as a task: prompt, acceptance criteria, status `ready`. The four real shifts are: task instead of prompt, worktree instead of working tree, checks instead of trust, and diff-review instead of mid-run intervention.",
       },
       {
         step: 3,
         title: "Run it and stay out of the way",
-        body: "Watchfire spins the agent up in a fresh worktree with the sandbox on. You don't have to pause it to keep editing on `main` — the worktree is separate. You don't have to babysit — the task either meets its acceptance criteria or it doesn't.",
+        body: "Watchfire spins the agent up in a fresh worktree. You don't have to pause it to keep editing on `main` — the worktree is separate. You don't have to babysit — the task either meets its acceptance criteria or it doesn't.",
       },
       {
         step: 4,
@@ -674,7 +674,7 @@ status: ready
     whyWatchfire: [
       "Same agent, same login, same model — Watchfire wraps the CLI you already trust instead of replacing it.",
       "The agent runs in a worktree on its own branch, so you can keep editing and committing on `main` without an 'oops, the agent overwrote my file' moment.",
-      "Sandboxing blocks `~/.ssh`, `~/.aws` and `~/.gnupg` by default on macOS and Linux, so a misfired prompt can't reach out and grab something it shouldn't.",
+      "An optional sandbox on macOS and Linux blocks `~/.ssh`, `~/.aws` and `~/.gnupg`, for the projects where a misfired prompt must not reach them.",
       "Acceptance criteria mean the agent has a definition of done — you stop having to interrupt mid-run to nudge it back on track.",
       "When a task fails, you re-queue it. You don't restart a long REPL session and reconstruct the context from memory.",
     ],

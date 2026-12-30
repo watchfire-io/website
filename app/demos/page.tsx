@@ -61,7 +61,7 @@ const demos: Demo[] = [
     id: "gui",
     heading: "GUI",
     description:
-      "A desktop app for juggling many projects and many agents at once. Each project opens on its Sessions tab — start sessions, watch their terminals live, resume past conversations, and choose how each one finishes — with the dashboard and the system tray keeping an eye on everything else.",
+      "A desktop app for juggling many projects and many agents at once. Each project opens on its Work tab — start sessions, watch their terminals live, resume past conversations, and choose how each one finishes — while Home and the Inbox show what every other project is doing and what needs you.",
     docsHref: "/docs/components/gui",
     docsLabel: "Read the GUI docs",
   },

@@ -6,6 +6,10 @@ tags: ["deep-dive", "architecture", "daemon", "practical"]
 author: "Nuno Coração"
 ---
 
+<Callout type="warn" title="Update, December 2026">
+Since v12.0.0 the sandbox is **off by default** on new installs. Unless you turn it on, agents run with your permissions. Where this post says that agents are sandboxed, read it as "with the sandbox on". See [Sandboxing](/docs/concepts/sandboxing) for how it works today.
+</Callout>
+
 The happy path is the one everyone demos. The agent reads its task, edits files, commits, writes `status: done` and `success: true`, and the daemon merges the branch and moves on. [The worktrees post](/blog/2026-05-18-isolated-worktrees-per-task) walks that loop end to end.
 
 But you have operational instincts, so you already asked the next question: what about when it's not? The agent segfaults. It hangs. The sandbox kills it. The daemon dies mid-task. Where [the daemon-logs post](/blog/2026-05-29-reading-the-daemon-logs) is about reading what happened, this one is about what the daemon is *doing* in the background to make recovery cheap at all.
@@ -18,7 +22,7 @@ Five things actually go wrong, and Watchfire detects them in five different ways
 
 **The agent hangs.** Here is the honest answer: there is no output-idle timer. Watchfire does not kill an agent that has gone quiet for N minutes — that watchdog does not exist in the source, so I won't pretend it does. The only periodic timer is a 5-second poll of the task YAML, and it exists to catch a *completed* task whose file event the watcher missed, not to catch a stall. A hung agent is detected by *you*, watching the terminal or the log; the daemon will sit there as patiently as the agent does.
 
-**The sandbox terminates it.** On macOS the agent runs under `sandbox-exec`; on Linux under Landlock or bubblewrap. When the kernel kills the process for a policy violation, that's just a process exit — the PTY closes and the daemon takes the same path as any other crash. Watchfire does not distinguish "the sandbox killed it" from "it exited on its own"; both are a dead PTY. The *why* lives in the terminal scrollback and the log, not in a special status.
+**The sandbox terminates it.** With the sandbox on, the agent runs on macOS under `sandbox-exec`; on Linux under Landlock or bubblewrap. When the kernel kills the process for a policy violation, that's just a process exit — the PTY closes and the daemon takes the same path as any other crash. Watchfire does not distinguish "the sandbox killed it" from "it exited on its own"; both are a dead PTY. The *why* lives in the terminal scrollback and the log, not in a special status.
 
 **The daemon restarts mid-task.** A `watchfired` crash, a `launchctl kickstart`, a reboot. The in-memory map of running agents is gone, and the PTY went with it. We'll come back to this one — it's the interesting case.
 

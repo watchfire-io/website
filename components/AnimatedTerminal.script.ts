@@ -18,7 +18,7 @@ export type TerminalLine =
   | { type: "output"; segments: OutputSegment[]; pauseAfter?: number }
   | { type: "blank"; pauseAfter?: number };
 
-// A v11 session flow. Commands and output shapes follow the real CLI
+// A session flow (v11, v12). Commands and output shapes follow the real CLI
 // (internal/cli/session.go and pr.go in the watchfire repo): the
 // "Session #NNNN started" block, the `session list` and `pr list` tables,
 // and the one-line finish summary.

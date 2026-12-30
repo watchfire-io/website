@@ -21,7 +21,7 @@ howto:
 
 ## Prerequisites
 
-- **macOS, Linux, or Windows** — Watchfire runs on all three platforms with platform-specific sandboxing
+- **macOS, Linux, or Windows** — Watchfire runs on all three platforms, with an optional sandbox for agents on macOS and Linux
 - **One supported agent backend** — Install and authenticate at least one of: Claude Code, OpenAI Codex, opencode, Gemini CLI, or GitHub Copilot CLI
 
 Watchfire does not bundle the coding agent itself. Install your preferred backend separately, sign in through that backend's normal CLI flow, then select it in Watchfire.
@@ -80,7 +80,7 @@ chmod +x watchfire
 sudo mv watchfire /usr/local/bin/
 ```
 
-**Sandboxing:** Watchfire automatically detects the best sandbox backend on Linux. It uses **Landlock** (kernel 5.13+) for zero-dependency kernel-based sandboxing, or falls back to **Bubblewrap** for namespace-based isolation. No manual configuration is needed.
+**Sandboxing:** The [sandbox](/docs/concepts/sandboxing) is off by default since v12. When you turn it on, Watchfire picks the best backend on Linux: **Landlock** (kernel 5.13+) with no dependencies, or **Bubblewrap** (`bwrap`), which you install yourself.
 
 ## Windows
 
@@ -93,7 +93,7 @@ irm https://raw.githubusercontent.com/watchfire-io/watchfire/main/scripts/instal
 ```
 
 <Callout type="warn">
-Windows currently runs **without sandboxing**. Agent processes are not isolated from the rest of the system.
+There is **no sandbox on Windows**. Agents run with your permissions and are not isolated from the rest of the system.
 </Callout>
 
 ## Build from Source
@@ -129,10 +129,18 @@ If anything in this flow fails — daemon won't start, GUI shows "no daemon", ag
 
 ## Upgrading
 
-The daemon keeps running in the background, so after an upgrade it may still be the old version. Restart it once:
+The daemon keeps running in the background, so after an upgrade it may still be the old version. Update the CLI and the app together, then restart it once:
 
 ```bash
 watchfire daemon stop && watchfire daemon start
 ```
 
-The GUI, TUI and CLI tell you when they find a daemon older than they are, and hide newer features — in v11, sessions — until it has been restarted. Existing projects need no migration: a project that sets none of the v11 [workflow options](/docs/commands/workflow) behaves exactly as before.
+The GUI, TUI and CLI tell you when they find a daemon older than they are, and hide newer features until it has been restarted.
+
+### Upgrading to v12
+
+- The daemon now requires an access token, so a CLI, app or `watchfire mcp serve` from before v12 cannot talk to it. Restart your MCP clients as well.
+- Your sandbox setting does not change. Installs from before v12 keep the sandbox on until you turn it off.
+- Existing projects need no migration. A project without [checks](/docs/concepts/checks) merges finished work exactly as before.
+
+See the [changelog](/docs/changelog#1200-crucible) for everything new.

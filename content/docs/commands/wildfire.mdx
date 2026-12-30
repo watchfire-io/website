@@ -33,6 +33,8 @@ graph LR
 
 If there are tasks with `status: ready`, the agent executes them one by one (same as `watchfire run all`). Wildfire stays single-lane — its refine and generate phases read merged results — so use `watchfire run all --parallel N` when you want the queue worked in parallel. Sessions you start by hand ([`watchfire session new`](/docs/commands/session)) run next to Wildfire without interrupting it.
 
+In a project with [checks](/docs/concepts/checks), each task's work has to pass them before it lands. Without checks it is merged as it is, so set some before you leave Wildfire alone. A task that cannot land waits for you, and the loop goes on.
+
 ### Phase 2: Refine
 
 If there are tasks with `status: draft`, the agent reviews and refines them — improving prompts, breaking down large tasks, and setting them to `ready`.
@@ -45,7 +47,7 @@ If no tasks remain, the agent analyzes the project definition and completed work
 
 | Flag | Description |
 |------|-------------|
-| `--sandbox <backend>` | Override the sandbox backend. Valid values: `auto`, `seatbelt`, `landlock`, `bubblewrap`, `none`. |
+| `--sandbox <backend>` | Override the sandbox backend. Valid values: `auto`, `seatbelt`, `landlock`, `bwrap`, `none`. |
 | `--no-sandbox` | Shorthand for `--sandbox none` — disables sandboxing entirely. |
 
 Sandbox priority: CLI flag → project setting (`project.yaml`) → global default (`settings.yaml`).
@@ -65,6 +67,8 @@ This means Wildfire can drive a mixed set of backends in one run — for example
 
 Press **Ctrl+C** to stop wildfire at any time. The current agent session will be terminated gracefully.
 
+Otherwise it keeps going: since v12 Wildfire [continues after a daemon restart](/docs/components/daemon#runs-that-survive-a-restart) and after a usage limit resets.
+
 ## Examples
 
 ### Start Wildfire on the current project
@@ -83,13 +87,13 @@ Wildfire alternates Execute → Refine → Generate until none of the three phas
 
 There is no separate stop command. Press <kbd>Ctrl</kbd>+<kbd>C</kbd> in the session that launched Wildfire — the current agent terminates gracefully and the loop exits. Any tasks already merged stay merged.
 
-### Run Wildfire without the sandbox
+### Run Wildfire in the sandbox
 
 ```bash
-watchfire fire --no-sandbox
+watchfire fire --sandbox auto
 ```
 
-Use the `fire` alias for terseness. `--no-sandbox` applies to every session Wildfire spawns during the run, so reach for it sparingly — most tasks are happier inside the sandbox.
+Use the `fire` alias for terseness. The [sandbox](/docs/concepts/sandboxing) is off by default, so an unattended loop runs with your permissions. `--sandbox auto` turns it on for every session of this run; `watchfire sandbox on` does so for the project. `--no-sandbox` is the opposite.
 
 ## Common pitfalls
 

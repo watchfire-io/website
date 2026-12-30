@@ -1,0 +1,65 @@
+---
+title: watchfire checks
+description: watchfire checks shows and changes the commands that finished work must pass before Watchfire merges it, plus the reviewer, timeout and run command.
+---
+
+Show or change what finished work must pass before it is merged. New in v12.0.0. See [Checks and Review](/docs/concepts/checks) for how it works.
+
+## Usage
+
+```bash
+watchfire checks
+```
+
+With no subcommand it prints the project's checks, timeout, reviewer and run command. A project without checks merges finished work as it is.
+
+## Subcommands
+
+### checks suggest
+
+```bash
+watchfire checks suggest
+watchfire checks suggest --apply
+```
+
+Reads the repository's build files and prints the checks they offer. `--apply` uses them and **replaces** the checks you have. It also sets the run command and the setup command if the project has none.
+
+### checks add
+
+```bash
+watchfire checks add test "npm test"
+```
+
+Adds a check, or changes the command of the check with that name.
+
+### checks remove
+
+```bash
+watchfire checks remove test
+```
+
+### checks set
+
+```bash
+watchfire checks set --reviewer codex --timeout 20 --run "npm run dev"
+```
+
+| Flag | Description |
+|------|-------------|
+| `--reviewer <agent>` | Agent that reviews the diff before it is merged. `""` turns the review off (the default). |
+| `--timeout <minutes>` | How long one check may take. `0` means the default, 15. |
+| `--run <command>` | Command that starts your app, used by [`watchfire review run`](/docs/commands/review). It has to listen on the port in `PORT`. |
+
+### checks result
+
+```bash
+watchfire checks result 12
+```
+
+Shows how a task's last checks did, with the output of those that failed and the reviewer's notes.
+
+## Related
+
+- [Checks and Review](/docs/concepts/checks)
+- [`watchfire review`](/docs/commands/review)
+- [`watchfire workflow`](/docs/commands/workflow)

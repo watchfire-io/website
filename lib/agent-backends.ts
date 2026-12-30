@@ -30,7 +30,7 @@ export const agentBackends: readonly AgentBackend[] = [
     summary:
       "Claude Code is Anthropic's official command-line coding agent. It runs locally, reads and writes files in your project, and pairs with Claude models for long-running engineering work. It is the backend Watchfire was originally built around.",
     withWatchfire:
-      "Watchfire wraps Claude Code in per-task git worktrees and a platform sandbox, so each session gets its own isolated copy of the repo and a clean transcript. You keep your normal Claude login — Watchfire just appends its project and task prompt at launch time so multiple tasks can run in parallel without stepping on each other.",
+      "Watchfire wraps Claude Code in per-task git worktrees, with an optional platform sandbox, so each session gets its own isolated copy of the repo and a clean transcript. You keep your normal Claude login — Watchfire just appends its project and task prompt at launch time so multiple tasks can run in parallel without stepping on each other.",
     installCommand: "watchfire init --agent claude-code",
     quirks: [
       "Uses your normal Claude install — no separate per-session home directory to manage",
@@ -102,16 +102,16 @@ export const agentBackends: readonly AgentBackend[] = [
   {
     slug: "copilot",
     name: "GitHub Copilot CLI",
-    tagline: "GitHub Copilot from the command line, running in yolo mode behind the sandbox.",
+    tagline: "GitHub Copilot from the command line, running in yolo mode in its own worktree.",
     vendor: "GitHub",
     homepage: "https://github.com/github/copilot-cli",
     summary:
       "GitHub Copilot CLI is GitHub's command-line Copilot agent. It signs in via `gh` or its own flow and stores config, MCP setup, and session history under `~/.copilot/`.",
     withWatchfire:
-      "Watchfire gives each Copilot session its own `COPILOT_HOME`, symlinks your real `~/.copilot/{config.json,mcp-config.json,session-store.db}` into it, and points Copilot at a Watchfire-generated `AGENTS.md` via `COPILOT_CUSTOM_INSTRUCTIONS_DIRS`. Sessions run in yolo mode (`--allow-all`) — the Watchfire sandbox is the boundary, not Copilot's prompt gate.",
+      "Watchfire gives each Copilot session its own `COPILOT_HOME`, symlinks your real `~/.copilot/{config.json,mcp-config.json,session-store.db}` into it, and points Copilot at a Watchfire-generated `AGENTS.md` via `COPILOT_CUSTOM_INSTRUCTIONS_DIRS`. Sessions run in yolo mode (`--allow-all`), without Copilot's prompt gate. The boundary is the Watchfire sandbox, if you turn it on; otherwise Copilot has your permissions.",
     installCommand: "watchfire init --agent copilot",
     quirks: [
-      "Sessions run in yolo mode — Watchfire sandbox is the boundary",
+      "Sessions run in yolo mode — turn the Watchfire sandbox on for a boundary",
       "Symlinks `~/.copilot/{config.json,mcp-config.json,session-store.db}` into the session home",
       "Uses `COPILOT_CUSTOM_INSTRUCTIONS_DIRS` to load the per-session `AGENTS.md`",
       "Sign in with `gh` or Copilot CLI before running through Watchfire",
@@ -128,12 +128,12 @@ export const agentBackends: readonly AgentBackend[] = [
     summary:
       "Cursor Agent CLI is the headless command-line companion to the Cursor editor. It runs autonomously via `cursor-agent --workspace ... --print` and reuses auth and config from `~/.cursor/`. It is distinct from the interactive agent inside the Cursor editor.",
     withWatchfire:
-      "Watchfire gives each Cursor Agent session its own home under `~/.watchfire/cursor-home/<session>/` and symlinks the real `~/.cursor/` auth and config files into it. The composed Watchfire system prompt is installed as `AGENTS.md` in the session home, and sessions launch headless with the yolo / trust flag behind the Watchfire sandbox.",
+      "Watchfire gives each Cursor Agent session its own home under `~/.watchfire/cursor-home/<session>/` and symlinks the real `~/.cursor/` auth and config files into it. The composed Watchfire system prompt is installed as `AGENTS.md` in the session home, and sessions launch headless with the yolo / trust flag. The boundary is the Watchfire sandbox, if you turn it on; otherwise the agent has your permissions.",
     installCommand: "watchfire init --agent cursor",
     quirks: [
       "Symlinks `~/.cursor/` auth/config files into the per-session home",
       "Launches headless with `cursor-agent --workspace <worktree> --print`",
-      "Runs with the yolo / trust flag — Watchfire sandbox is the boundary",
+      "Runs with the yolo / trust flag — turn the Watchfire sandbox on for a boundary",
       "Distinct from the Cursor editor's interactive in-editor agent",
     ],
     docsHref: "/docs/concepts/supported-agents#cursor-agent",

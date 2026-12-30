@@ -73,7 +73,7 @@ const howToLd: HowTo = {
       "@type": "HowToStep",
       position: 1,
       name: "Define your project",
-      text: "Run watchfire init to write a project.yaml with a default agent, sandbox policy, auto-merge behavior, and a plain-English definition the agent reads on every task.",
+      text: "Run watchfire init to write a project.yaml with a default agent and a sandbox choice, then add a plain-English definition the agent reads on every task.",
       url: `${siteUrl}/tour#step-1`,
     },
     {
@@ -101,14 +101,14 @@ const howToLd: HowTo = {
       "@type": "HowToStep",
       position: 5,
       name: "Watch it run",
-      text: "The daemon spins up one git worktree per task on watchfire/<n>, sandboxes the agent, streams its terminal, and when it's done merges the branch back to main — or opens a pull request, if that is the project's finish action.",
+      text: "The daemon spins up one git worktree per task on watchfire/<n>, streams the agent's terminal, runs the project's checks when it's done, and merges the branch back to main once they pass — or opens a pull request, if that is the project's finish action.",
       url: `${siteUrl}/tour#step-5`,
     },
     {
       "@type": "HowToStep",
       position: 6,
       name: "Manage every project at once",
-      text: "Open Watchfire.app to run every project in its own window, start sessions side by side, follow live agent terminals, and watch the whole fleet from the mission-control dashboard.",
+      text: "Open Watchfire.app to run every project in its own window, start sessions side by side, follow live agent terminals, and see what every project is doing, and what needs you, on Home and in the Inbox.",
       url: `${siteUrl}/tour#step-6`,
     },
   ],
@@ -120,7 +120,9 @@ name: my-project
 default_agent: claude-code
 sandbox: auto
 auto_merge: true
-auto_start_tasks: true
+checks:
+  - name: test
+    command: npm test
 definition: |
   Marketing site for Watchfire.
   Next.js + Tailwind. Fire palette.
@@ -605,7 +607,7 @@ export default function TourPage() {
           number={1}
           label="Define your project"
           heading="Tell Watchfire what you&rsquo;re building."
-          intro="watchfire init drops a project.yaml in your repo. It pins the default agent, the sandbox policy, and a plain-English definition the agent reads on every task — so context arrives the same way every time."
+          intro="watchfire init drops a project.yaml in your repo. It holds the default agent, the checks finished work must pass, and a plain-English definition the agent reads on every task — so context arrives the same way every time."
           visual={
             <YamlBlock
               label="Example project.yaml"
@@ -831,7 +833,7 @@ export default function TourPage() {
           number={5}
           label="Watch it run"
           heading="One worktree per task. The daemon is the conductor."
-          intro="When a task starts, the daemon creates a fresh git worktree on watchfire/<n>, sandboxes the agent inside it, and streams its terminal. When the agent finishes, the branch merges back to main — or becomes a pull request, if you set that finish action."
+          intro="When a task starts, the daemon creates a fresh git worktree on watchfire/<n>, starts the agent inside it, and streams its terminal. When the agent finishes, Watchfire runs your checks and merges the branch back to main once they pass — or becomes a pull request, if you set that finish action."
           visual={
             <div className="aspect-[460/280] w-full">
               <WorktreeDiagram />
@@ -843,10 +845,17 @@ export default function TourPage() {
                 Each task gets its own directory and branch. Tasks can&rsquo;t
                 step on each other&rsquo;s files even when they run in parallel.
               </Callout>
-              <Callout index={2} title="Sandboxed agents">
-                On macOS the agent runs under <code>sandbox-exec</code>;{" "}
-                <code>~/.ssh</code>, <code>~/.aws</code>, and{" "}
-                <code>.env</code> are off-limits.
+              <Callout index={2} title="Checks before merge">
+                Give the project a test command and only work that passes it
+                lands. On a failure the agent gets the output and up to three
+                attempts to fix it; then the task waits in your{" "}
+                <Link
+                  href="/docs/concepts/checks"
+                  className="text-fire-600 underline-offset-2 hover:underline dark:text-fire-400"
+                >
+                  Inbox
+                </Link>
+                .
               </Callout>
               <Callout index={3} title="Finish your way">
                 When <code>success: true</code> lands in the task file, the
@@ -876,7 +885,7 @@ export default function TourPage() {
           number={6}
           label="Multi-project"
           heading="Run many projects, each in its own window."
-          intro="Watchfire.app is an Electron client over the same daemon — a mission-control home window for the whole fleet, plus an independent window per project that opens on its Sessions tab: every agent at work, the selected one&rsquo;s terminal beside it."
+          intro="Watchfire.app is an Electron client over the same daemon — a home window for the whole fleet, plus an independent window per project that opens on its Work tab: every agent at work, the selected one&rsquo;s terminal beside it."
           visual={
             <div className="aspect-[800/460] w-full">
               <GuiLayoutSvg className="h-full w-full" />
@@ -885,9 +894,9 @@ export default function TourPage() {
           callouts={
             <>
               <Callout index={1} title="Home window">
-                Every registered project on this machine, rolled up in the
-                dashboard — what&rsquo;s running, what needs attention. Click a
-                project to open it in its own window.
+                Home, Inbox, Sessions and Insights cover every project on this
+                machine — what&rsquo;s running, what needs you, what was done.
+                Click a project to open it in its own window.
               </Callout>
               <Callout index={2} title="Sessions up front">
                 Start an interactive session with a prompt — in a new worktree
@@ -896,10 +905,11 @@ export default function TourPage() {
                 terminal, and choose Finish&hellip; to open a pull request,
                 push, merge, keep or discard its work.
               </Callout>
-              <Callout index={3} title="One row of tabs">
-                Sessions, Tasks, Definition, Insights, Worktrees — plus
-                Secrets, Trash and Settings as icons. Past sessions stay under
-                History, readable as conversations and resumable.
+              <Callout index={3} title="Four tabs">
+                Work, Review, Plan and Settings. Review shows how a task&rsquo;s
+                checks did and its diff: comment on lines and send them back to
+                an agent, or undo the merge. Past sessions stay under History in
+                Work.
               </Callout>
               <p className="text-[12px] text-zinc-500 dark:text-zinc-500">
                 Full GUI walkthrough:{" "}

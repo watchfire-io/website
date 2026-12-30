@@ -8,7 +8,7 @@ import { siteUrl } from "@/lib/site";
 import { buildAbsoluteBlogOgUrl } from "@/lib/og-url";
 
 const description =
-  "Notes, releases, and deep dives from the team building Watchfire, mission control for AI coding agents running in sandboxed git worktrees.";
+  "Notes, releases, and deep dives from the team building Watchfire, mission control for AI coding agents running in isolated git worktrees.";
 
 const ogImage = buildAbsoluteBlogOgUrl({
   title: "Watchfire Blog",
@@ -59,7 +59,7 @@ export default function BlogIndexPage() {
           <p className="mt-4 text-base leading-relaxed text-zinc-600 dark:text-zinc-400 sm:text-lg">
             Notes from the team building Watchfire. Releases, deep dives, the
             occasional behind-the-scenes look at running coding agents in
-            sandboxed git worktrees.
+            isolated git worktrees.
           </p>
           <p className="mt-3 text-sm text-zinc-500 dark:text-zinc-500">
             New to the terminology? Skim the{" "}

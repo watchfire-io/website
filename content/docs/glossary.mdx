@@ -13,8 +13,10 @@ Quick definitions for Watchfire-specific terms. For deeper explanations follow t
 - [Blaze](#blaze)
 - [Bubblewrap](#bubblewrap)
 - [Chat mode](#chat-mode)
+- [Check](#check)
 - [Conversation](#conversation)
 - [CLI/TUI](#clitui)
+- [Crucible](#crucible)
 - [Daemon](#daemon)
 - [Diff viewer](#diff-viewer)
 - [Discord rich embed](#discord-rich-embed)
@@ -33,6 +35,7 @@ Quick definitions for Watchfire-specific terms. For deeper explanations follow t
 - [GUI](#gui)
 - [Hearth](#hearth)
 - [Idempotency cache](#idempotency-cache)
+- [Inbox](#inbox)
 - [Inferno](#inferno)
 - [Insights](#insights)
 - [Landlock](#landlock)
@@ -46,6 +49,10 @@ Quick definitions for Watchfire-specific terms. For deeper explanations follow t
 - [Project](#project)
 - [Project YAML](#project-yaml)
 - [Relay dispatcher](#relay-dispatcher)
+- [Repair](#repair)
+- [Review](#review)
+- [Reviewer](#reviewer)
+- [Run journal](#run-journal)
 - [Sandbox](#sandbox)
 - [Seatbelt](#seatbelt)
 - [Session](#session)
@@ -57,6 +64,7 @@ Quick definitions for Watchfire-specific terms. For deeper explanations follow t
 - [Status bar](#status-bar)
 - [System tray](#system-tray)
 - [Task](#task)
+- [Task dependency](#task-dependency)
 - [Task mode](#task-mode)
 - [Task YAML](#task-yaml)
 - [Torch](#torch)
@@ -112,6 +120,10 @@ The 10.x release line — the Telegram bridge (supervise every project from your
 
 The 11.x release line — sessions: several agents side by side in one project, finish actions (pull request, push, merge, keep, discard), pull request tracking and follow-ups, GitHub issue import, session history and resume. [Sessions →](/docs/concepts/sessions)
 
+### Crucible
+
+The 12.x release line — work tested before it lands: checks with repairs and an optional reviewer, the Inbox and Review, task dependencies, runs that survive restarts and usage limits, an access token for the daemon, a sandbox that is off by default, and a reorganised app. [Checks and Review →](/docs/concepts/checks)
+
 ## Agent modes
 
 ### Chat mode
@@ -162,7 +174,7 @@ The outbound delivery component (`internal/daemon/relay`) that subscribes to the
 
 ### System tray
 
-The dynamic menu-bar icon rendered by `internal/daemon/tray` that surfaces per-project status, today's notifications, and quick stop/quit actions. [Daemon doc →](/docs/components/daemon)
+The dynamic menu-bar icon rendered by `internal/daemon/tray` that surfaces per-project status, today's notifications, and **Quit Watchfire**, which stops everything for good. [Daemon doc →](/docs/components/daemon)
 
 ## Project model
 
@@ -176,15 +188,41 @@ A unit of work described by a YAML file in `.watchfire/tasks/`, flowing through 
 
 ### Project YAML
 
-The `project.yaml` file inside `.watchfire/` that holds project id, default agent, sandbox mode, auto-merge / auto-delete-branch / auto-start flags, the optional workflow settings (`finish_action`, `branch_template`, `base_ref`, `worktree_root`, `setup_command`, `max_parallel`, …), and the project definition. [Projects and Tasks →](/docs/concepts/projects-and-tasks#project-configuration)
+The `project.yaml` file inside `.watchfire/` that holds project id, default agent, sandbox setting, auto-merge / auto-delete-branch flags, the project's [checks](#check), the optional workflow settings (`finish_action`, `branch_template`, `base_ref`, `worktree_root`, `setup_command`, `max_parallel`, …), and the project definition. [Projects and Tasks →](/docs/concepts/projects-and-tasks#project-configuration)
 
 ### Task YAML
 
-A single `<n>.yaml` file inside `.watchfire/tasks/` that carries `task_id`, `task_number`, `title`, `prompt`, `acceptance_criteria`, `status`, `success`, an optional per-task `agent` override, and daemon-kept bookkeeping such as `branch`, `worktree_path`, `finish` and the `pr_*` fields. [Projects and Tasks →](/docs/concepts/projects-and-tasks#task-schema)
+A single `<n>.yaml` file inside `.watchfire/tasks/` that carries `task_id`, `task_number`, `title`, `prompt`, `acceptance_criteria`, `status`, `success`, an optional per-task `agent` override and `depends_on`, and daemon-kept bookkeeping such as `branch`, `worktree_path`, `finish` and the `pr_*` fields. [Projects and Tasks →](/docs/concepts/projects-and-tasks#task-schema)
 
 ### .watchfire directory
 
 The per-project gitignored directory that holds `project.yaml`, `tasks/`, `memory.md`, `secrets/`, and active `worktrees/`. [Projects and Tasks →](/docs/concepts/projects-and-tasks#directory-structure)
+
+## Checks and review
+
+### Check
+
+A command that finished work must pass before Watchfire merges it, such as `npm test`. Opt-in per project; without checks, work is merged as it is. [Checks and Review →](/docs/concepts/checks#checks)
+
+### Repair
+
+What happens when a check fails or the work conflicts with its target: the same agent goes back to the same branch with the output, up to three times. After that the task waits for you and the run goes on. [Checks and Review →](/docs/concepts/checks#repairs)
+
+### Reviewer
+
+An optional second agent that reads the diff against the acceptance criteria once the checks pass. Off by default. [Checks and Review →](/docs/concepts/checks#reviewer)
+
+### Inbox
+
+The list of what waits for you in every project: **Needs you** and **To review**. A page in the app, <kbd>v</kbd> in the TUI, `watchfire inbox` on the command line. [Checks and Review →](/docs/concepts/checks#inbox)
+
+### Review
+
+One page about a task's work: its checks and its diff, with what you can do about it — mark it reviewed, request changes, undo the merge, retry, merge anyway or discard. [Checks and Review →](/docs/concepts/checks#review)
+
+### Task dependency
+
+`depends_on` on a task: Run All and Wildfire hold it back until the tasks it needs have landed. [Checks and Review →](/docs/concepts/checks#task-dependencies)
 
 ## Sessions
 
@@ -208,6 +246,10 @@ A worktree whose branch comes from a template (`watchfire/{number}-{slug}` by de
 
 A session opened on a pull request's own branch with the failing checks and review feedback as its prompt — "Follow up" in the GUI and TUI, or `watchfire pr fix <n>`. Always started by a person. [`watchfire pr` →](/docs/commands/pr)
 
+### Run journal
+
+`~/.watchfire/agents.yaml`, where the daemon keeps track of running agents. The next daemon reads it to continue automated runs after a stop, an update or a crash. [Daemon doc →](/docs/components/daemon#runs-that-survive-a-restart)
+
 ### Work repository
 
 A project initialised with `watchfire init --work-repo` for a repository you do not own: nothing is committed and `.watchfire/` is hidden through the local git exclude file. [`watchfire init` →](/docs/commands/init)
@@ -220,7 +262,7 @@ A git worktree per task or session under `.watchfire/worktrees/` on its own bran
 
 ### Sandbox
 
-The platform-specific isolation layer Watchfire wraps every agent process in, on by default. Since 11.1 it can be turned off globally (`defaults.default_sandbox`) or per project (`sandbox: auto | on | none | seatbelt | landlock | bwrap`, where `auto` follows the global setting) — see `watchfire sandbox`. [Sandboxing doc →](/docs/concepts/sandboxing)
+The optional, platform-specific isolation layer around an agent's process. Off by default since v12, so agents run with your permissions; turn it on globally (`defaults.default_sandbox`) or per project (`sandbox: auto | on | none | seatbelt | landlock | bwrap`, where `auto` follows the global setting) — see `watchfire sandbox`. [Sandboxing doc →](/docs/concepts/sandboxing)
 
 ### Seatbelt
 
@@ -270,7 +312,7 @@ The `<n>.metrics.yaml` siblings in `.watchfire/tasks/` capturing duration, exit 
 
 ### Diff viewer
 
-The structured `FileDiffSet` produced by `internal/daemon/diff` (capped at 10 000 lines) that resolves pre-merge diffs against `<merge-base>...HEAD` and post-merge diffs against the merge commit, surfaced in the GUI Inspect tab and the TUI overlay bound to <kbd>d</kbd>. [Worktrees doc →](/docs/concepts/worktrees#merge-behavior)
+The structured `FileDiffSet` produced by `internal/daemon/diff` (capped at 10 000 lines) that resolves pre-merge diffs against `<merge-base>...HEAD` and post-merge diffs against the merge commit, shown in a task's [review](#review). [Worktrees doc →](/docs/concepts/worktrees#merge-behavior)
 
 ### Focus events
 
@@ -278,15 +320,15 @@ The `DaemonService.SubscribeFocusEvents` stream that routes click-throughs from 
 
 ### Status bar
 
-The muted dashboard line `N working · N needs attention · N idle · N done today` rendered above the project grid in the GUI. [GUI doc →](/docs/components/gui)
+In the TUI, the bottom line with key hints, the connection state and how many [Inbox](#inbox) items wait. In the GUI, Home starts with a similar line: what waits for you, how many projects are at work, and how many tasks were done today. [GUI doc →](/docs/components/gui#home)
 
 ### Filter chips
 
-The dashboard pill chips (`All`, `Working`, `Needs attention`, `Idle`, `Has ready tasks`) whose selection persists in `localStorage[wf-dashboard-filter]`. [GUI doc →](/docs/components/gui)
+The pill chips above the project list on the GUI's Home page (`All`, `Working`, `Needs attention`, `Idle`, `Has ready tasks`) whose selection persists in `localStorage[wf-dashboard-filter]`. [GUI doc →](/docs/components/gui)
 
 ### Layout toggle
 
-The dashboard `LayoutGrid` / `Rows3` toggle that switches the GUI dashboard between project cards and a one-row-per-project list, persisted in `localStorage[wf-dashboard-layout]`. [GUI doc →](/docs/components/gui)
+The toggle that switches the GUI's Home page between a one-row-per-project list (the default) and project cards, persisted in `localStorage[wf-dashboard-layout]`. [GUI doc →](/docs/components/gui)
 
 ## Integrations
 

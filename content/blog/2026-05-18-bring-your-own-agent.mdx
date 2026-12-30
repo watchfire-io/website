@@ -6,6 +6,10 @@ tags: ["positioning", "agents"]
 author: "Nuno Coração"
 ---
 
+<Callout type="warn" title="Update, December 2026">
+Since v12.0.0 the sandbox is **off by default** on new installs. Unless you turn it on, agents run with your permissions. Where this post says that agents are sandboxed, read it as "with the sandbox on". See [Sandboxing](/docs/concepts/sandboxing) for how it works today.
+</Callout>
+
 Frontier coding agents are commoditising faster than any other category in this stack. The leader at the start of a quarter is rarely the leader at the end. A new model lands, the rankings reshuffle, half the tooling that picked a winner six months ago now has to retrofit, deprecate, or pretend the change did not happen. Tooling that bets on a single agent is a depreciating asset by construction.
 
 Watchfire bets the other way. The agent is the swappable part. The durable part is the layer underneath it: the task contract, the worktree-per-task discipline, the sandbox profile, the Wildfire loop. Those choices do not get cheaper or smarter every six weeks the way a frontier model does. They are the part worth building once and getting right. Today, you can run six different coding agents on top of that layer — Claude Code, Codex, opencode, Gemini CLI, GitHub Copilot CLI, and Cursor — and the project shape is identical across all of them. This post is the long-form answer to "do I have to switch agents to use this?" The answer is no, and the reasons matter.

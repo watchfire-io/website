@@ -9,7 +9,7 @@ const HEADER = `# Watchfire
 
 > ${siteDescription}
 
-Watchfire is an open-source orchestrator for AI coding agents. A daemon (\`watchfired\`) manages projects, tasks, git worktrees, and sandboxed agent sessions — several side by side per project, each finished as a pull request, a push, a merge, or kept for review; a CLI/TUI and an Electron GUI connect to it over gRPC, an MCP server lets other agents drive it, and a Telegram bridge reaches it from a phone.
+Watchfire is an open-source orchestrator for AI coding agents. A daemon (\`watchfired\`) manages projects, tasks, git worktrees, and agent sessions — several side by side per project, each finished as a pull request, a push, a merge, or kept for review. Finished work can be made to pass the project's checks before it lands, and an Inbox lists what waits for a person. Agents can run in an OS sandbox on macOS and Linux (optional, off by default); a CLI/TUI and an Electron GUI connect to it over gRPC on 127.0.0.1 with an access token, an MCP server lets other agents drive it, and a Telegram bridge reaches it from a phone.
 `;
 
 const COMPONENT_URLS = new Set([

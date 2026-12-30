@@ -1,11 +1,69 @@
 ---
 title: GUI (Watchfire.app)
-description: A guided tour of Watchfire.app, the Electron multi-window client for managing tasks, monitoring agents, and reviewing work across many projects at once.
+description: A guided tour of Watchfire.app — Home, Inbox, Sessions and Insights over all projects, and one window per project with Work, Review, Plan and Settings.
 ---
 
-The GUI is a multi-window, multi-project client built with Electron. Unlike the CLI/TUI (which is project-scoped), the GUI shows every registered project and connects to the daemon over gRPC-Web. v8 "Inferno" replaced the single-window-with-sidebar-navigation model with **independent OS windows**: a persistent **home window** (mission control) anchors the set, each project opens in its **own window** that can live on a separate monitor, and an optional always-on-top **mini-monitor** gives an ambient fleet view.
+The GUI is a multi-window, multi-project client built with Electron. Unlike the CLI/TUI (which is project-scoped), it shows every registered project and connects to the daemon over gRPC-Web. A **home window** covers all projects, each project can open in its **own window** on any monitor, and an optional always-on-top **mini-monitor** gives an ambient view.
+
+v12 "Crucible" reorganised it: four pages about all projects replace the dashboard, and a project has four tabs instead of eight. Changes made anywhere — the command line, the TUI, an agent — show up at once.
 
 > Looking for a single-page reference? The [Keyboard Shortcuts](/docs/keyboard-shortcuts) cheat sheet lists every GUI binding in printable form.
+
+<Callout type="info">
+Some screenshots on this page were taken in v11. The panels they show still exist, but the navigation around them has moved.
+</Callout>
+
+## Windows
+
+A main-process window registry tracks every open window, and everything — integrated-terminal output, lifecycle events, notification and tray clicks — is routed per-window.
+
+| Window | Role |
+|--------|------|
+| **Home** | Home, Inbox, Sessions, Insights and the app's settings. A singleton: opening it again focuses the existing window. It is also the app's **sole notifier**: OS toasts, sounds, and tray focus events are handled here exactly once, no matter how many windows are open. |
+| **Project** | One independent window per project, titled with the project name. Re-opening an already-open project focuses the existing window rather than duplicating it. |
+| **Mini Monitor** | An optional always-on-top fleet view. See [Mini Monitor](#mini-monitor). |
+
+A **single-instance lock** ensures one GUI process: a second launch quits immediately and surfaces the running instance's home window instead.
+
+### Opening project windows
+
+A plain click on a project opens it inside the home window. To give it a window of its own:
+
+- **Hover button** — project rows and cards on Home carry an open-in-new-window button on hover
+- **<kbd>Cmd</kbd>/<kbd>Ctrl</kbd>-click** — on any row, card, or sidebar entry
+- **Context menu** — right-click a project in the sidebar
+
+When a window for that project already exists, the action focuses it, never duplicates it.
+
+### Window state & session restore
+
+Each window's size and position persists independently in `~/.watchfire/window-state.json`, keyed by `home`, `monitor`, or project id. The file also records which project windows were open at quit: on relaunch, Watchfire **re-opens the windows you had open**, skipping any project that has since been unregistered. Bounds that land on an unplugged monitor are discarded so a window never restores off-screen.
+
+### Window shortcuts
+
+| Shortcut | Action |
+|----------|--------|
+| <kbd>Cmd</kbd>/<kbd>Ctrl</kbd>+<kbd>K</kbd> | [Go to…](#go-to) |
+| <kbd>Cmd</kbd>/<kbd>Ctrl</kbd>+<kbd>,</kbd> | Settings |
+| <kbd>Cmd</kbd>/<kbd>Ctrl</kbd>+<kbd>N</kbd> | Open (or focus) the home window |
+| <kbd>Cmd</kbd>/<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>]</kbd> / <kbd>[</kbd> | Cycle focus across open windows (the mini-monitor is excluded) |
+| <kbd>Cmd</kbd>/<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd> | Open the Mini Monitor (also under Window → Mini Monitor) |
+
+### Go to…
+
+<kbd>Cmd</kbd>/<kbd>Ctrl</kbd>+<kbd>K</kbd> opens a search box in any window. Type to find a page, a project, a task, something in the Inbox, or an action such as **New task** or **Add a project**. (In a terminal, <kbd>Ctrl</kbd>+<kbd>K</kbd> still belongs to the shell.)
+
+## Home window
+
+The sidebar has **Go to…**, four pages about all projects, the project list, and Settings. The app opens on Home. Without any project yet, Home explains how Watchfire works and how to add the first one.
+
+### Home
+
+How things are going:
+
+- **A summary line** — what waits for you, how many projects are at work, and how many tasks were done today. After you were away, a line says what happened meanwhile.
+- **The main numbers** — sessions, lines, tokens and agent time over a period you choose, with a calendar grid of sessions per day. The period also applies to what each project says it shipped.
+- **Projects** — every project as a row or a card.
 
 <img
   src="/screenshots/dashboard.webp"
@@ -16,120 +74,62 @@ The GUI is a multi-window, multi-project client built with Electron. Unlike the 
   decoding="async"
   className="my-6 h-auto w-full rounded-xl border border-zinc-200 dark:border-zinc-800"
 />
-{/* TODO: regenerate dashboard.png on a Beacon GUI */}
 
-## Windows
+#### Projects
 
-A main-process window registry tracks every open window, and everything — integrated-terminal output, lifecycle events, notification and tray clicks — is routed per-window.
-
-| Window | Role |
-|--------|------|
-| **Home** | The Dashboard / mission-control singleton. Opening it again focuses the existing window. It is also the app's **sole notifier**: OS toasts, sounds, and tray focus events are handled here exactly once, no matter how many windows are open. |
-| **Project** | One independent window per project — its own cockpit. Boots straight into the Project View (no dashboard flash), titled with the project name. Re-opening an already-open project focuses the existing window rather than duplicating it. |
-| **Mini Monitor** | An optional always-on-top fleet view. See [Mini Monitor](#mini-monitor). |
-
-A **single-instance lock** ensures one GUI process: a second launch quits immediately and surfaces the running instance's home window instead (two processes would each run a daemon watcher and double-merge worktrees).
-
-### Opening project windows
-
-Every project surface in the home window can open a dedicated window:
-
-- **Hover button** — dashboard cards and list rows carry an `ExternalLink` button on hover
-- **<kbd>Cmd</kbd>/<kbd>Ctrl</kbd>-click** — on any card, row, or sidebar entry (plain click on a card also opens the project's window)
-- **Context menu** — sidebar rows offer "Open in New Window" on right-click
-
-When a window for that project already exists, the card affordance flips to a fire-tinted **"Focus open window"** treatment — the action focuses, never duplicates.
-
-### Window state & session restore
-
-Each window's size and position persists independently in `~/.watchfire/window-state.json`, keyed by `home`, `monitor`, or project id. The file also records which project windows were open at quit: on relaunch, Watchfire **re-opens the windows you had open**, skipping any project that has since been unregistered. Bounds that land on an unplugged monitor are discarded so a window never restores off-screen.
-
-### Window shortcuts
-
-| Shortcut | Action |
-|----------|--------|
-| <kbd>Cmd</kbd>/<kbd>Ctrl</kbd>+<kbd>N</kbd> | Open (or focus) the home window |
-| <kbd>Cmd</kbd>/<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>]</kbd> / <kbd>[</kbd> | Cycle focus across open windows (the mini-monitor is excluded) |
-| <kbd>Cmd</kbd>/<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd> | Open the Mini Monitor (also under Window → Mini Monitor) |
-
-## Home Window — Mission Control
-
-The home window answers "what's running everywhere, and what needs me?" It hosts the sidebar (flame mark, project list, "Add Project," Mini Monitor, and Settings), the dashboard over all registered projects, and global Settings.
-
-### Status bar & filters
-
-A single muted line — `N working · N needs attention · N idle · N done today` — sits between the dashboard header and the project grid as a fleet-wide pulse check.
-
-Below it, a row of pill chips narrows the grid to one bucket at a time. Each chip carries a live count, and the selection persists across reloads via `localStorage[wf-dashboard-filter]`.
+Projects are sorted by activity: needs attention → working → has ready tasks → idle. Filter chips narrow the list to one bucket, each with a live count, and the last choice is remembered:
 
 | Chip | Selects |
 |------|---------|
 | `All` | Every registered project |
 | `Working` | Projects with an agent currently running |
-| `Needs attention` | Projects with a task in `done` + `success: false` |
+| `Needs attention` | Projects with something under **Needs you** in the Inbox |
 | `Idle` | Projects with no running agent and nothing ready |
 | `Has ready tasks` | Projects with at least one `ready` task waiting for an agent |
 
-The **Insights rollup card** (cross-project KPIs, top projects, and a global `<ExportPill>`) sits under the status bar and shares the `7d` / `30d` / `90d` / `All` window selector with the Project View. Since v8 it also carries code-output: a compact Commits / Net lines / Merge rate strip, a **"Churn"** top-projects row ranked by net lines shipped, and per-agent net-line figures in the agent legend. See the [Insights concept page](/docs/concepts/insights#cross-project-insights-rollup) for what's aggregated and how partial data surfaces.
+A toggle switches between rows (the default) and cards. Each project shows its color, branch and agent, how long the agent has been running, its current task, the wildfire phase, task counts, the last line of its terminal, and what it shipped in the chosen period (`+412 / −97 · 3 merges`).
 
-### Needs attention
+### Inbox
 
-A panel above the insights rollup aggregates issues **across all projects** in one place: live agent issues (auth-required / rate-limited) and failed tasks, listed as `project · kind · #task · detail` with a count badge. Since v11 it also lists work waiting on you — a finish that could not be completed, and pull requests with failing checks or requested changes (with a **Follow up** action). Clicking an entry opens (or focuses, never duplicates) the offending project's own window — failed tasks land on the Tasks tab with the task deep-linked; agent issues focus the window on the Sessions tab, where the issue banner and Resume live above the session's terminal. When nothing is wrong, a clean empty state shows: "All clear — nothing needs your attention."
+What waits for you, in every project. See [Checks and Review](/docs/concepts/checks#inbox) for what lands here and when.
 
-The system tray's Needs-attention / Working / Idle sections route clicks the same way — a tray click for project A surfaces project A's window.
+- **Needs you** — agents that ask something, work that did not pass or could not be merged, failed tasks, work waiting for a finish action, and pull requests with failing checks or requested changes
+- **To review** — results you have not looked at yet
+- **Next** — the next useful step for a project: run its ready tasks, write one, or set up checks
 
-### Sort & layout
+An agent's question opens its session. A result opens its [review](#review) beside the list, which then has **Needs you**, **To review** and **Earlier**. <kbd>j</kbd> / <kbd>k</kbd> move, <kbd>e</kbd> marks a result reviewed, <kbd>Esc</kbd> leads back. The badge in the sidebar counts what needs you, or else what there is to review.
 
-Cards are auto-bucketed by activity rather than raw `position`: needs-attention → working → has-ready-tasks → idle. When the activity order diverges from the stored position order, a muted **`Sorted by activity`** label surfaces in the header so a manual reorder is still visible.
+### All sessions
 
-A `LayoutGrid` / `Rows3` toggle in the header switches between the default card grid and a compact list view (one ~46px row per project). The choice persists across reloads via `localStorage[wf-dashboard-layout]`.
+The **Sessions** page shows every running agent, chats included: project, task, agent, branch, for how long, the end of its live screen, and whether it is **Working** or it is **Your turn**. Those that need you come first. A click opens the session.
 
-### Project cards
+### All insights
 
-Each card carries:
+The **Insights** page has all the numbers over all projects: everything on Home, plus weekly, monthly and "vs lines" bars, commits, and tables of all projects and agents, with export to CSV or Markdown. See [Insights](/docs/concepts/insights#cross-project-insights-rollup) for what is aggregated.
 
-- Project name, color dot, current branch, and the active-agent badge
-- **Wildfire phase badge** — when a project's agent is looping in wildfire mode, the generic agent badge swaps for a compact `Wildfire · Execute` badge, so you can see at a glance which projects are autonomous and where they are in the loop
-- **Elapsed-time badge** — when the agent is running, a ticking `Ns / Nm / Nh Mm` counter sits next to the agent badge and flips to a warning color once it crosses 30 minutes
-- **Last-activity timestamp** — `Active now / 5m ago / 4h ago / 2mo ago` segment, derived from the most recent task `updated_at`
-- **Live PTY preview** — the latest non-blank terminal line, in monospace muted text, throttled to 4 Hz. A singleton subscription manager ref-counts the underlying `AgentService.SubscribeScreen` stream, so the dashboard opens at most one stream per project regardless of how many cards reference it.
-- **Current-task line** — `Working: <current task title>` (with a `Flame` icon) whenever the agent is actively running
-- **Shipped line** — a compact `+412 / −97 · 3 merges` line: lines added/removed and merge count over the dashboard's insights window, derived from the same fleet-insights fetch as the rollup card. Projects that shipped no code in the window omit the line entirely.
-- Task counts (Todo / In Dev / Done) and a progress bar
+## Adding a project
 
-When a project has any task with `status === 'done' && success === false`, the card flips into a **needs-attention** treatment: a red-tinted border, an `AlertTriangle` chip in the header, an `N failed` segment in the counts row, and a red segment in the progress bar.
+**Add Project** takes two steps:
 
-"Add Project" sits at the end of the grid as the entry point for the project wizard.
+1. **Project** — the folder (the picker opens by itself), a name, and the agent. Tick **I share this repository with others** for a repository you do not own: nothing is added to it that you could commit by accident, and finished work opens a pull request. It is the GUI twin of `watchfire init --work-repo`.
+2. **Sandbox** — whether this project's agents run in a [sandbox](/docs/concepts/sandboxing). *No sandbox* means they run with your permissions and with their own approval prompts turned off. Your global setting is preselected.
 
-## Add Project Wizard
+A folder that already has a `.watchfire/` directory is added at once, with the settings it has. Whether finished work is merged comes from **Settings → New projects**.
 
-A three-step wizard for adding new projects:
-
-### Step 1 — Project Info
-- Project name
-- Path (folder picker)
-- Git status (auto-detected)
-- Branch (auto-detected)
-
-### Step 2 — Git Configuration
-- Target branch
-- Auto-merge on completion
-- Delete branch after merge
-- Auto-start tasks
-- Coding agent — picker populated from the daemon's `SettingsService.ListAgents` RPC (Claude Code, Codex, opencode, Gemini, Copilot, Cursor, plus any future backends). Seeds `project.default_agent`.
-- **Work repository (leave no trace)** — for a repository you do not own or share with others: `.watchfire/` is hidden through `.git/info/exclude` instead of a committed `.gitignore` change, finished work opens a pull request, and worktrees live outside the checkout. The GUI twin of `watchfire init --work-repo`.
-
-### Step 3 — Project Definition
-- The rich [markdown editor](#rich-markdown-editor) for project context
-- Skip option for later
+A new project shows **Get started** until its first task is done: describe the project (write it, or let an agent do it), choose what work has to pass, write the first task, and run it. You can hide it.
 
 ## Project View
 
-Each project window is one project's cockpit. Since v11 "Hearth" it is **one row of tabs** — **Sessions**, **Tasks**, **Definition**, **Insights**, **Worktrees** — with **Secrets**, **Trash** and **Settings** as icons at the end of the row. A project opens on **Sessions**. A slim header carries the project name, the live run status (wildfire phase, current task, Stop), an "Open another project" affordance and a Settings shortcut (<kbd>Cmd</kbd>+<kbd>,</kbd>). The integrated terminal stays docked as a footer bar (toggle with <kbd>Cmd</kbd>+<kbd>`</kbd>) — see [Integrated Terminal](#integrated-terminal).
+A project has four tabs. The header carries the project name, the live run status (wildfire phase, current task, Stop) and, in its own window, a way to open another project. The integrated terminal stays docked as a footer bar (toggle with <kbd>Cmd</kbd>+<kbd>`</kbd>) — see [Integrated Terminal](#integrated-terminal).
 
-This replaces the v8–v10 split layout (agent chat on the left, a tabbed reference panel on the right) and its "focus chat" toggle. The old Branches and Logs sub-tabs of the chat pane are gone too: worktrees have their own [tab](#worktrees), and past sessions live in the Sessions tab's [History](#history).
+| Tab | Pages |
+|-----|-------|
+| [**Work**](#work) | The agents at work, the queue, ended sessions, and the selected terminal. A project opens here |
+| [**Review**](#review) | **Results** and **Insights** |
+| [**Plan**](#plan) | **Tasks** and **Definition** |
+| [**Settings**](#settings) | **General**, **Checks**, **Finished work**, **Secrets**, **Worktrees** and **Trash** |
 
-### Sessions
+### Work
 
 A **session** is an agent at work in the project. See [Sessions](/docs/concepts/sessions) for the model; this tab is where you start, follow and finish them.
 
@@ -143,11 +143,13 @@ A **session** is an agent at work in the project. See [Sessions](/docs/concepts/
   className="my-6 h-auto w-full rounded-xl border border-zinc-200 dark:border-zinc-800"
 />
 
-- **Toolbar** — **New session** on the left starts an interactive session. On the right, under *Automate*, sit the automated modes: [Wildfire](#wildfire) (fire-orange and confirm-gated), **Generate**, **Plan** and **Run All**. When the project has a workflow configured, a **lanes** control next to Run All picks how many ready tasks run at once (parallel Run All).
-- **Session list** — grouped *Interactive* (the project's chat, always the first row, plus sessions you started by hand) and *Automated* (task runs, Run All lanes, wildfire, Generate, Plan, and work waiting to be finished). Each row shows state, workspace (main checkout or branch), agent and slot, with **Stop**, **Resume** and **Finish…** where they apply. The list is resizable.
+- **Toolbar** — **New session** starts an interactive session. Under *Automate* sit the automated modes: [Wildfire](#wildfire) (confirm-gated), **Generate**, **Plan** and **Run All**. A **lanes** control next to Run All picks how many ready tasks run at once.
+- **Session list** — grouped *Interactive* (the project's chat, always the first row, plus sessions you started by hand) and *Automated* (task runs, Run All lanes, wildfire, Generate, Plan). Each row shows state, workspace (main checkout or branch), agent and slot, with **Stop**, **Resume** and **Finish…** where they apply. The list is resizable.
 - **Terminal** — the selected session's live terminal fills the right side; type into it to talk to that agent.
 
-The tab carries a count of sessions that are running or waiting to be finished, turning amber when one needs you (an approval prompt, a failed finish, a pull request with failing checks).
+The tab carries a count of sessions, turning amber when one needs you. A session says **Working** or **Your turn**; Claude Code and Codex report this themselves.
+
+**Drop files on a terminal.** Drag a picture or any file onto an agent's terminal, or paste a copied image into it, and the agent gets its path. Images from outside the project are first copied to `~/.watchfire/dropped/` (removed after a week), so this works for sandboxed agents too.
 
 #### New session
 
@@ -185,15 +187,17 @@ Work in a worktree ends with a [finish action](/docs/concepts/sessions#finish-ac
   className="my-6 h-auto w-full rounded-xl border border-zinc-200 dark:border-zinc-800"
 />
 
+In a project with [checks](/docs/concepts/checks), a hand-started session whose agent exits by itself is checked and merged, unless the project has a finish action of its own. A session you stop always waits for you.
+
 #### Pull requests and follow-ups
 
-Tasks and sessions whose finish opened a pull request carry a **PR badge** with its state, checks and review verdict, refreshed by the daemon through `gh`. A pull request with failing checks or requested changes is listed under Needs attention; **Follow up** opens a session on the pull request's own branch with the failing checks and review feedback as its prompt — finish it with **Push branch** to update the pull request.
+Tasks and sessions whose finish opened a pull request carry a **PR badge** with its state, checks and review verdict, refreshed by the daemon through `gh`. A pull request with failing checks or requested changes is listed in the Inbox under Needs you; **Follow up** opens a session on the pull request's own branch with the failing checks and review feedback as its prompt — finish it with **Push branch** to update the pull request.
 
 #### History
 
 Sessions that have ended stay listed under **History**, newest first — one row per conversation, with when it ended, how long it ran, the agent and the tokens it used (a resumed chat shows a "resumed N×" note instead of appearing twice). Picking one shows its transcript in place of the terminal, drawn as a conversation: your messages set apart like prompt lines, the agent's replies as formatted text with code blocks, and runs of tool calls folded into one line ("Bash ×3 · Read"). History is read from the session logs on disk, so it survives a daemon or app restart. Chats that were opened and closed without anything said are folded behind a "Show N empty chats" link.
 
-A past session has a **Resume** button: it starts a live session that continues that conversation, in the folder it ran in. Resume works for Claude Code sessions that left a transcript, and is refused with the reason when the folder is gone or there is no conversation to continue.
+A past session has a **Resume** button: it starts a live session that continues that conversation, in the folder it ran in. Resume works for Claude Code and (since v12) Codex sessions that left a transcript, and is refused with the reason when the folder is gone or there is no conversation to continue.
 
 <img
   src="/screenshots/session-history.webp"
@@ -205,20 +209,60 @@ A past session has a **Resume** button: it starts a live session that continues 
   className="my-6 h-auto w-full rounded-xl border border-zinc-200 dark:border-zinc-800"
 />
 
-### Wildfire
+#### Wildfire
 
-Autonomous [wildfire mode](/docs/concepts/agent-modes#wildfire) — the Execute → Refine → Generate loop — is a first-class control in the Sessions toolbar:
+Autonomous [wildfire mode](/docs/concepts/agent-modes#wildfire) — the Execute → Refine → Generate loop — is in the Work toolbar:
 
-- **Start** goes through a **confirm-before-start modal**: wildfire is autonomous, runs unattended, and spends tokens continuously, so there is no one-click start.
+- **Start** asks first: wildfire is autonomous, runs unattended, and spends tokens continuously, so there is no one-click start.
 - While running, the project header shows a live **phase stepper** — Execute → Refine → Generate with a flame pulsing on the active phase — plus the current task being worked and a **Stop** control.
-- A compact single-line variant (`Wildfire · Execute`) surfaces on mission-control cards/rows and in the mini-monitor, so the loop is visible from anywhere.
+- A compact variant (`Wildfire · Execute`) shows on Home and in the mini-monitor, so the loop is visible from anywhere.
 
-The control drives the same gRPC surface as the TUI (`StartAgent` with `mode = "wildfire"`, phase read from `AgentStatus.wildfire_phase`) — GUI and TUI wildfire are the same daemon feature. Wildfire stays single-lane.
+GUI and TUI wildfire are the same daemon feature. Wildfire stays single-lane.
 
-### Tasks
+### Review
 
+**Results** is this project's part of the Inbox, plus what you reviewed earlier. A result opens the same review here and in the Inbox:
 
-The Tasks tab is the queue: tasks grouped by status (Draft, Ready, Done) with search, filters, a "New Task" button, and **Import** — which lists the repository's GitHub issues (through `gh`) and turns the ones you check into tasks, as drafts by default. A pull request opened for an imported task closes its issue. Running work is followed in the [Sessions](#sessions) tab, not here. Each row shows a compact agent badge when its `agent` field overrides the project default. Active rows ("In Development" / "Todo") carry a `GripVertical` handle on the left for drag-to-reorder; the row body itself stays click-to-open so a single click still launches the edit modal. The "Failed" and "Done" groups render non-sortable rows.
+- how the task's [checks](/docs/concepts/checks) did, with the output of those that failed
+- a highlighted diff, side by side when there is room. Click a line number to comment on that line
+- **Request changes**, which sends your comments to an agent
+- mark it reviewed, retry, undo its merge, merge work that did not pass, or discard it
+- start [your app on this task's work](/docs/concepts/checks#run-the-app-on-a-tasks-work), if the project has a run command
+
+Clicking a done task under Plan opens its review as well. (Before v12 this was the task's Inspect tab.) Before the merge, diffs are computed as `<merge-base>...HEAD` on the task's branch; afterwards from the merge commit. They are capped at 10 000 lines.
+
+#### Insights
+
+A view of this project's agent activity. It leads with **sessions** — one agent run each: a chat, a hand-started session, a task run, a wildfire phase — counted from the session logs, so work that never became a task is counted too. **Export** writes a CSV or Markdown report of the project's tasks.
+
+<img
+  src="/screenshots/insights.webp"
+  alt="Insights tab showing sessions run, lines changed, tokens spent and agent time, the sessions-per-day calendar, the agent breakdown and task durations"
+  width="2000"
+  height="1529"
+  loading="lazy"
+  decoding="async"
+  className="my-6 h-auto w-full rounded-xl border border-zinc-200 dark:border-zinc-800"
+/>
+
+- **Headline KPIs** — **Sessions run** (interactive / automated), **Lines changed** (added / removed), **Tokens spent** and **Agent time**
+- **Second row** — tasks done, success rate and merge rate
+- **Sessions per day** — a calendar grid: one square per day, a column per week, shaded by how many sessions ended that day. Weekly, monthly and "vs lines" views use bars.
+- **Code-churn-by-day** — lines added stacked over lines removed, per day
+- **Agent breakdown** — sessions, tokens, commits and net lines per backend
+- **Duration histogram** — distribution of session durations
+
+Tokens are summed from each session's transcript when it ends. Claude Code and Codex transcripts carry usage, so the page says how many sessions the total is built from when it is not all of them. Code figures carry the same **"based on N of M"** caption. A selector picks `7d` / `30d` / `90d` / `All`, and the choice is remembered.
+
+See the [Insights concept page](/docs/concepts/insights) for the per-session and per-task records and how the rollup composes.
+
+### Plan
+
+#### Tasks
+
+The queue: tasks grouped by status with search, filters, **New Task**, **Quick Add** for several at once, and **Import** — which lists the repository's GitHub issues (through `gh`) and turns the ones you check into tasks, as drafts by default. A pull request opened for an imported task closes its issue.
+
+Running work is followed under [Work](#work), not here. A row shows an agent badge when its `agent` field overrides the project default, and what the task is waiting for when it [depends on others](/docs/concepts/checks#task-dependencies). Active rows can be dragged to reorder.
 
 <img
   src="/screenshots/task-list.webp"
@@ -230,18 +274,9 @@ The Tasks tab is the queue: tasks grouped by status (Draft, Ready, Done) with se
   className="my-6 h-auto w-full rounded-xl border border-zinc-200 dark:border-zinc-800"
 />
 
-Opening a task brings up the task editor — title, prompt, acceptance criteria, status, and an agent picker with a leading **Project default** option. The `prompt` and `acceptance_criteria` fields use the rich [markdown editor](#rich-markdown-editor); the title stays a plain input. The form preserves its contents during background polling, so edits aren't lost when the task list refreshes.
+Opening a task that is not done brings up the task editor — title, prompt, acceptance criteria, status, and an agent picker with a leading **Project default** option. The `prompt` and `acceptance_criteria` fields use the rich [markdown editor](#rich-markdown-editor). A done task opens its [review](#review) instead.
 
-The task modal also carries an **Inspect** tab — done tasks land on it directly — rendering the task's diff as an inline file-by-file viewer:
-
-- **Pre-merge** — diffs are computed as `<merge-base>...HEAD` on the task's branch (recorded on the task the first time it runs).
-- **Post-merge** — the diff is reconstructed by locating the merge commit via `git log --grep`.
-- **Output** — a structured `FileDiffSet`, `cap at 10000 lines`.
-- **Cache** — results are cached at `~/.watchfire/diff-cache/<project_id>/<task_number>.json`.
-
-Backed by the `internal/daemon/diff` package.
-
-### Definition
+#### Definition
 
 The project definition — the persistent context every agent reads before starting work — edited in the rich [markdown editor](#rich-markdown-editor) with debounced autosave. Use it for architecture, key files, conventions, and constraints.
 
@@ -255,93 +290,43 @@ The project definition — the persistent context every agent reads before start
   className="my-6 h-auto w-full rounded-xl border border-zinc-200 dark:border-zinc-800"
 />
 
-### Insights
-
-A per-project view of agent activity. Since v11 it leads with **sessions** — one agent run each: a chat, a hand-started session, a task run, a wildfire phase — counted from the session logs, so work that never became a task is counted too. The tab header carries an `<ExportPill>` that opens the export dialog scoped to the current project (CSV or Markdown via `InsightsService.ExportReport`; exports still report tasks).
-
-<img
-  src="/screenshots/insights.webp"
-  alt="Insights tab showing sessions run, lines changed, tokens spent and agent time, the sessions-per-day calendar, the agent breakdown and task durations"
-  width="2000"
-  height="1529"
-  loading="lazy"
-  decoding="async"
-  className="my-6 h-auto w-full rounded-xl border border-zinc-200 dark:border-zinc-800"
-/>
-
-Layout, top to bottom:
-
-- **Headline KPIs** — **Sessions run** (interactive / automated), **Lines changed** (added / removed), **Tokens spent** and **Agent time**
-- **Second row** — tasks done, success rate and merge rate
-- **Sessions per day** — a calendar grid: one square per day, a column per week, shaded by how many sessions ended that day. Weekly, monthly and "vs lines" views keep bars.
-- **Code-churn-by-day** — lines added stacked over lines removed, per day
-- **Agent breakdown** — sessions, tokens, commits and net lines per backend
-- **Duration histogram** — distribution of session durations
-
-Tokens are summed from each session's transcript when it ends; only Claude Code transcripts carry usage today, so the tab says how many sessions the total is built from when it is not all of them. Code surfaces carry the same honest **"based on N of M"** caption.
-
-The header includes a window selector with `7d` / `30d` / `90d` / `All` options. It opens on **All** (per-day view); a window you pick is remembered via `localStorage[wf-insights-window]`.
-
-See the [Insights concept page](/docs/concepts/insights) for the underlying metrics package, the per-session and per-task records, and how the rollup composes.
-
-### Worktrees
-
-Every worktree Watchfire made for the project — folder, branch, task and merge status. Worktrees a running session is working in are marked, and merge and remove are disabled for them. Inline actions merge a branch into the checked-out branch, remove a worktree, or **prune** worktrees whose folder no longer exists. Branches whose worktree is already gone are listed underneath, so they can still be merged or deleted. Replaces the pre-v11 Branches sub-tab.
-
-### Secrets
-
-Agent-readable instructions for accessing external services — CLI tools that need to be authenticated, environment variables, API keys, and where to find them.
-
-<img
-  src="/screenshots/project-secrets.webp"
-  alt="Secrets view with its Markdown editor for setup instructions, shown empty"
-  width="2000"
-  height="1529"
-  loading="lazy"
-  decoding="async"
-  className="my-6 h-auto w-full rounded-xl border border-zinc-200 dark:border-zinc-800"
-/>
-
-### Trash
-
-Soft-deleted tasks live here until you restore or permanently delete them.
-
-<img
-  src="/screenshots/project-trash.webp"
-  alt="Project Trash tab in its empty state"
-  width="2000"
-  height="1529"
-  loading="lazy"
-  decoding="async"
-  className="my-6 h-auto w-full rounded-xl border border-zinc-200 dark:border-zinc-800"
-/>
-
 ### Settings
 
-Per-project configuration — name, color (which propagates everywhere instantly), default agent, and the automation toggles for auto-merge, auto-delete branches, and auto-start tasks. The Danger Zone unregisters the project; no files are deleted.
+<kbd>Cmd</kbd>+<kbd>,</kbd> opens it.
 
-The **Workflow** section (v11, hidden against an older daemon) sets how sessions branch, where they work and how they finish — the GUI twin of [`watchfire workflow`](/docs/commands/workflow):
+#### General
+
+Name, color, the agent that runs this project's tasks, the [sandbox](/docs/concepts/sandboxing) (**Like the global setting**, **On** or **Off**), how many tasks Run All works on at the same time, and whether to mute notifications about this project. **Remove from Watchfire** unregisters the project; files, branches and tasks stay in the folder.
+
+#### Checks
+
+The commands finished work must pass, how many minutes each may take, an optional **reviewing agent**, and the **run command** that starts your app from a review. Watchfire can suggest checks from your build files. The CLI twin is [`watchfire checks`](/docs/commands/checks).
+
+#### Finished work
+
+One choice for what happens **when a task is finished** — with checks, once the work has passed them: merge it, open a pull request, push its branch, ask you, or keep its branch, with or without the worktree. The rest is the GUI twin of [`watchfire workflow`](/docs/commands/workflow):
 
 | Field | Meaning |
 |-------|---------|
-| **When done** | The project's [finish action](/docs/concepts/sessions#finish-actions): ask, open PR, push, merge, keep branch, keep worktree — or the legacy auto-merge path. Setting one overrides the Auto-merge / Auto-delete toggles. |
-| **Open PRs as draft** | Open pull requests as drafts |
-| **Base ref** | Where new branches start, e.g. `upstream/main` (fetched first) |
-| **Branch name template** | `{number}` `{slug}` `{issue}` `{id}`; default `watchfire/{number}-{slug}` |
-| **Push remote** / **PR base repo** / **PR base branch** | Where branches are pushed and which repository and branch pull requests target — for fork workflows |
-| **Worktree root** | Create worktrees outside the project |
+| **Delete the branch once merged** | Shown when finished work is merged |
+| **Open as draft** | Open pull requests as drafts |
+| **Push to**, **Repository**, **Into branch** | Where branches are pushed and which repository and branch pull requests target — for fork workflows |
+| **Start from** | Where new branches start, e.g. `upstream/main` |
+| **Branch name** | A template with `{number}` `{slug}` `{issue}` `{id}` |
+| **Folder for worktrees** | Create worktrees outside the project |
 | **Setup command** | Runs once in each new worktree before the agent starts |
-| **Max parallel** | Default lanes for parallel Run All |
 
-<img
-  src="/screenshots/project-settings.webp"
-  alt="Project settings showing name, color picker, agent dropdown, automation toggles and the Workflow section"
-  width="2000"
-  height="1529"
-  loading="lazy"
-  decoding="async"
-  className="my-6 h-auto w-full rounded-xl border border-zinc-200 dark:border-zinc-800"
-/>
+#### Secrets
+
+Agent-readable instructions for accessing external services — CLI tools that need to be authenticated, environment variables, API keys, and where to find them. See [Secrets](/docs/concepts/secrets).
+
+#### Worktrees
+
+Every worktree Watchfire made for the project — folder, branch, task and merge status. Worktrees a running session is working in are marked, and merge and remove are disabled for them. Inline actions merge a branch into the checked-out branch, remove a worktree, or **prune** worktrees whose folder no longer exists. Branches whose worktree is already gone are listed underneath, so they can still be merged or deleted.
+
+#### Trash
+
+Soft-deleted tasks live here until you restore or permanently delete them.
 
 ## Rich Markdown Editor
 
@@ -352,15 +337,15 @@ The **Workflow** section (v11, hidden against an older daemon) sets how sessions
 | **View modes** | Source ⇄ split ⇄ preview toggle |
 | **Toolbar** | Bold, italic, inline code, link, heading, bullet list |
 | **Shortcuts** | <kbd>Cmd</kbd>/<kbd>Ctrl</kbd>+<kbd>B</kbd> (bold), <kbd>Cmd</kbd>/<kbd>Ctrl</kbd>+<kbd>I</kbd> (italic) |
-| **Surfaces** | Project Definition tab, the Add Project wizard's definition step, and the task modal's `prompt` + `acceptance_criteria` fields |
+| **Surfaces** | A project's Definition page and the task editor's `prompt` + `acceptance_criteria` fields |
 
-Short fields like the task title stay plain inputs, and each surface keeps its existing save semantics (the Definition tab's debounced autosave, the wizard's Skip path, the task modal's create/update flow).
+Short fields like the task title stay plain inputs, and each surface keeps its existing save semantics (debounced autosave for the definition, the create/update flow in the task editor).
 
 ## Mini Monitor
 
 An always-on-top floating mini-window for a glanceable, ambient view of the whole fleet — keep it in a screen corner while working elsewhere. Open it from **Window → Mini Monitor** (<kbd>Cmd</kbd>/<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd>) or the sidebar's "Mini Monitor" button.
 
-- **One compact row per project**, activity-sorted: a status dot that pulses when the agent is working, the project name, and a one-line status — what the agent is doing (task title, chat, or `Wildfire · <phase>`), a red needs-attention flag, or the ready/idle task counts.
+- **One compact row per project**, activity-sorted: a status dot that pulses when the agent is working, the project name, and a one-line status — what the agent is doing (task title, chat, or `Wildfire · <phase>`), a red needs-attention flag from the Inbox, or the ready/idle task counts.
 - **Click-through** — clicking a row opens (or focuses) that project's own window.
 - **Floats everywhere** — always-on-top and visible over fullscreen spaces; small by default (320×460, min 240×200), with its geometry persisted like every other window.
 - **Read-only and cheap** — it never plays sounds or shows toasts (the home window is the sole notifier), and it's excluded from the window-cycle shortcut.
@@ -386,7 +371,9 @@ The footer bar expands upward into a resizable bottom panel. Drag the top edge t
 | **Nerd Font support** | Rich terminal rendering with icons and glyphs |
 | **Session cleanup** | Sessions persist across panel collapse; closing a tab (X) or the window tears down only that window's sessions |
 
-This is a general-purpose shell — use it for running builds, git commands, or anything else without leaving the GUI. The session terminals in the Sessions tab stream the coding agents' output from the daemon and are a separate interface.
+The shell it starts is chosen under **Settings → General → Terminal shell**. Since v12 you can drop files on it, or paste an image, to insert their path.
+
+This is a general-purpose shell — use it for running builds, git commands, or anything else without leaving the GUI. The session terminals in the Work tab stream the coding agents' output from the daemon and are a separate interface.
 
 ## Task Status Display
 
@@ -400,49 +387,40 @@ This is a general-purpose shell — use it for running builds, git commands, or 
 
 ## Global Settings
 
-Open Settings from the bottom of the home-window sidebar — or from a project window's header gear (<kbd>Cmd</kbd>+<kbd>,</kbd>), which opens it without leaving the window. It manages app-wide preferences: appearance, the defaults applied to every new project, and the per-backend binary paths the daemon should use to launch agents.
+Open Settings from the bottom of the home-window sidebar, or with <kbd>Cmd</kbd>+<kbd>,</kbd>. In a project window the same shortcut opens the project's settings.
 
-The surface uses a macOS-style two-pane layout: the left sidebar lists eight categories (Appearance, Defaults, Agent Paths, Notifications, Integrations, Inbound, Updates, About), the right pane shows only the selected category. A search box at the top filters categories AND surfaces individual matching controls with category breadcrumbs — clicking a result navigates to the category and pulses the matching field for ~1.5 seconds. `Cmd/Ctrl+F` focuses search, `Esc` clears, `Up`/`Down`/`Enter` navigate. Existing deep-link routes (`#integrations` etc.) still work.
+The search box finds pages and single settings; clicking a result opens its page and highlights the field. <kbd>Cmd</kbd>/<kbd>Ctrl</kbd>+<kbd>F</kbd> focuses it, <kbd>Esc</kbd> clears it.
 
-<img
-  src="/screenshots/global-settings.webp"
-  alt="Global Settings on the Integrations pane, with the Telegram bot bridge configured"
-  width="2000"
-  height="1529"
-  loading="lazy"
-  decoding="async"
-  className="my-6 h-auto w-full rounded-xl border border-zinc-200 dark:border-zinc-800"
-/>
-
-| Section | Content |
-|---------|---------|
-| **Appearance** | Theme (System / Light / Dark) |
-| **Defaults** | Automation toggles for new projects, plus the **default coding agent** used when a project hasn't chosen one. Includes an **"Ask per project"** option that forces `watchfire init` to prompt every time. |
-| **Agents** | Per-backend binary paths — `claude`, `codex`, `opencode`, `gemini`, `copilot`, `cursor-agent`. Leave blank to fall back to `PATH` and common install locations. Also shows auto-detection status and install instructions for each backend. |
-| **Notifications** | Notification preferences — master toggle, per-event toggles (`TASK_FAILED`, `RUN_COMPLETE`, `WEEKLY_DIGEST`), sounds + volume, quiet hours, and a per-project mute list. See below. |
-| **Integrations** | Outbound adapters (webhook, Slack, Discord, GitHub auto-PR) plus the **Inbound** subsection covering the HTTP server, per-provider secrets, and per-provider URLs. See below. |
-| **Updates** | **Check on startup**, check frequency (daily / weekly), and **Auto-download**. Since 10.3.0 the updater honours all three: with Auto-download off a check only shows the "vX is available" banner and nothing is fetched until you click **Download**; with Check on startup off there is no launch-time check. **Check Now** always checks on demand. Changes apply to the next check without a restart. |
+| Page | Content |
+|------|---------|
+| **General** | Theme (System / Light / Dark), the shell the integrated terminal starts, and updates: when to look for them, whether to download them automatically, **Look now**, and the version. With automatic downloads off, a check only shows the "vX is available" banner and nothing is fetched until you click **Download**. |
+| **Agents** | The **agent for new projects** (or *Ask for each project*), the global **[Sandbox](/docs/concepts/sandboxing)** setting — off by default since v12 — and, under *Programs*, whether each agent was found and a path to use instead. |
+| **New projects** | What a project starts with: merge finished work, delete branches once merged. |
+| **Notifications** | What to notify about, the weekly digest, sounds and quiet hours. See below. |
+| **Integrations** | Telegram, GitHub, Slack, Discord and webhooks, and commands coming in. See below. |
+| **MCP server** | Install Watchfire's [MCP server](/docs/components/mcp-server) in other coding agents. |
 
 ### Notification Preferences
 
-{/* TODO: capture global-settings-notifications.png on a Beacon GUI */}
-
-The Notifications panel reads and writes the `defaults.notifications` section of `~/.watchfire/settings.yaml`. Every toggle below is gated through `models.ShouldNotify` on the daemon, so changes take effect on the next event without a restart.
+These settings live in the `defaults.notifications` section of `~/.watchfire/settings.yaml`. Changes take effect on the next event without a restart.
 
 | Control | Default | Notes |
 |---------|---------|-------|
-| **Master toggle** | **On** | Top-level kill switch — turning it off silences every event kind without losing per-event preferences. |
-| **Per-event toggles** | `TASK_FAILED` on, `RUN_COMPLETE` on, `WEEKLY_DIGEST` **off** | One row per event kind. The weekly digest is the only event that defaults off — opt in to start receiving the rendered Markdown report at `~/.watchfire/digests/<YYYY-MM-DD>.md`. |
-| **Sounds** | On | Master sounds toggle. When on, the renderer plays `assets/sounds/task-{done,failed}.wav` while it has focus and the OS toast is sent silent — exactly one cue per event. |
-| **Volume slider** | 100% | Linear 0–100 scale applied to renderer-side audio. Has no effect on OS toast sounds when the renderer is backgrounded (those follow OS volume). |
-| **Quiet hours** | **Off** | Optional time window (start/end, local time, DST-stable). When enabled and inside the window, `models.ShouldNotify` returns false for everything except hard failures. |
-| **Per-project mute** | None | Per-project chip list — projects added here are skipped by `ShouldNotify` regardless of other toggles. Useful for noisy long-running projects. |
+| **Notifications** | **On** | Turning it off silences every event without losing the choices below. |
+| **When a task fails or waits for you** | On | `TASK_FAILED` |
+| **When a run is over** | On | `RUN_COMPLETE` |
+| **Send a summary of the week** | **Off** | `WEEKLY_DIGEST`, on a schedule you pick. The Markdown report is written to `~/.watchfire/digests/<YYYY-MM-DD>.md`. |
+| **Sounds** | On | Played while the app has focus, with the OS toast sent silent — exactly one cue per event. |
+| **Volume** | 100% | Applies to sounds the app plays. OS toast sounds follow the OS volume. |
+| **Quiet hours** | **Off** | Optional time window (start/end, local time, DST-stable). |
 
-With multiple windows open, each toast and sound still fires **exactly once** — the home window is the sole notifier. Clicking a `TASK_FAILED` / `RUN_COMPLETE` toast (or a tray Notifications submenu entry) opens or focuses the originating project's **own** window and routes to the task; `WEEKLY_DIGEST` clicks surface the home window.
+To mute one project, use **Mute notifications** in that project's Settings → General.
+
+With multiple windows open, each toast and sound still fires **exactly once** — the home window is the sole notifier. Clicking a notification opens or focuses the project it is about; the weekly digest opens in the home window.
 
 ### Integrations
 
-The Integrations panel renders as `gui/src/renderer/src/views/Settings/IntegrationsSection.tsx`, with one detail panel per adapter and a separate **Inbound** subsection driven by `gui/src/renderer/src/views/Settings/InboundSection.tsx`.
+The Integrations page has one detail panel per adapter, the [Telegram bridge](/docs/concepts/telegram), and the settings for commands coming in from Slack, Discord and Git hosts.
 
 #### Outbound
 
@@ -461,8 +439,8 @@ The Inbound subsection drives the HTTP server documented in [Integrations → In
 
 - **Listening pill** — polled every 5 seconds; reflects whether the server is bound and the last error if not
 - **`ListenAddr`** — editable bind address, defaults to `127.0.0.1:8765`. A **Restart** button next to the field re-binds the server when changed.
-- **`PublicURL`** — used to construct the per-provider URLs the **Copy as Discord URL** / **Copy as GitHub URL** / **Copy as Slack URL** / **Copy as Webhook URL** buttons offer
-- **Per-provider secret inputs** — four write-only fields, one per upstream (Discord public key, GitHub HMAC secret, Slack signing secret, generic webhook HMAC secret). Empty disables the corresponding handler so it returns `503`.
+- **`PublicURL`** — used to construct the per-provider URLs the **Copy as … URL** buttons offer
+- **Per-provider secret inputs** — write-only fields for GitHub, GitLab, Bitbucket, Slack and Discord (GitLab and Bitbucket since v12). Empty disables the corresponding handler so it returns `503`.
 - **Last-delivery timestamps** — one per provider, updated whenever the daemon successfully verifies an inbound request, so it's obvious at a glance which providers are actually wired through
 
-The whole subsection mirrors the new TUI **Inbound** tab inside the [Integrations overlay](/docs/components/cli#integrations-overlay-ctrli).
+The whole subsection mirrors the TUI **Inbound** tab inside the [Integrations overlay](/docs/components/cli#integrations-overlay-ctrli).

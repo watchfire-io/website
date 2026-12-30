@@ -51,10 +51,10 @@ const ROWS: Row[] = [
     axis: "Sandbox",
     description: "OS-level process sandbox",
     cells: [
-      { label: "Seatbelt / Landlock", state: "positive" },
+      { label: "Optional, off by default", state: "neutral" },
       { label: "No", state: "negative" },
-      { label: "No", state: "negative" },
-      { label: "No", state: "negative" },
+      { label: "Yes, by default", state: "positive" },
+      { label: "Optional", state: "neutral" },
       { label: "Cloud VM", state: "neutral" },
       { label: "Vendor VM", state: "neutral" },
     ],

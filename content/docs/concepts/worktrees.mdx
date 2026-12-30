@@ -14,7 +14,8 @@ When a task starts, the daemon:
 1. Creates a new branch for it (by default `watchfire/<task_number>`, or from a [branch template](#managed-workspaces))
 2. Creates a worktree for that branch (by default under `.watchfire/worktrees/`)
 3. Runs the agent inside this worktree, not the main working tree
-4. When the work is done, applies the finish action — by default, merges the branch back into the branch checked out in the project
+4. When the work is done, runs the project's [checks](/docs/concepts/checks) in the same worktree, if it has any
+5. Applies the finish action — by default, merges the branch back into the branch checked out in the project
 
 ```
 your-project/
@@ -43,14 +44,14 @@ Not every session needs a worktree. A session started in the **main checkout** (
 
 ## Managed workspaces
 
-A task uses a **managed workspace** when the project sets any of the v11 workflow settings — `finish_action`, `branch_template`, `worktree_root` or `base_ref` — or the task is a session or has its own finish action. Set them with [`watchfire workflow`](/docs/commands/workflow) or the Workflow section of project settings. With none set, the project behaves exactly as in v10.
+A task uses a **managed workspace** when the project sets any of the v11 workflow settings — `finish_action`, `branch_template`, `worktree_root` or `base_ref` — or the task is a session or has its own finish action. Set them with [`watchfire workflow`](/docs/commands/workflow) or under Settings → Finished work in the app. With none set, the project behaves exactly as in v10.
 
 | Setting | What it does |
 |---------|--------------|
 | `branch_template` | Branch name from `{number}`, `{slug}`, `{issue}`, `{id}`; default `watchfire/{number}-{slug}`. Sanitised into a valid ref |
 | `base_ref` | Where new branches start, e.g. `upstream/main`. Fetched (best-effort) first; empty = the current HEAD |
-| `worktree_root` | Where worktrees live. Empty = `<project>/.watchfire/worktrees/<NNNN>-<slug>`; set = `<root>/<project_id>/<NNNN>-<slug>` (`~` expands). A worktree outside the project is added to the sandbox's writable paths |
-| `setup_command` | Runs once per new worktree, inside the sandbox and the session terminal, before the agent starts (e.g. `pnpm install`). A failing setup stops the start and is retried next time |
+| `worktree_root` | Where worktrees live. Empty = `<project>/.watchfire/worktrees/<NNNN>-<slug>`; set = `<root>/<project_id>/<NNNN>-<slug>` (`~` expands). If the project uses the sandbox, a worktree outside the project is added to its writable paths |
+| `setup_command` | Runs once per new worktree in the session terminal, under the project's sandbox setting, before the agent starts (e.g. `pnpm install`). A failing setup stops the start and is retried next time |
 
 **Recorded once.** The branch and worktree path are assigned the first time a task runs and stored on the task (`branch`, `worktree_path`). They are never recomputed — renaming the task or resetting task numbers cannot repoint them — and a retry after the worktree was removed re-attaches the recorded branch instead of recreating it.
 
@@ -58,7 +59,9 @@ A session can also start from any branch: New session → New worktree → **Sta
 
 ## Merge Behavior
 
-When a task completes and its finish action is merge (the default without workflow settings):
+In a project with [checks](/docs/concepts/checks), the target branch is first merged into the task's branch, in its own worktree, and the checks run there. Watchfire then lands exactly the commit that passed. A conflict or a failing check goes back to the agent for up to three attempts, after which the task waits for you and the run goes on.
+
+In a project without checks, when a task completes and its finish action is merge (the default without workflow settings):
 
 1. The daemon merges the worktree branch into the currently checked-out branch
 2. If the merge succeeds, the worktree and branch are cleaned up
@@ -67,13 +70,13 @@ When a task completes and its finish action is merge (the default without workfl
    - The chain stops (in Start All / Wildfire mode) to prevent cascading failures
    - You need to resolve the conflict manually
 
-Since 11.0.0 a merge is **refused while the checkout has uncommitted tracked changes**, instead of resetting them away. Other finish actions — open a pull request, push, keep the branch or worktree, discard — are described under [Sessions](/docs/concepts/sessions#finish-actions). If a pull request or push cannot be completed, the work stays exactly where it is; it is never merged locally instead.
+A merge is **refused while the checkout has uncommitted tracked changes** (with checks: only if it would touch those files), so your edits are never reset. Other finish actions — open a pull request, push, keep the branch or worktree, discard — are described under [Sessions](/docs/concepts/sessions#finish-actions). If a pull request or push cannot be completed, the work stays exactly where it is; it is never merged locally instead.
 
-To review the changes a task produced before (or after) the merge, open the [Inspect tab](/docs/components/gui#inspect) in the GUI or press `d` in the [TUI](/docs/components/cli).
+To look at what a task changed, before or after the merge, open its [review](/docs/concepts/checks#review): in the app's Inbox or the project's Review tab, with `d` in the [TUI](/docs/components/cli), or with [`watchfire review <n>`](/docs/commands/review). A merge can be undone there too, with a new commit.
 
-## The Worktrees tab
+## The Worktrees page
 
-The GUI's **Worktrees** tab (it replaced Branches in 11.0.0) lists every worktree Watchfire made for the project — folder, branch, task and merge status — marks the ones a running session is working in (merge and remove are disabled for those), and lets you merge, remove or prune. Branches whose worktree is already gone are listed underneath so they can still be merged or deleted.
+**Settings → Worktrees** in a project window lists every worktree Watchfire made for the project — folder, branch, task and merge status — marks the ones a running session is working in (merge and remove are disabled for those), and lets you merge, remove or prune. Branches whose worktree is already gone are listed underneath so they can still be merged or deleted.
 
 ## Why Worktrees?
 
@@ -94,8 +97,8 @@ Since each task branches from the same point, merges are straightforward. Watchf
 
 ### Easy Rollback
 
-If a task produces bad results, you can simply discard the branch. Your main branch is never modified until a successful merge.
+If a task produces bad results, you can simply discard the branch. Your main branch is never modified until a successful merge, and [`watchfire review undo <n>`](/docs/commands/review#review-undo) reverts one that already happened.
 
 ## Pruning
 
-The daemon periodically detects and cleans orphaned worktrees — worktrees that exist on disk but are no longer associated with an active task. Prune by hand from the Worktrees tab.
+The daemon periodically detects and cleans orphaned worktrees — worktrees that exist on disk but are no longer associated with an active task. Prune by hand from the Worktrees page.

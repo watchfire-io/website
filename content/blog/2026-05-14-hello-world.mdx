@@ -6,6 +6,10 @@ tags: ["announcements", "release"]
 author: "Nuno Coração"
 ---
 
+<Callout type="warn" title="Update, December 2026">
+Since v12.0.0 the sandbox is **off by default** on new installs. Unless you turn it on, agents run with your permissions. Where this post says that agents are sandboxed, read it as "with the sandbox on". See [Sandboxing](/docs/concepts/sandboxing) for how it works today.
+</Callout>
+
 Welcome to the Watchfire blog. We are building a remote control for AI coding agents: a daemon that takes clear specs, scopes them into tasks, and runs each one inside a sandboxed git worktree so the work stays reviewable. The full story, the architecture, and the install guide live in [the docs](/docs), and the source is on [GitHub](https://github.com/watchfire-io/watchfire).
 
 This post ships alongside v7.1.0 Forge. Forge focuses on the rough edges of long sessions: the chat input no longer drops keystrokes during heavy agent output, mode switches surface a quick toast so you can confirm where you landed, and the prompt is visible the whole way through a task instead of disappearing once execution starts. Small fixes, but they make Wildfire mode feel a lot less like an experiment.

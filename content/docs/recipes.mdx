@@ -61,19 +61,23 @@ suite in one task.
    status: ready
    ```
 
-   Setting `status: ready` is what triggers the agent — with
-   `auto_start_tasks: true` (the default), the daemon picks it
-   up immediately.
+2. **Run it.** `status: ready` puts the task in the queue; it
+   does not start an agent. Start it with `watchfire run 1`, with
+   `s` in the TUI, or from the project's Plan tab in the GUI. The
+   agent's terminal is on the TUI's Sessions tab and the GUI's
+   Work tab.
 
-2. **Watch it run.** Launch the TUI with `watchfire` (no args)
-   and switch to the **Chat** tab on the right to stream the
-   live agent output. Or, in the GUI, open the project and
-   the Chat panel docks the same stream.
+3. **Review the result.** When the task is `done`, it shows up in
+   the [Inbox](/docs/concepts/checks#inbox). Press `d` on the task
+   in the TUI, open it from the GUI's Review tab, or run
+   `watchfire review 1 --diff`. With auto-merge on, the work has
+   already landed by then; `watchfire review undo 1` reverts it.
+   To have the test suite decide before the merge, make it a
+   [check](/docs/commands/checks) first:
 
-3. **Review the diff.** When the agent flips the task to
-   `done`, open the [Inspect tab](/docs/components/gui#inspect)
-   in the GUI or press `d` on the task in the TUI to see the
-   file-by-file diff before the auto-merge lands.
+   ```bash
+   watchfire checks add test "npm test"
+   ```
 
 ### What you'll see
 
@@ -185,19 +189,24 @@ narrow, sequenced tasks instead of one mega-PR.
    status: draft
    ```
 
-3. **Sequence them.** Tasks 1 and 2 can land in either order
-   (different files). Task 3 must come after both. Task 4 must
-   come last. The simplest serialisation is to start with only
-   tasks 1 and 2 in `ready`, then promote 3 once they merge,
-   then 4. Run with [`watchfire run all`](/docs/commands/run#all-ready-tasks)
-   when the queue is what you want.
+3. **Sequence them.** Task 2 builds on the package from task 1,
+   task 3 needs both, and task 4 must come last. Say so with
+   [`depends_on`](/docs/concepts/checks#task-dependencies): `[1]`
+   on task 2, `[1, 2]` on task 3 and `[3]` on task 4. Then set
+   all four to `ready` and run
+   [`watchfire run all`](/docs/commands/run#all-ready-tasks). Each
+   task starts once the work it needs has landed. To look at each
+   step before the next one starts, promote them to `ready` one
+   by one instead.
 
 ### What you'll see
 
-Each task gets its own `watchfire/<n>` branch and worktree.
-When auto-merge runs, the daemon refuses to chain after a merge
-conflict — that's the cue to fix the conflict by hand before
-promoting the next task.
+Each task gets its own `watchfire/<n>` branch and worktree. In
+a project with [checks](/docs/concepts/checks), work that fails
+them or conflicts goes back to the agent, and if that does not
+help, the task waits for you and the tasks that depend on it are
+held back. Without checks, a merge conflict ends the run — that's
+the cue to fix the conflict by hand before running the rest.
 
 ### When to use this
 
@@ -254,7 +263,17 @@ useful work instead of slop.
      - Tests live next to source as `*.test.ts`
    ```
 
-2. **Launch Wildfire.**
+2. **Set the bar.** Nobody is watching while Wildfire merges, so
+   give it [checks](/docs/concepts/checks) to pass. Agents also
+   run with your permissions unless you turn the
+   [sandbox](/docs/concepts/sandboxing) on:
+
+   ```bash
+   watchfire checks suggest --apply
+   watchfire sandbox on
+   ```
+
+3. **Launch Wildfire.**
 
    ```bash
    watchfire wildfire
@@ -265,7 +284,7 @@ useful work instead of slop.
    new tasks toward the definition). The first iteration on a
    brownfield project is usually Generate.
 
-3. **What the first three generated tasks might look like.**
+4. **What the first three generated tasks might look like.**
    Output varies, but a good definition produces titles like:
 
    - `Add tests for src/routes/users.ts`
@@ -276,14 +295,14 @@ useful work instead of slop.
    prompt and acceptance criteria, then promotes them to
    `ready`.
 
-4. **Stop when satisfied.** Press <kbd>Ctrl</kbd>+<kbd>C</kbd>
+5. **Stop when satisfied.** Press <kbd>Ctrl</kbd>+<kbd>C</kbd>
    to end the loop. There is no separate stop command — the
    daemon terminates the current agent session gracefully and
    leaves any completed tasks merged.
 
 ### What you'll see
 
-The TUI/GUI Chat panel streams each phase in turn. Tasks
+The agent's terminal in the TUI or GUI streams each phase in turn. Tasks
 appear in the list in real time as Generate creates them and
 move from Draft → Ready → Done as Refine and Execute do their
 work.
@@ -351,10 +370,10 @@ feature branch, without that work being touched.
    status: ready
    ```
 
-3. **Run it.** With `auto_start_tasks: true` the agent starts
-   on its own; otherwise launch it explicitly with
-   `watchfire run 7`. Your feature branch is untouched — every
-   edit happens inside the worktree.
+3. **Run it.** Start it with `watchfire run 7`. Your working tree
+   is untouched while it runs — every edit happens inside the
+   worktree. To keep the result off your branch as well, use a
+   session or set `watchfire workflow --finish ask` first.
 
 4. **Promote to a fix task.** When the diagnosis is in,
    review `INVESTIGATION.md` from the merged branch (or with
@@ -364,9 +383,9 @@ feature branch, without that work being touched.
 
 ### What you'll see
 
-The agent terminal streams the exploration. The Inspect tab
-shows the new `INVESTIGATION.md` file as a single-file diff
-against your current HEAD.
+The agent terminal streams the exploration. The task's
+[review](/docs/concepts/checks#review) shows the new
+`INVESTIGATION.md` as a single-file diff.
 
 ### When to use this
 
@@ -431,16 +450,17 @@ that.
 
    Watchfire works through the `ready` queue, each task in its
    own worktree, merging each completed branch as it finishes.
-   Parallel lanes never pick the same task. The chain stops on
-   a merge conflict so a bad task can't poison the rest — small
-   fixes that touch the same files are safer one at a time.
+   Parallel lanes never pick the same task. Without
+   [checks](/docs/concepts/checks) the run stops at a merge
+   conflict; with them, the agent tries to fix it and the run
+   goes on. Small fixes that touch the same files are still safer
+   one at a time.
 
 3. **Spread across projects for more parallelism.** If you
    have the same kind of fixes queued in several projects,
-   open the [Beacon dashboard](/docs/components/gui#dashboard) —
-   one card per project, each running its own task at the same
-   time. The screenshot at the top of the GUI page shows this
-   layout in action.
+   start a run in each. The app's
+   [Sessions page](/docs/components/gui#all-sessions) shows every
+   agent at work with the end of its live screen.
 
 4. **Finish with pull requests if you want a review gate.** For
    fixes that should ship through PRs instead, set the project's
@@ -461,8 +481,9 @@ that.
 In the TUI, tasks move through Draft → Ready → Done as the
 chain advances; the Sessions tab lists each running task and
 the terminal follows the one you select, showing the live agent for the
-currently-running task. In the GUI, the dashboard's elapsed-
-time badge ticks for each project that has an agent active.
+currently-running task. In the GUI, Home shows how long each
+project's agent has been running, and results collect in the
+Inbox.
 
 ### When to use this
 

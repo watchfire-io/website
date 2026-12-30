@@ -13,7 +13,7 @@ Watchfire follows a daemon + thin client architecture. A single daemon process (
 |-----------|--------|------|------|
 | **Daemon** | `watchfired` | Orchestration, PTY management, terminal emulation, git workflows, gRPC server, system tray, desktop notifications | Go |
 | **CLI/TUI** | `watchfire` | CLI commands + TUI mode. Project-scoped thin client | Go + Bubbletea |
-| **GUI** | `Watchfire.app` | Multi-window, multi-project thin client — a persistent home (mission control) window plus one window per project, and an optional always-on-top mini-monitor | Electron |
+| **GUI** | `Watchfire.app` | Multi-window, multi-project thin client — a persistent home window plus one window per project, and an optional always-on-top mini-monitor | Electron |
 | **MCP server** | `watchfire mcp serve` | stdio [MCP](/docs/components/mcp-server) façade over the daemon — lets an external coding agent create tasks, run them and start sessions | Go + MCP Go SDK |
 
 The [Telegram bridge](/docs/concepts/telegram) is not a separate binary: it runs inside the daemon and reaches Telegram by long polling, so nothing listens for inbound connections.
@@ -35,7 +35,7 @@ graph LR
     D --> S[Sandbox]
 `} />
 
-The daemon is the single source of truth. Clients are stateless views that subscribe to updates.
+The daemon is the single source of truth. Clients are stateless views that subscribe to updates: since v12 the daemon streams every change, so a client shows it at once wherever it was made. The sandbox is [optional](/docs/concepts/sandboxing) and off by default.
 
 ## Agent slots and sessions
 
@@ -60,15 +60,17 @@ A project that sets no workflow option keeps the v10 layout: worktree `.watchfir
 | **Recorded once** | Branch and worktree path are chosen the first time the work runs and stored on the task (`branch`, `worktree_path`). They are never recomputed |
 | **Branch name** | From `branch_template`; default `watchfire/{number}-{slug}`. If the name is taken a suffix is added — a managed workspace never takes over a branch it did not create |
 | **Location** | `<project>/.watchfire/worktrees/<NNNN>-<slug>`, or `<worktree_root>/<project_id>/<NNNN>-<slug>` when a worktree root is set |
-| **Setup command** | `setup_command` runs once per worktree, inside the sandbox, before the agent starts |
+| **Setup command** | `setup_command` runs once per worktree, under the project's sandbox setting, before the agent starts |
 | **Finish action** | Resolved task → project; a hand-started session defaults to `ask`. If a pull request or push cannot be completed, the work stays where it is — there is no fallback to a local merge |
 | **Task file integrity** | The daemon snapshots its bookkeeping fields when an agent starts and restores them before the finish action runs, in case the agent rewrote the task file |
+
+In a project with [checks](/docs/concepts/checks), the daemon tests finished work before it applies the finish action: it brings the task's branch up to date with its target in the task's worktree, runs the checks, and lands exactly the commit that passed. A failure or conflict sends the agent back for up to three attempts. After that the task waits for you and the run goes on.
 
 Pull requests opened by a finish action are polled through the `gh` CLI — first 30 seconds after the daemon starts, then every 3 minutes — and only while they are open. See [Sessions](/docs/concepts/sessions) for the finish actions and [`watchfire workflow`](/docs/commands/workflow) for the settings.
 
 ### Version skew
 
-The daemon reports a version and an API level. A client newer than the daemon hides session features and asks for a daemon restart; an older client against a v11 daemon works unchanged, because every agent request without a session ID addresses the main agent.
+The daemon reports a version and an API level. A v12 client against an older daemon hides what that daemon cannot do and asks for a restart. The other way round does not work: a v12 daemon requires an access token, so a CLI, app or `watchfire mcp serve` from before v12 cannot talk to it. Update them together and restart the daemon.
 
 ## Pluggable Agent Backends
 
@@ -117,7 +119,7 @@ Watchfire uses a real PTY (pseudo-terminal) to run coding agents, with terminal 
 
 <Mermaid chart={`
 graph TD
-    SB["Sandbox (platform-specific)"] --> AG["Coding Agent (Claude Code / Codex / opencode / Gemini / Copilot / Cursor)"]
+    SB["Sandbox (if the project uses one)"] --> AG["Coding Agent (Claude Code / Codex / opencode / Gemini / Copilot / Cursor)"]
     AG --> PTY["PTY (creack/pty)"]
     PTY --> VT["vt10x Terminal Parser"]
     VT --> BUF["Screen Buffer (rows × cols)"]
@@ -132,7 +134,10 @@ The screen buffer is a 2D grid of cells, each with character, foreground/backgro
 |--------|----------|
 | **Protocol** | gRPC + gRPC-Web (multiplexed on same port) |
 | **Port** | Dynamic allocation (OS assigns free port) |
-| **Discovery** | Connection info written to `~/.watchfire/daemon.yaml` (only after the gRPC port is accepting connections) |
+| **Bind address** | `127.0.0.1` only — never reachable from another machine (v12) |
+| **Authentication** | A random token per daemon start; every call must carry it as `authorization: Bearer <token>` (v12) |
+| **Browser access** | Only the app and loopback origins are accepted, and the `Host` header must be a loopback name (v12) |
+| **Discovery** | Connection info and token written to `~/.watchfire/daemon.yaml`, mode 0600 (only after the gRPC port is accepting connections) |
 | **Health check** | `Ping` RPC — lightweight empty-to-empty call for connection verification |
 | **Clients** | CLI/TUI and the MCP server use native gRPC, GUI uses gRPC-Web |
 
@@ -141,12 +146,13 @@ The screen buffer is a 2D grid of cells, each with character, foreground/backgro
 | Service | Purpose |
 |---------|---------|
 | `ProjectService` | Project CRUD |
-| `TaskService` | Task CRUD, bulk operations, GitHub issue import |
+| `TaskService` | Task CRUD, bulk operations, GitHub issue import, check results |
+| `ReviewService` | The Inbox, reviews, requests for changes, undoing a merge, running the app on a task's work (v12) |
 | `AgentService` | Agent control and terminal streaming. Requests carry an optional session ID; empty means the main agent |
 | `SessionService` | List sessions, start one by hand, stop, apply finish actions, refresh pull requests, start follow-ups |
 | `BranchService` | Worktree and branch management |
 | `LogService` | Session logs |
-| `DaemonService` | Daemon status, shutdown |
+| `DaemonService` | Daemon status, shutdown, the stream of changes |
 | `SettingsService` | Global settings |
 | `NotificationService` | Live notification stream |
 | `InsightsService` | Per-project and fleet insights, task diffs, report exports |
@@ -170,8 +176,12 @@ The daemon uses `fsnotify` to watch for changes to task files:
 
 | Scenario | Behavior |
 |----------|----------|
-| **Daemon crashes mid-task** | On restart, user must manually restart task; the agent reads the worktree to pick up where things stand. Live sessions do not survive a daemon restart (their processes are children of the daemon); ended ones stay in History and can be resumed (Claude Code) |
+| **Daemon stops or crashes mid-run** | The next daemon reads the run journal (`agents.yaml`) and resumes task, Run All and wildfire runs in the slot and worktree they had (v12) |
+| **Daemon stops between "done" and "merged"** | The next daemon runs the finish step for that task, then resumes the run |
+| **Agent process survives the daemon** | Stopped first, if its PID and start time match the journal (not on Windows) |
 | **Agent crashes** | Daemon detects PTY exit, stops task |
+
+Chats and hand-started sessions are not resumed by themselves; they stay in History and can be continued from there (Claude Code and Codex). See [Runs that survive a restart](/docs/components/daemon#runs-that-survive-a-restart) for what else does not resume.
 
 ## JSONL Transcript Logging
 
@@ -201,14 +211,16 @@ The daemon scans each agent's terminal output as it arrives and raises an issue 
 | Issue | Raised when | Agent state |
 |-------|-------------|-------------|
 | `auth_required` | The agent reports an expired or missing login | Keeps running, so you can log in from its terminal; clears on success |
-| `rate_limited` | The agent reports a rate limit. The reset time is parsed when present | Keeps running; resume it to retry early |
+| `rate_limited` | The agent reports a rate limit. The reset time is parsed when present | Automated runs restart by themselves once the limit resets (v12). A chat keeps running and is left to you |
 | `input_required` | Claude Code shows an approval or question dialog — matched on the rendered screen, not the output stream, and never answered automatically | Waits for you; the session shows as needing input |
-| `trust_dialog` | Claude Code's folder-trust prompt comes back after the daemon's one-time accept | Waits for you |
-| `sandbox_denied` | The project lives under a folder the sandbox denies. Checked before start | No agent is started |
+| `trust_dialog` | The agent asks whether you trust the folder | Waits for you |
+| `sandbox_denied` | The project uses the sandbox and lives under a folder it denies. Checked before start | No agent is started |
+
+Since v12, Claude Code and Codex also tell Watchfire themselves whether they are working or waiting, which ended false alarms about limits and logins.
 
 ## Restart Protection
 
-Wildfire and start-all modes automatically stop chaining after repeated failures on the same task to prevent infinite loops caused by rate limits, crashes, or auth expiry.
+Wildfire and start-all modes automatically stop chaining after repeated failures on the same task to prevent infinite loops caused by crashes or auth expiry. Restarts after a usage limit do not count.
 
 | Aspect | Behavior |
 |--------|----------|
@@ -224,11 +236,13 @@ Wildfire and start-all modes automatically stop chaining after repeated failures
 
 ```
 ~/.watchfire/
-├── daemon.yaml         # Connection info (host, port, PID)
-├── agents.yaml         # Running agents state
+├── daemon.yaml         # Connection info (host, port, PID, access token)
+├── agents.yaml         # Run journal: running agents, kept for recovery
 ├── projects.yaml       # Projects index
 ├── settings.yaml       # Global settings
 ├── installation_id     # Stable UUID for analytics
+├── approved-checks/    # The checks each automated run started with
+├── dropped/            # Images dropped on a terminal (removed after a week)
 └── logs/               # Session logs
     └── <project_id>/
         ├── <task_number>-<session>-<timestamp>.log      # PTY scrollback (fallback)
@@ -260,6 +274,7 @@ Per-backend session homes live alongside `logs/`:
 │   ├── tasks/          # Task YAML files + per-task metrics sidecars
 │   │   ├── 0001.yaml
 │   │   ├── 0001.metrics.yaml
+│   │   ├── 0001.checks.yaml       # how the task's last checks went (v12)
 │   │   ├── 0002.yaml
 │   │   └── ...
 │   ├── memory.md       # Persistent project knowledge across agent sessions

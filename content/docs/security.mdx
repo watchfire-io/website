@@ -1,6 +1,6 @@
 ---
 title: Security
-description: Watchfire's threat model — sandbox guarantees, signature verification, secret storage, network exposure, and how to report a vulnerability.
+description: Watchfire's threat model — what the optional sandbox guarantees, daemon access, signature verification, secret storage, network exposure, and how to report a vulnerability.
 ---
 
 <Callout type="info">
@@ -12,7 +12,11 @@ Watchfire runs arbitrary AI processes against your source tree. This page lays o
 The machine-readable security contact is published at [`/.well-known/security.txt`](/.well-known/security.txt) per [RFC 9116](https://www.rfc-editor.org/rfc/rfc9116).
 
 <Callout type="info">
-The agent itself is still an arbitrary AI process. The sandbox limits filesystem reach and credential exposure — it does not reason about whether a tool call is a good idea. Review what an agent has done before merging it.
+The agent itself is still an arbitrary AI process. The sandbox limits filesystem reach and credential exposure — it does not reason about whether a tool call is a good idea. [Checks](/docs/concepts/checks) can test work before it lands, but they do not replace reading the diff.
+</Callout>
+
+<Callout type="warn" title="The sandbox is off by default since v12">
+On a new install, agents run with **your permissions** unless you turn the sandbox on, globally or for a project. Everything on this page about blocked paths applies only when it is on. Installs from before v12 keep it on until you turn it off.
 </Callout>
 
 ## Trust boundaries
@@ -21,41 +25,48 @@ Watchfire has four boundaries worth naming explicitly:
 
 | Boundary | Trust direction | Mechanism |
 |----------|-----------------|-----------|
-| **User → daemon** | Trusted | gRPC + gRPC-Web on a loopback-bound port; connection info in `~/.watchfire/daemon.yaml` |
-| **Daemon → agent process** | Untrusted (the agent is arbitrary code on your behalf) | PTY child process wrapped in a platform sandbox; environment scrubbed of daemon-internal vars |
+| **User → daemon** | Trusted | gRPC + gRPC-Web on `127.0.0.1` only; every call needs the access token in `~/.watchfire/daemon.yaml` (new at every start, file mode 0600) |
+| **Daemon → agent process** | Untrusted (the agent is arbitrary code on your behalf) | PTY child process, wrapped in a platform sandbox if the project uses one; environment scrubbed of daemon-internal vars |
 | **Daemon → on-disk task / project files** | Trusted (you own them) | File watcher (fsnotify) + 5-second polling fallback; gitignored `.watchfire/` directory |
 | **Daemon ↔ external integrations** | Untrusted both ways | Outbound: HMAC-signed POSTs and provider-specific adapters. Inbound: signature-verified HTTP server with replay protection |
 
 What is **in scope** for the daemon to defend against:
 
-- An agent reading or exfiltrating credentials in `~/.ssh`, `~/.aws`, `~/.gnupg`, `.env`, etc.
-- An agent installing a `.git/hooks` payload that runs on the next commit (macOS only — see below).
+- With the sandbox on: an agent reading `~/.ssh`, `~/.aws`, `~/.gnupg`, `~/.netrc` or `~/.npmrc`.
+- With the sandbox on: an agent changing `.env` files or installing a `.git/hooks` payload that runs on the next commit (macOS only — see below).
+- Another user of the machine, or a web page in your browser, calling the daemon.
 - A forged inbound webhook impersonating Slack, Discord, or GitHub to drive the daemon.
 - A replayed inbound delivery executing the same slash command twice.
 
 What is **not in scope**:
 
 - The agent's reasoning. If a task prompt asks the agent to delete files inside the worktree, it will.
+- An agent without a sandbox. It runs as you: it can read your files, use the `watchfire` CLI, and read the daemon's token.
+- Everything else a sandboxed agent can reach: other files in your home folder are readable, `.env` files included, and the network is open.
+- An agent using the daemon, sandboxed or not. It can read the token and could start another agent without a sandbox.
+- Linux hosts with neither Landlock nor Bubblewrap: agents start without a sandbox, and only the daemon log says so.
 - A locally-privileged user who can attach a debugger, inspect the daemon's memory, or read the OS keyring directly.
-- A network-level attacker who can intercept loopback traffic on a multi-user machine.
+- Someone with the privileges to intercept loopback traffic on a multi-user machine.
 
 ## Sandbox guarantees
 
-Every agent process runs inside a platform-specific sandbox. The full backend matrix and per-platform deny rules live on the [Sandboxing page](/docs/concepts/sandboxing); the short version is below.
+These hold for projects that have the [sandbox](/docs/concepts/sandboxing) on, set with [`watchfire sandbox on`](/docs/commands/sandbox) or in the project's settings. The full backend matrix and per-platform deny rules live on the [Sandboxing page](/docs/concepts/sandboxing); the short version is below.
 
-| Platform | Backend | Enforcement | Pattern-based denials (`.env`, `.git/hooks`) |
+| Platform | Backend | Enforcement | `.env` and `.git/hooks` write-protected |
 |----------|---------|-------------|-----------------------------------------------|
 | **macOS** | Seatbelt (`sandbox-exec`) | Kernel | Yes (regex) |
 | **Linux 5.13+** | Landlock LSM | Kernel | No (path-only) |
 | **Linux (older)** | Bubblewrap (`bwrap`) | Mount namespace | No (path-only) |
-| **Linux (no sandbox)** | None | — | — |
+| **Linux (neither available)** | None, the agent runs unsandboxed | — | — |
 | **Windows** | None | — | — |
 
-Across every backend that is active, read **and** write access is denied to `~/.ssh`, `~/.aws`, `~/.gnupg`, `~/.netrc`, and `~/.npmrc`. The daemon also strips internal environment variables (such as `CLAUDECODE`) before exec, so agents always start with a clean environment.
+Across every backend that is active, read **and** write access is denied to `~/.ssh`, `~/.aws`, `~/.gnupg`, `~/.netrc`, and `~/.npmrc`. On Linux, if Landlock is available but its rules cannot be set, the agent is not started. With or without the sandbox, the daemon strips internal environment variables (such as `CLAUDECODE`) before exec.
 
 <Callout type="warn">
-The sandbox story is asymmetric across platforms. Seatbelt supports regex patterns and blocks `.env` files and `.git/hooks` directly; Landlock and Bubblewrap operate on paths, so those two patterns are **not** enforced on Linux. Windows has no sandbox at all — agents run with the daemon user's full permissions. If you are evaluating Watchfire for a host where this asymmetry matters, prefer macOS or Linux 5.13+.
+The sandbox story is asymmetric across platforms. Only Seatbelt write-protects `.env` files and `.git/hooks` (both stay readable) and blocks personal folders such as `~/Documents`. On Linux neither applies. Windows has no sandbox at all — agents run with the daemon user's full permissions. If you are evaluating Watchfire for a host where this asymmetry matters, prefer macOS or Linux 5.13+, with the sandbox turned on.
 </Callout>
+
+Watchfire does not let agents change what their own work must pass: an automated run records the project's [checks](/docs/concepts/checks) when it starts. With the sandbox on, the agent cannot edit that record directly, but it can still talk to the daemon, so treat this as a guard against accidents.
 
 ## Signature verification (inbound)
 
@@ -89,17 +100,19 @@ The `IntegrationsService.Save` gRPC has a deliberate **write-only-on-the-wire** 
 
 ## Network exposure
 
-The daemon binds two listeners. Both are loopback-only by default; opting into broader exposure is an explicit configuration step.
+The daemon has two listeners, both on loopback by default. The gRPC server cannot be exposed; for the inbound server it is an explicit configuration step.
 
 | Listener | Default bind | How to expose |
 |----------|--------------|----------------|
-| **gRPC + gRPC-Web** | `localhost` on a dynamically-assigned port (recorded in `~/.watchfire/daemon.yaml`) | Place a reverse proxy in front of the announced port |
+| **gRPC + gRPC-Web** | `127.0.0.1` on a dynamically-assigned port (recorded in `~/.watchfire/daemon.yaml`) | Not supported |
 | **Echo HTTP server** (inbound integrations) | `127.0.0.1:8765` | Override `ListenAddr` in `InboundConfig` and front it with a TLS-terminating proxy |
 
 `/echo/health` is the only unauthenticated endpoint on the inbound server; per-provider handlers return `503 Service Unavailable` until their signing secret is configured, so an empty `InboundConfig` opens no attack surface beyond a liveness probe. An empty `InboundConfig` skips the listener entirely — the daemon does not bind a port until at least one provider is wired.
 
+Since v12 the gRPC server is never reachable from another machine, and every call must carry an access token that the daemon creates at each start and writes to `~/.watchfire/daemon.yaml`, readable only by you. It accepts browser requests only from the app itself and from loopback addresses, and only for a loopback `Host`, so a web page you visit cannot talk to it.
+
 <Callout type="warn">
-Exposing either listener to the public internet is opt-in and your responsibility. The daemon's gRPC server is **not** designed to be reachable from untrusted networks — use a reverse proxy with TLS and authentication if you need remote access.
+The token keeps out other users and web pages. It does **not** restrain agents: they run as you and use the `watchfire` CLI themselves. To supervise Watchfire from elsewhere, use the [Telegram bridge](/docs/concepts/telegram) rather than exposing the daemon. Exposing the inbound server is opt-in and your responsibility.
 </Callout>
 
 ## Reporting a vulnerability

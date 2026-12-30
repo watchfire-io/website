@@ -31,6 +31,7 @@ Executes a specific task by its task number. The agent is spawned in an isolated
 
 When the agent marks the task as done, Watchfire automatically:
 - Stops the agent session
+- Runs the project's [checks](/docs/concepts/checks), if it has any, and sends the agent back if they fail
 - Merges the worktree branch (if auto-merge is enabled)
 - Cleans up the worktree (if auto-delete is enabled)
 
@@ -42,15 +43,17 @@ If the project or the task sets a [finish action](/docs/concepts/sessions#finish
 watchfire run all
 ```
 
-Runs all tasks with `status: ready` sequentially. After each task completes, the next ready task is started automatically. This is equivalent to the Start All agent mode.
+Runs all tasks with `status: ready` sequentially. After each task completes, the next ready task is started automatically. A task that [depends on others](/docs/concepts/checks#task-dependencies) waits until their work has landed. This is equivalent to the Start All agent mode.
 
 Since v11, `--parallel N` works through the queue in N sessions at once. Each lane picks the next ready task nobody is working on. See [Parallel Run All](/docs/concepts/sessions#parallel-run-all).
+
+Since v12 a run [continues after a daemon restart](/docs/components/daemon#runs-that-survive-a-restart) and after a usage limit resets.
 
 ## Flags
 
 | Flag | Description |
 |------|-------------|
-| `--sandbox <backend>` | Override the sandbox backend. Valid values: `auto`, `seatbelt`, `landlock`, `bubblewrap`, `none`. |
+| `--sandbox <backend>` | Override the sandbox backend. Valid values: `auto`, `seatbelt`, `landlock`, `bwrap`, `none`. |
 | `--no-sandbox` | Shorthand for `--sandbox none` — disables sandboxing entirely. |
 | `--parallel <n>` | With `all`: the number of [sessions](/docs/concepts/sessions) working through the queue at once (v11). Default: the project's `max_parallel`, else one. |
 | `--alongside` | With a task number: run the task in a new session next to the running agent instead of in the project's main slot (v11). |
@@ -86,7 +89,7 @@ The agent spawns in `.watchfire/worktrees/3/` on a fresh `watchfire/3` branch of
 watchfire run all
 ```
 
-Runs every `ready` task one at a time, merging each completed branch before starting the next. The chain stops on a merge conflict so a failing task can't poison the rest.
+Runs every `ready` task one at a time, merging each completed branch before starting the next. Without checks, the run stops at a failed merge. With [checks](/docs/concepts/checks), a task that cannot land waits for you and the run goes on.
 
 ### Drain the queue in three lanes
 
@@ -118,7 +121,7 @@ Equivalent to [`watchfire chat`](/docs/commands/chat) — no arguments means a f
 watchfire run 7 --no-sandbox
 ```
 
-Useful when the task legitimately needs to touch a path the sandbox blocks. The flag applies only to this session — it does not change the project's `sandbox` setting. To turn the sandbox off for a project permanently, use [`watchfire sandbox off`](/docs/commands/sandbox).
+For a project that has the sandbox on (it is off by default), when the task legitimately needs to touch a path it blocks. The flag applies only to this session — it does not change the project's `sandbox` setting. To turn the sandbox off for a project permanently, use [`watchfire sandbox off`](/docs/commands/sandbox).
 
 ## Common pitfalls
 
