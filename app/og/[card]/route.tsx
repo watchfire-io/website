@@ -52,10 +52,10 @@ export async function GET(_request: Request, context: { params: Promise<{ card: 
   const truncatedDescription = truncate(description, motif ? 108 : 140);
 
   const [outfitRegular, outfitSemibold, outfitBold, monoRegular] = await Promise.all([
-    readFile("node_modules/@fontsource/outfit/files/outfit-latin-400-normal.woff"),
-    readFile("node_modules/@fontsource/outfit/files/outfit-latin-600-normal.woff"),
-    readFile("node_modules/@fontsource/outfit/files/outfit-latin-700-normal.woff"),
-    readFile("node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff"),
+    readFile("assets/fonts/outfit-latin-400-normal.woff"),
+    readFile("assets/fonts/outfit-latin-600-normal.woff"),
+    readFile("assets/fonts/outfit-latin-700-normal.woff"),
+    readFile("assets/fonts/jetbrains-mono-latin-400-normal.woff"),
   ]);
 
   return new ImageResponse(
