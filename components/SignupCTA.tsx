@@ -15,7 +15,7 @@ const githubStarsFallback = (
 );
 
 export default function SignupCTA() {
-  const endpoint = process.env.NEXT_PUBLIC_BUTTONDOWN_ENDPOINT ?? "";
+  const endpoint = process.env.NEXT_PUBLIC_BUTTONDOWN_ENDPOINT || "/api/subscribe";
 
   return (
     <section className="relative overflow-hidden px-4 py-16 sm:px-6 sm:py-20">

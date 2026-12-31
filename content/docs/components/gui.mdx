@@ -84,7 +84,7 @@ Projects are sorted by activity: needs attention → working → has ready tasks
 | `All` | Every registered project |
 | `Working` | Projects with an agent currently running |
 | `Needs attention` | Projects with something under **Needs you** in the Inbox |
-| `Idle` | Projects with no running agent and nothing ready |
+| `Idle` | Projects with no running agent and nothing that needs you |
 | `Has ready tasks` | Projects with at least one `ready` task waiting for an agent |
 
 A toggle switches between rows (the default) and cards. Each project shows its color, branch and agent, how long the agent has been running, its current task, the wildfire phase, task counts, the last line of its terminal, and what it shipped in the chosen period (`+412 / −97 · 3 merges`).
@@ -246,11 +246,11 @@ A view of this project's agent activity. It leads with **sessions** — one agen
 />
 
 - **Headline KPIs** — **Sessions run** (interactive / automated), **Lines changed** (added / removed), **Tokens spent** and **Agent time**
-- **Second row** — tasks done, success rate and merge rate
+- **Second row** — commits, net lines, files touched and tasks done, with success and merge rate below it
 - **Sessions per day** — a calendar grid: one square per day, a column per week, shaded by how many sessions ended that day. Weekly, monthly and "vs lines" views use bars.
 - **Code-churn-by-day** — lines added stacked over lines removed, per day
 - **Agent breakdown** — sessions, tokens, commits and net lines per backend
-- **Duration histogram** — distribution of session durations
+- **Task duration** — average, median (p50) and p95
 
 Tokens are summed from each session's transcript when it ends. Claude Code and Codex transcripts carry usage, so the page says how many sessions the total is built from when it is not all of them. Code figures carry the same **"based on N of M"** caption. A selector picks `7d` / `30d` / `90d` / `All`, and the choice is remembered.
 
@@ -304,7 +304,7 @@ The commands finished work must pass, how many minutes each may take, an optiona
 
 #### Finished work
 
-One choice for what happens **when a task is finished** — with checks, once the work has passed them: merge it, open a pull request, push its branch, ask you, or keep its branch, with or without the worktree. The rest is the GUI twin of [`watchfire workflow`](/docs/commands/workflow):
+One choice for what happens **when a task is finished**: merge it, open a pull request, push its branch, ask you, or keep its branch, with or without the worktree. With checks, work has to pass them before it is merged, pushed or proposed. The rest is the GUI twin of [`watchfire workflow`](/docs/commands/workflow):
 
 | Field | Meaning |
 |-------|---------|
@@ -380,10 +380,11 @@ This is a general-purpose shell — use it for running builds, git commands, or 
 | Internal Status | Display Label | Visual |
 |-----------------|---------------|--------|
 | `draft` | Todo | Default style |
-| `ready` | In Development | Highlighted |
-| `ready` + agent active | In Development | Animated indicator |
+| `ready` | In Dev | Highlighted |
+| `ready` + agent active | In Dev | Animated indicator |
 | `done` (success: true) | Done | Green indicator |
 | `done` (success: false) | Failed | Red indicator |
+| `done`, but the merge failed | Merge failed | Red indicator |
 
 ## Global Settings
 
@@ -411,7 +412,7 @@ These settings live in the `defaults.notifications` section of `~/.watchfire/set
 | **When a run is over** | On | `RUN_COMPLETE` |
 | **Send a summary of the week** | **Off** | `WEEKLY_DIGEST`, on a schedule you pick. The Markdown report is written to `~/.watchfire/digests/<YYYY-MM-DD>.md`. |
 | **Sounds** | On | Played while the app has focus, with the OS toast sent silent — exactly one cue per event. |
-| **Volume** | 100% | Applies to sounds the app plays. OS toast sounds follow the OS volume. |
+| **Volume** | 60% | Applies to sounds the app plays. OS toast sounds follow the OS volume. |
 | **Quiet hours** | **Off** | Optional time window (start/end, local time, DST-stable). |
 
 To mute one project, use **Mute notifications** in that project's Settings → General.
@@ -427,9 +428,9 @@ The Integrations page has one detail panel per adapter, the [Telegram bridge](/d
 Per-adapter detail panels for the [outbound delivery framework](/docs/concepts/integrations#outbound):
 
 - **Webhook** — URL field, HMAC secret (write-only), test button
-- **Slack** — bot token (write-only), channel selector, test button
+- **Slack** — incoming-webhook URL (write-only), label, events, muted projects, test button
 - **Discord** — webhook URL (write-only), test button
-- **GitHub auto-PR** — opt-in toggle, prerequisites checklist (`gh` on `PATH`, `gh auth status`)
+- **GitHub auto-PR** — on/off, open as draft, project scopes (empty = all projects), test button
 
 Behind the scenes, the GUI talks to the daemon through `IntegrationsService` gRPC: `List` / `Save` / `Delete` / `Test` RPCs, with `Save` carrying a `oneof` payload. Every secret field is write-only on the wire — the GUI can save and replace, but never reads existing values back.
 
@@ -438,9 +439,9 @@ Behind the scenes, the GUI talks to the daemon through `IntegrationsService` gRP
 The Inbound subsection drives the HTTP server documented in [Integrations → Inbound](/docs/concepts/integrations#inbound):
 
 - **Listening pill** — polled every 5 seconds; reflects whether the server is bound and the last error if not
-- **`ListenAddr`** — editable bind address, defaults to `127.0.0.1:8765`. A **Restart** button next to the field re-binds the server when changed.
+- **`ListenAddr`** — editable bind address, defaults to `127.0.0.1:8765`. **Save and restart listening** applies a change.
 - **`PublicURL`** — used to construct the per-provider URLs the **Copy as … URL** buttons offer
-- **Per-provider secret inputs** — write-only fields for GitHub, GitLab, Bitbucket, Slack and Discord (GitLab and Bitbucket since v12). Empty disables the corresponding handler so it returns `503`.
+- **Per-provider secret inputs** — write-only fields for GitHub, GitLab, Bitbucket, Slack and Discord (GitLab and Bitbucket since v12). Without a secret the provider has no route.
 - **Last-delivery timestamps** — one per provider, updated whenever the daemon successfully verifies an inbound request, so it's obvious at a glance which providers are actually wired through
 
 The whole subsection mirrors the TUI **Inbound** tab inside the [Integrations overlay](/docs/components/cli#integrations-overlay-ctrli).

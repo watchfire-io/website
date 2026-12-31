@@ -6,7 +6,7 @@ description: The optional OS sandbox for agents — Seatbelt on macOS, Landlock 
 Watchfire can run coding agents inside a platform-specific sandbox that restricts what the agent process can access. It limits the damage of mistakes: it blocks a short list of credential paths and restricts where an agent can write. It is not a wall around everything, so read [what it does not stop](#what-the-sandbox-does-not-stop).
 
 <Callout type="warn" title="Off by default since v12">
-On a new install the sandbox is **off**, and you choose for each project when you add it. Without it, an agent runs with your permissions and with its own approval prompts turned off: it can read and change any file you can, including `~/.ssh` and other credentials. Its prompt says so and asks it to stay in its worktree, but nothing enforces that. Installs from before v12 keep the sandbox on until you turn it off.
+On a new install the sandbox is **off**, and you choose for each project when you add it. Without it, an agent runs with your permissions and with its own approval prompts turned off: it can read and change any file you can, including `~/.ssh` and other credentials. Its prompt says so and asks it to stay in its worktree, but nothing enforces that. Installs from before v12 keep the sandbox on until you turn it off, where the system has one.
 </Callout>
 
 ## Turning it on or off
@@ -30,22 +30,22 @@ When the sandbox is on, Watchfire selects the best available backend for the cur
 | Platform | Auto-detected backend |
 |----------|----------------------|
 | **macOS** | Seatbelt (`sandbox-exec`) |
-| **Linux** | Landlock (kernel 5.13+) → Bubblewrap fallback → unsandboxed |
-| **Windows** | Unsandboxed (no sandbox support) |
+| **Linux** | Landlock (kernel 5.13+) → Bubblewrap → agents do not start |
+| **Windows** | None. With the sandbox on, agents do not start |
 
-On Linux, Watchfire tries Landlock first. If the kernel doesn't support it (pre-5.13), it falls back to Bubblewrap. **If neither is available, the agent runs without a sandbox even though the setting is on.** Only a warning in the daemon log says so.
+On Linux, Watchfire tries Landlock first. If the kernel doesn't support it (pre-5.13), it falls back to Bubblewrap. **If neither is available, agents, checks and reviewers do not start while the sandbox is on.** Watchfire says why. Install Bubblewrap, or turn the sandbox off.
 
 ### Priority Chain
 
 Sandbox resolution follows a strict priority order:
 
 1. **Per run** — `--sandbox <backend>` or `--no-sandbox` (highest priority)
-2. **Project setting** — `sandbox` in `project.yaml`: `auto` (the default) means *follow the global setting*; `on` always sandboxes with the platform backend; `none` never sandboxes; a backend name (`seatbelt`, `landlock`, `bwrap`) always sandboxes with that backend
+2. **Project setting** — `sandbox` in `project.yaml`: `auto` (the default) means *follow the global setting*; `on` always sandboxes with the platform backend; `none` never sandboxes; a backend name (`seatbelt`, `landlock`, `bwrap`) always sandboxes with that backend, or with the platform's own choice if that one is not available
 3. **Global default** — `defaults.default_sandbox` in `settings.yaml`: `none` (not sandboxed, the default since v12), `auto` (sandboxed, platform picks the backend), or a backend name
 
 A project choice that equals the global setting is stored as `auto`, so it follows later changes to the global setting.
 
-An install from before v12 that has projects and never stored a global setting gets `default_sandbox: auto`, so upgrading does not switch anyone's sandbox off.
+An install from before v12 that has projects and never stored a global setting gets `default_sandbox: auto`, so upgrading does not switch anyone's sandbox off. On a system without a sandbox it gets `none`.
 
 ## macOS — Seatbelt
 
@@ -68,7 +68,7 @@ The sandbox profile is generated at runtime from an internal `SandboxPolicy` str
 | Operation | Details |
 |-----------|---------|
 | **Read** | Most of the filesystem (project files, system libraries, tools) |
-| **Write** | Project directory, temp dirs, package manager caches (`~/.npm`, `~/.yarn`, `~/.pnpm-store`, `~/.cache`, `~/Library/Caches/*`), dev tool caches (`~/.cargo`, `~/go`, `~/.rustup`), Claude config (`~/.claude`), CLI tool config (`~/Library/Application Support`), the login keychain directory (`~/Library/Keychains`, since 10.1.0 — macOS replaces the keychain atomically via a temp file beside it, so an agent can't persist a refreshed sign-in token without it; per-item keychain ACLs still gate individual secrets) |
+| **Write** | Project directory, temp dirs, package manager caches (`~/.npm`, `~/.yarn`, `~/.pnpm-store`, `~/.cache`, `~/Library/Caches/npm`, `~/Library/Caches/yarn`), dev tool caches (`~/.cargo`, `~/go`, `~/.rustup`), the agent's own config folder (such as `~/.claude`), CLI tool config (`~/Library/Application Support`), the login keychain directory (`~/Library/Keychains`, since 10.1.0 — macOS replaces the keychain atomically via a temp file beside it, so an agent can't persist a refreshed sign-in token without it; per-item keychain ACLs still gate individual secrets) |
 | **Execute** | Installed tools (git, npm, make, etc.) |
 | **Network** | Full network access |
 
@@ -90,7 +90,7 @@ Read **and** write access is denied to:
 - The project's `.git/hooks` (prevents hook injection)
 
 <Callout type="info">
-**Projects inside protected directories.** A sandboxed project cannot live under a denied folder such as `~/Documents`: Watchfire refuses to add it, or to start an agent in it, and says why. Move the project, or turn the sandbox off for it. Projects that do not use the sandbox can be anywhere.
+**Projects inside protected directories.** A sandboxed project cannot live under a denied folder such as `~/Documents`: Watchfire refuses to add it, or to start an agent in it, and says why. On Linux this covers only `~/.ssh`, `~/.aws` and `~/.gnupg`. Move the project, or turn the sandbox off for it. Projects that do not use the sandbox can be anywhere.
 
 **Sessions and worktrees outside the project.** Every session — the primary agent, parallel Run All lanes and sessions started by hand — runs in its own sandbox. When a project keeps its worktrees elsewhere (`worktree_root`), that worktree is added to the sandbox's writable paths. A project's `setup_command` runs inside the PTY and the sandbox, before the agent. A chained or parallel task keeps the sandbox the run was started with.
 </Callout>
@@ -153,11 +153,11 @@ bwrap --ro-bind / / --bind <project> <project> --tmpfs ~/.ssh ... -- claude ...
 
 ### Limitations
 
-If Bubblewrap is not installed, and Landlock is not available either, the agent runs **unsandboxed** on Linux. A warning is written to the daemon log; nothing else tells you.
+If neither Bubblewrap nor Landlock is available, agents do not start while the sandbox is on. Install Bubblewrap, or turn the sandbox off.
 
 ## Windows
 
-Windows does not currently have sandbox support. Agents run **unsandboxed** with full access to the filesystem and network.
+Windows has no sandbox. With the sandbox off (the default), agents run with full access to the filesystem and network. With it on, they do not start.
 
 ### Implications
 
@@ -208,18 +208,20 @@ Located at `~/.watchfire/settings.yaml`. Set it with `watchfire sandbox --global
 
 With the sandbox on:
 
-| Aspect | macOS (Seatbelt) | Linux (Landlock) | Linux (Bubblewrap) | Windows |
-|--------|-------------------|-------------------|---------------------|---------|
-| **Enforcement** | Kernel (App Sandbox) | Kernel (LSM) | Namespace isolation | None |
-| **Profile source** | Runtime `SandboxPolicy` | Runtime `SandboxPolicy` | Runtime `SandboxPolicy` | N/A |
-| **Agent permissions** | Full within sandbox | Full within sandbox | Full within sandbox | Full (unrestricted) |
-| **Claude Code flag** | `--dangerously-skip-permissions` | `--dangerously-skip-permissions` | `--dangerously-skip-permissions` | `--dangerously-skip-permissions` |
-| **Credential dirs blocked** | Yes | Yes | Yes (hidden via tmpfs) | No |
-| **Personal dirs blocked** | Yes | No, readable | No, readable | No |
-| **`.env` / `.git/hooks`** | Write-protected, readable | Not protected | Not protected | Not protected |
-| **Network** | Full access | Full access | Full access | Full access |
-| **Child process isolation** | Inherited | Inherited | Inherited | None |
-| **External dependencies** | None (built-in) | None (kernel) | `bwrap` package | N/A |
+| Aspect | macOS (Seatbelt) | Linux (Landlock) | Linux (Bubblewrap) |
+|--------|-------------------|-------------------|---------------------|
+| **Enforcement** | Kernel (Seatbelt) | Kernel (LSM) | Namespace isolation |
+| **Profile source** | Runtime `SandboxPolicy` | Runtime `SandboxPolicy` | Runtime `SandboxPolicy` |
+| **Agent permissions** | Full within sandbox | Full within sandbox | Full within sandbox |
+| **Claude Code flag** | `--dangerously-skip-permissions` | `--dangerously-skip-permissions` | `--dangerously-skip-permissions` |
+| **Credential dirs blocked** | Yes | Yes | Yes (hidden via tmpfs) |
+| **Personal dirs blocked** | Yes | No, readable | No, readable |
+| **`.env` / `.git/hooks`** | Write-protected, readable | Not protected | Not protected |
+| **Network** | Full access | Full access | Full access |
+| **Child process isolation** | Inherited | Inherited | Inherited |
+| **External dependencies** | None (built-in) | None (kernel) | `bwrap` package |
+
+Windows has no sandbox: with the setting on, agents do not start.
 
 ### What the sandbox does not stop
 
@@ -244,7 +246,7 @@ graph TD
     C -->|macOS| D["sandbox-exec -f profile claude ..."]
     C -->|Linux + Landlock| E["watchfired --sandbox-exec config.json → exec claude ..."]
     C -->|Linux + Bubblewrap| F["bwrap --ro-bind / / ... -- claude ..."]
-    C -->|Windows, or no Linux backend| G
+    C -->|Windows, or no Linux backend| K["Agent is not started; Watchfire says why"]
     D --> H["Agent runs with --dangerously-skip-permissions"]
     E --> H
     F --> H
@@ -252,7 +254,7 @@ graph TD
     G --> J["Full autonomy with your permissions; the prompt asks it to stay in its worktree"]
 `} />
 
-The `--dangerously-skip-permissions` flag tells Claude Code to skip its own permission prompts. It is used with and without the sandbox, and the other backends get their equivalents. For Codex, that also turns off **its own** sandbox, which is on by default when you run Codex yourself. With the sandbox on, the OS enforces the limits above. With it off, and on Windows, nothing does: the agent can do whatever you can.
+The `--dangerously-skip-permissions` flag tells Claude Code to skip its own permission prompts. It is used with and without the sandbox, and the other backends get their equivalents. For Codex, that also turns off **its own** sandbox, which is on by default when you run Codex yourself. With the sandbox on, the OS enforces the limits above. With it off, nothing does: the agent can do whatever you can.
 
 ## See also
 

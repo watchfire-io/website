@@ -84,7 +84,7 @@ All task tools write exclusively through the validated `TaskService` gRPC path �
 | Tool | What it does |
 | --- | --- |
 | `run_task` | Run a single task |
-| `run_all` | Run all ready tasks sequentially |
+| `run_all` | Run all ready tasks, in as many lanes as the project's `max_parallel` |
 | `start_wildfire` | Start the autonomous loop |
 | `stop_agent` | Stop the project's run — the main agent and every parallel Run All lane (idempotent). Sessions started by hand are left alone |
 | `get_agent_status` | Current mode, task, and health |
@@ -92,7 +92,7 @@ All task tools write exclusively through the validated `TaskService` gRPC path �
 
 These tools address the project's **main agent** — the one slot that task runs, Run All and wildfire use. The three starters **refuse** when the main agent is already running — naming its mode and task — rather than silently replacing the in-flight run. To put another agent to work next to it, use [`start_session`](#session-tools).
 
-`get_agent_status` also reports a blocking issue when there is one — `auth_required`, `rate_limited`, `trust_dialog`, `sandbox_denied`, or (since 10.2.0) `input_required`, raised while Claude Code is parked on an approval dialog and carrying the full prompt plus the ordered option labels. A task that seems stuck is often just waiting for a yes.
+`get_agent_status` also reports a blocking issue when there is one — `auth_required`, `rate_limited`, `trust_dialog`, `sandbox_denied`, or (since 10.2.0) `input_required`, raised while an agent waits for an answer. For a Claude Code approval dialog it carries the full prompt plus the ordered option labels. A task that seems stuck is often just waiting for a yes.
 
 `wait_for_task` reports a timeout as a normal `timed_out: true` result carrying live agent status, not an error. Call it again to keep waiting.
 
@@ -141,7 +141,7 @@ The bot token is write-only end to end: you can see *that* one is set, never wha
 watchfire mcp serve --read-only
 ```
 
-Serves exactly **10 of the 25** tools — the project and inspect groups, plus `list_sessions` and `telegram_status`. The write and run tools are filtered at *registration* time, so they never appear in `tools/list` at all rather than being refused when called. Suitable for dashboards or less-trusted callers.
+Serves **12 of the 25** tools: the project and inspect groups, including `get_agent_status`, `list_sessions` and `telegram_status`. The write and run tools are filtered at *registration* time, so they never appear in `tools/list` at all rather than being refused when called. Suitable for dashboards or less-trusted callers.
 
 ## Tool descriptions are a contract
 

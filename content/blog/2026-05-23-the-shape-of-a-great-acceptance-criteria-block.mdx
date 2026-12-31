@@ -4,6 +4,8 @@ date: "2026-05-23"
 summary: "The acceptance_criteria block is the single field the daemon, the agent, and the human reviewer all read the same way. It is also where most failed Watchfire runs are decided — long before the agent picks a file to edit. Here is how to write criteria that hold."
 tags: ["how-to", "tasks", "prompting", "workflow"]
 author: "Nuno Coração"
+image: "/blog-art/2026-05-23-the-shape-of-a-great-acceptance-criteria-block.webp"
+imageAlt: "A glowing metal key being tested against a lock-shaped template on an anvil"
 ---
 
 The agent finishes its run, prints a green `success: true` to the task file, and merges. You open the diff and the work is wrong. Not _broken_ — broken would be a build failure or a red test, and the daemon would have caught either. The work is _wrong_ in the way that only a senior reviewer notices: the new footer link points at `/about` instead of `/company`, the blog feed includes drafts, the email-capture form posts to a route that does not exist yet. Every line of the `acceptance_criteria` block was satisfied. The diff still has to be reverted.

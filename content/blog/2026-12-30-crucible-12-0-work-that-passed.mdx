@@ -4,6 +4,8 @@ date: "2026-12-30"
 summary: "Watchfire can now run your tests on finished work before merging it, send failures back to the agent, and park what still doesn't pass while the run goes on. Plus an Inbox for everything that needs you, a Review page with line comments and undo, runs that survive restarts and usage limits, and a sandbox that is now your choice."
 tags: ["release", "workflow", "agents", "gui"]
 author: "Nuno Coração"
+image: "/blog-art/2026-12-30-crucible-12-0-work-that-passed.webp"
+imageAlt: "A glowing crucible pouring molten metal into a mould, flawless castings lined up beside it"
 ---
 
 Until this week, Watchfire merged a task because the agent said it was finished. Usually it was. Sometimes the tests were red, and you found out three tasks later, when everything built on top of it was red too.
@@ -60,7 +62,7 @@ Be clear about what that means: without the sandbox an agent runs with your perm
 watchfire sandbox --global on
 ```
 
-It has limits. Agents can still read most other files, `.env` included, and use the network. On a Linux machine with neither Landlock nor Bubblewrap they run without it, and only the daemon log says so. The docs list [what the sandbox does not stop](/docs/concepts/sandboxing#what-the-sandbox-does-not-stop).
+It has limits. Agents can still read most other files, `.env` included, and use the network. With the sandbox on, agents do not start on a Linux machine that has neither Landlock nor Bubblewrap. The docs list [what the sandbox does not stop](/docs/concepts/sandboxing#what-the-sandbox-does-not-stop).
 
 **If you already use Watchfire, nothing changes by itself.** Your sandbox stays on until you turn it off.
 

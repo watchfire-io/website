@@ -16,7 +16,7 @@ The agent itself is still an arbitrary AI process. The sandbox limits filesystem
 </Callout>
 
 <Callout type="warn" title="The sandbox is off by default since v12">
-On a new install, agents run with **your permissions** unless you turn the sandbox on, globally or for a project. Everything on this page about blocked paths applies only when it is on. Installs from before v12 keep it on until you turn it off.
+On a new install, agents run with **your permissions** unless you turn the sandbox on, globally or for a project. Everything on this page about blocked paths applies only when it is on. Installs from before v12 keep it on until you turn it off, where the system has one.
 </Callout>
 
 ## Trust boundaries
@@ -44,7 +44,7 @@ What is **not in scope**:
 - An agent without a sandbox. It runs as you: it can read your files, use the `watchfire` CLI, and read the daemon's token.
 - Everything else a sandboxed agent can reach: other files in your home folder are readable, `.env` files included, and the network is open.
 - An agent using the daemon, sandboxed or not. It can read the token and could start another agent without a sandbox.
-- Linux hosts with neither Landlock nor Bubblewrap: agents start without a sandbox, and only the daemon log says so.
+- Hosts without a sandbox (Windows, or Linux with neither Landlock nor Bubblewrap). Agents run there only with the sandbox off, with your permissions.
 - A locally-privileged user who can attach a debugger, inspect the daemon's memory, or read the OS keyring directly.
 - Someone with the privileges to intercept loopback traffic on a multi-user machine.
 
@@ -57,20 +57,20 @@ These hold for projects that have the [sandbox](/docs/concepts/sandboxing) on, s
 | **macOS** | Seatbelt (`sandbox-exec`) | Kernel | Yes (regex) |
 | **Linux 5.13+** | Landlock LSM | Kernel | No (path-only) |
 | **Linux (older)** | Bubblewrap (`bwrap`) | Mount namespace | No (path-only) |
-| **Linux (neither available)** | None, the agent runs unsandboxed | — | — |
-| **Windows** | None | — | — |
+| **Linux (neither available)** | None, agents do not start while the sandbox is on | — | — |
+| **Windows** | None, agents do not start while the sandbox is on | — | — |
 
-Across every backend that is active, read **and** write access is denied to `~/.ssh`, `~/.aws`, `~/.gnupg`, `~/.netrc`, and `~/.npmrc`. On Linux, if Landlock is available but its rules cannot be set, the agent is not started. With or without the sandbox, the daemon strips internal environment variables (such as `CLAUDECODE`) before exec.
+Across every backend that is active, read **and** write access is denied to `~/.ssh`, `~/.aws`, `~/.gnupg`, `~/.netrc`, and `~/.npmrc`. On Linux, if Landlock is available but its rules cannot be set, the agent is not started. The same holds where the system has no sandbox at all. With or without the sandbox, the daemon strips internal environment variables (such as `CLAUDECODE`) before exec.
 
 <Callout type="warn">
-The sandbox story is asymmetric across platforms. Only Seatbelt write-protects `.env` files and `.git/hooks` (both stay readable) and blocks personal folders such as `~/Documents`. On Linux neither applies. Windows has no sandbox at all — agents run with the daemon user's full permissions. If you are evaluating Watchfire for a host where this asymmetry matters, prefer macOS or Linux 5.13+, with the sandbox turned on.
+The sandbox story is asymmetric across platforms. Only Seatbelt write-protects `.env` files and `.git/hooks` (both stay readable) and blocks personal folders such as `~/Documents`. On Linux neither applies. Windows has no sandbox: agents run there only with it off, with your full permissions. If you are evaluating Watchfire for a host where this asymmetry matters, prefer macOS or Linux 5.13+, with the sandbox turned on.
 </Callout>
 
 Watchfire does not let agents change what their own work must pass: an automated run records the project's [checks](/docs/concepts/checks) when it starts. With the sandbox on, the agent cannot edit that record directly, but it can still talk to the daemon, so treat this as a guard against accidents.
 
 ## Signature verification (inbound)
 
-Beacon's inbound HTTP server (`internal/daemon/echo`) authenticates every request before dispatching it. Three constant-time verifiers are shipped, one per upstream:
+Beacon's inbound HTTP server (`internal/daemon/echo`) authenticates every request before dispatching it. These are the verifiers for GitHub, Slack and Discord; GitLab (a shared token in `X-Gitlab-Token`) and Bitbucket (HMAC-SHA256 in `X-Hub-Signature`) are verified too:
 
 | Verifier | Algorithm | Replay protection |
 |----------|-----------|-------------------|
@@ -78,7 +78,7 @@ Beacon's inbound HTTP server (`internal/daemon/echo`) authenticates every reques
 | `VerifySlack` | HMAC-SHA256 over `v0:<timestamp>:<body>` | 5-minute timestamp drift window |
 | `VerifyDiscord` | Ed25519 over `timestamp \|\| body` | 5-minute timestamp drift window |
 
-All three use constant-time comparisons so a signature mismatch leaks no timing signal. Authenticated deliveries then pass through an in-process LRU+TTL idempotency cache (1000 entries, 24-hour TTL) that drops duplicate deliveries — the same Discord interaction id will not run a slash command twice.
+All of them use constant-time comparisons so a signature mismatch leaks no timing signal. Authenticated deliveries then pass through an in-process LRU+TTL idempotency cache (1000 entries, 24-hour TTL) that drops duplicate deliveries — the same Discord interaction id will not run a slash command twice.
 
 The full setup walkthrough — how to register webhook URLs, where to copy the signing secrets, what to put in `InboundConfig` — is on the [Integrations page](/docs/concepts/integrations#signature-verification).
 
@@ -94,9 +94,9 @@ The signature is an HMAC-SHA256 over the raw request body using the per-webhook 
 
 ## Secret storage
 
-Adapter credentials and inbound signing secrets are persisted in the OS keyring through `internal/config/keyring.go`, with a file-store fallback for hosts without a keyring backend. The fallback is gated by a clear warning at startup so you know which path is in use.
+Adapter credentials and inbound signing secrets are persisted in the OS keyring through `internal/config/keyring.go`, with a file-store fallback for hosts without a keyring backend. The fallback keeps them in files under `~/.watchfire/.secrets/` that only you can read, and is usually noted in the daemon log when it is first used.
 
-The `IntegrationsService.Save` gRPC has a deliberate **write-only-on-the-wire** property: the GUI and TUI can save and replace secrets, but never read existing values back over gRPC. Secrets are present in agent system prompts (via `.watchfire/secrets/instructions.md`) and on disk in the keyring or fallback store, but they do not round-trip through the daemon's RPC surface. See the [Secrets page](/docs/concepts/secrets) for details on how secrets are surfaced to agents.
+The `IntegrationsService` RPCs `SaveIntegration` and `SaveInboundConfig` have a deliberate **write-only-on-the-wire** property: the GUI and TUI can save and replace secrets, but never read existing values back over gRPC. Secrets are present in agent system prompts (via `.watchfire/secrets/instructions.md`) and on disk in the keyring or fallback store, but they do not round-trip through the daemon's RPC surface. See the [Secrets page](/docs/concepts/secrets) for details on how secrets are surfaced to agents.
 
 ## Network exposure
 
@@ -107,7 +107,7 @@ The daemon has two listeners, both on loopback by default. The gRPC server canno
 | **gRPC + gRPC-Web** | `127.0.0.1` on a dynamically-assigned port (recorded in `~/.watchfire/daemon.yaml`) | Not supported |
 | **Echo HTTP server** (inbound integrations) | `127.0.0.1:8765` | Override `ListenAddr` in `InboundConfig` and front it with a TLS-terminating proxy |
 
-`/echo/health` is the only unauthenticated endpoint on the inbound server; per-provider handlers return `503 Service Unavailable` until their signing secret is configured, so an empty `InboundConfig` opens no attack surface beyond a liveness probe. An empty `InboundConfig` skips the listener entirely — the daemon does not bind a port until at least one provider is wired.
+`/echo/health` is the only unauthenticated endpoint on the inbound server. The server listens on `127.0.0.1:8765` by default, even with no provider configured, and then serves only `/echo/health`. A provider's route exists once its secret is set; before that it returns `404`. To open no port at all, set `disabled: true` under `inbound:` in `~/.watchfire/integrations.yaml`, or turn off **Listen for them** in Settings → Integrations.
 
 Since v12 the gRPC server is never reachable from another machine, and every call must carry an access token that the daemon creates at each start and writes to `~/.watchfire/daemon.yaml`, readable only by you. It accepts browser requests only from the app itself and from loopback addresses, and only for a loopback `Host`, so a web page you visit cannot talk to it.
 

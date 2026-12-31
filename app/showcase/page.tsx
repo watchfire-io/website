@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import TryWatchfire from "@/components/TryWatchfire";
 import { ExternalLink, ListChecks } from "lucide-react";
 import { Github } from "@/components/icons/Github";
 import { Header } from "@/components/Header";
@@ -186,11 +187,7 @@ export default function ShowcasePage() {
               <p className="mt-4 text-base leading-relaxed text-zinc-600 dark:text-zinc-400 sm:text-lg">
                 A short, curated list of real projects shipped through
                 Watchfire &mdash; starting with this site and the daemon it
-                documents. The receipts live in each repo&rsquo;s{" "}
-                <code className="rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-[0.85em] text-zinc-800 dark:bg-zinc-800/80 dark:text-zinc-200">
-                  .watchfire/tasks/
-                </code>{" "}
-                directory. The page is a hub, not a brag wall &mdash; if
+                documents. The page is a hub, not a brag wall &mdash; if
                 you&rsquo;ve built something with Watchfire, the submit link
                 at the bottom adds it.
               </p>
@@ -263,6 +260,9 @@ export default function ShowcasePage() {
               </Link>
             </div>
           </div>
+        </section>
+        <section className="print-hide px-6 pb-20">
+          <TryWatchfire className="mx-auto max-w-3xl" />
         </section>
       </main>
       <Footer />

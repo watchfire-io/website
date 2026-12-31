@@ -21,7 +21,7 @@ Start the daemon process.
 watchfire daemon start
 ```
 
-Starts `watchfired` if it's not already running. This is usually not needed — the daemon is started automatically when you run any project-scoped command.
+Starts `watchfired` if it's not already running. This is usually not needed — the daemon is started automatically when a command needs it.
 
 ### daemon status
 
@@ -31,7 +31,7 @@ Show daemon status information.
 watchfire daemon status
 ```
 
-Displays the daemon's host, port, PID, uptime, and number of active agent sessions.
+Displays the daemon's host, port, PID, uptime, and the running agents.
 
 ### daemon stop
 
@@ -43,7 +43,9 @@ watchfire daemon stop
 
 Sends a SIGTERM to the daemon process and waits up to 35 seconds for it to shut down. All agents are stopped; a merge or pull request in progress is given time to finish.
 
-Since v12, single tasks, Run All and Wildfire [continue where they were](/docs/components/daemon#runs-that-survive-a-restart) at the next start. Chats and sessions you started by hand do not. To stop everything for good, stop the runs first, or use **Quit Watchfire** in the tray.
+On Windows this command cannot stop the daemon. End it with `Stop-Process -Name watchfired` in PowerShell instead.
+
+Since v12, single tasks, Run All and Wildfire [continue where they were](/docs/components/daemon#runs-that-survive-a-restart) at the next start. Chats and sessions you started by hand do not. To stop everything for good, stop the runs first, or use **Quit Watchfire** in the macOS menu bar.
 
 ## Notes
 
@@ -79,14 +81,18 @@ watchfire daemon status
 Sample output:
 
 ```text
-host:    127.0.0.1
-port:    37291
-pid:     54812
-uptime:  4h 12m
-sessions: 2 active
+Daemon is running.
+  Host     127.0.0.1
+  Port     37291
+  PID      54812
+  Uptime   4h12m0s
+
+Active agents (1):
+  my-app [task] — Task #0004: Fix off-by-one in pagination cursor
+    /Users/you/source/my-app
 ```
 
-The `sessions` line tells you how many agent sessions the daemon is currently driving across all registered projects.
+`Active agents` lists every running agent, in all projects.
 
 ### Stop and restart cleanly
 
@@ -99,6 +105,6 @@ Use this pair after a Watchfire upgrade, because a running daemon keeps running 
 
 ## Common pitfalls
 
-- **Daemon already running** — `watchfire daemon start` exits because `watchfired` is already up. *Fix:* run `watchfire daemon status` first; only stop/start if you actually want a fresh process.
+- **Daemon already running** — `watchfire daemon start` says so and changes nothing. *Fix:* only stop and start it if you actually want a fresh process.
 - **Stop terminates every active session** — `watchfire daemon stop` stops every agent across every project, not just the current one. Automated runs resume at the next start; chats do not. *Fix:* let chats finish first, or stop only the specific session via the TUI/GUI or [`watchfire session stop`](/docs/commands/session).
 - **Stale `~/.watchfire/daemon.yaml`** — CLI reports `connection refused` even though the daemon "should" be up. *Fix:* see [CLI/TUI can't connect to daemon](/docs/troubleshooting#clitui-cant-connect-to-daemon).

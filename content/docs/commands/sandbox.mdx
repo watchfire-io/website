@@ -3,7 +3,7 @@ title: watchfire sandbox
 description: watchfire sandbox shows or changes whether agents run inside the OS sandbox — globally, or overridden per project. Off by default since v12.
 ---
 
-Show or change whether agents run inside the [sandbox](/docs/concepts/sandboxing) — Seatbelt on macOS, Landlock or Bubblewrap on Linux. Since v12 it is **off by default** on new installs; installs from before v12 keep it on until you turn it off.
+Show or change whether agents run inside the [sandbox](/docs/concepts/sandboxing) — Seatbelt on macOS, Landlock or Bubblewrap on Linux. Since v12 it is **off by default** on new installs; installs from before v12 keep it on until you turn it off, where the system has a sandbox.
 
 There is one **global** setting, and every project follows it unless the project overrides it either way.
 
@@ -49,7 +49,7 @@ Project sandbox: follows the global setting (off)
 - A sandboxed project cannot live under a protected folder such as `~/Documents`. An unsandboxed one can.
 - Values are validated — the daemon refuses one it does not know instead of falling back to the platform sandbox.
 - Without the sandbox, agents run with your permissions: nothing blocks `~/.ssh`, `~/.aws` and the rest, and their own approval prompts are off.
-- On Linux with neither Landlock nor Bubblewrap, and always on Windows, agents run without a sandbox even when the setting is on. Only the daemon log says so.
+- Windows has no sandbox, and neither does Linux without Landlock or Bubblewrap. If the setting is on there, agents, checks and reviewers do not start, and Watchfire says why. Turn it off with `watchfire sandbox off` (or `--global off`), or install Bubblewrap on Linux.
 - The sandbox has limits even when it works: see [what it does not stop](/docs/concepts/sandboxing#what-the-sandbox-does-not-stop).
 - Read the [security model](/docs/security#sandbox-guarantees).
 

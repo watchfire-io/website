@@ -45,7 +45,14 @@ export const defaultScript: TerminalLine[] = [
     type: "output",
     segments: [
       { text: "  Branch    ", color: "muted" },
-      { text: "watchfire/43-fix-the-flaky-retry-test", color: "fire" },
+      { text: "watchfire/0043-fix-the-flaky-retry-test", color: "fire" },
+    ],
+  },
+  {
+    type: "output",
+    segments: [
+      { text: "  Worktree  ", color: "muted" },
+      { text: "~/acme/site/.watchfire/worktrees/0043" },
     ],
     pauseAfter: 450,
   },
@@ -91,7 +98,7 @@ export const defaultScript: TerminalLine[] = [
     type: "output",
     segments: [
       { text: "-     " },
-      { text: "ready_to_finish  ", color: "ember" },
+      { text: "ready to finish  ", color: "ember" },
       { text: "#0041   ", color: "muted" },
       { text: "claude-code  " },
       { text: "Add dark mode toggle" },

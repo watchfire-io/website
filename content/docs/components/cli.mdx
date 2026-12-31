@@ -14,16 +14,16 @@ The CLI/TUI is the primary interface for developers. A single binary (`watchfire
 | Command | Alias | Description |
 |---------|-------|-------------|
 | `watchfire` | | Start TUI |
-| `watchfire version` | `--version`, `-v` | Show version (all components) |
+| `watchfire version` | `--version`, `-v` | Show the CLI's version, commit and build (the flags print one line) |
 | `watchfire help` | `-h` | Show help |
-| `watchfire update` | | Update all components |
+| `watchfire update` | | Update the CLI and the daemon |
 | `watchfire init` | | Initialize project in current directory (`--work-repo` for a repository you do not own) |
 
 ### Project Lifecycle
 
 | Command | Alias | Description |
 |---------|-------|-------------|
-| `watchfire define` | `def` | Edit project definition in $EDITOR |
+| `watchfire define` | `def` | Edit project definition in your editor |
 | `watchfire definition retrofit` | `defn retrofit` | Fold completed tasks back into the definition |
 | `watchfire configure` | `config` | Configure project settings (interactive) |
 | `watchfire checks` | | Show or change what finished work must pass — `suggest`, `add`, `remove`, `set`, `result` — see [`watchfire checks`](/docs/commands/checks) |
@@ -39,7 +39,6 @@ The CLI/TUI is the primary interface for developers. A single binary (`watchfire
 | `watchfire task add` | | Add new task (interactive) |
 | `watchfire task quick` | | Batch-create tasks from a bulleted list (`--ready` / `--draft` / `--stdin`) |
 | `watchfire task import [issue...]` | | Create tasks from GitHub issues via `gh` (drafts unless `--ready`) |
-| `watchfire task <taskid>` | | Edit task (interactive) |
 | `watchfire task delete <taskid>` | `task rm <taskid>` | Soft delete task |
 | `watchfire task restore <taskid>` | | Restore soft-deleted task |
 
@@ -62,7 +61,7 @@ Full references: [`watchfire inbox`](/docs/commands/inbox), [`watchfire review`]
 
 | Command | Alias | Description |
 |---------|-------|-------------|
-| `watchfire run` | | Start chat mode |
+| `watchfire run` | `watchfire chat` | Start chat mode |
 | `watchfire run <taskid>` | | Run specific task |
 | `watchfire run <taskid> --alongside` | | Run a task in a new session next to the running agent |
 | `watchfire run all` | | Run all ready tasks sequentially |
@@ -106,22 +105,34 @@ Full references: [`watchfire session`](/docs/commands/session), [`watchfire pr`]
 
 See the [Telegram Bridge](/docs/concepts/telegram) concept page and [`watchfire telegram`](/docs/commands/telegram) for details.
 
+### Integrations, MCP & Metrics
+
+| Command | Alias | Description |
+|---------|-------|-------------|
+| `watchfire integrations list` | | List outbound integrations |
+| `watchfire integrations test [kind] <id>` | | Send a test event through one integration |
+| `watchfire integrations oauth <provider>` | | Connect Slack or Discord through the browser |
+| `watchfire integrations oauth-status <provider>` | | Show the state of that connection |
+| `watchfire integrations register-discord <guild_id>` | | Register the slash commands in a Discord guild |
+| `watchfire mcp serve` | | Run the [MCP server](/docs/components/mcp-server) (`--read-only` hides the tools that change things) |
+| `watchfire mcp install [client]` | | Add the MCP server to a client (`--print` only prints the config snippet) |
+| `watchfire metrics backfill` | | Write [metrics](/docs/commands/metrics) for tasks finished before they were recorded |
+
 ## `watchfire init` Flow
 
 ```
-1. Check for git → if missing, initialize git repo
-2. Create .watchfire/ directory structure
-3. Create initial project.yaml
-4. Append .watchfire/ to .gitignore
-   (--work-repo / --git-exclude: hide it via .git/info/exclude instead)
-5. Commit .gitignore change (skipped with --git-exclude)
-6. Prompt for the coding agent, if your settings name none
+1. Ask for the project name (default: the folder name)
+2. Ask for the coding agent (your global default is preselected)
    — seeded into project.default_agent
-7. Ask whether this project's agents run in a sandbox
+3. Ask whether this project's agents run in a sandbox
    (default: the global setting)
-8. Save project.yaml
-9. Register project in ~/.watchfire/projects.yaml
-10. Print next steps: checks, definition, TUI
+4. Check for git → if missing, initialize git repo
+5. Create .watchfire/ directory structure
+6. Save project.yaml
+7. Append .watchfire/ to .gitignore and commit that
+   (--work-repo / --git-exclude: hide it via .git/info/exclude instead)
+8. Register project in ~/.watchfire/projects.yaml
+9. Print next steps: checks, definition, TUI
 ```
 
 Whether finished work is merged and its branch deleted comes from your settings for new projects. See the [Supported Agents](/docs/concepts/supported-agents) doc for backend-specific setup.
@@ -158,7 +169,6 @@ On the Tasks tab a compact **agent badge** (e.g. `[codex]`) appears next to a ta
 |-------|--------|
 | `Tab` | Switch between left/right panels |
 | `j/k` or `↓/↑` | Move up/down in lists |
-| `h/l` or `←/→` | Switch tabs |
 | `1/2/3/4` | Sessions / Tasks / Definition / Settings |
 | `Enter` | Select/edit item |
 | `Esc` | Close overlay / cancel |
@@ -169,12 +179,11 @@ On the Tasks tab a compact **agent badge** (e.g. `[codex]`) appears next to a ta
 | `Ctrl+g` | Global settings overlay |
 | `Ctrl+f` | Fleet (cross-project) Insights overlay |
 | `Ctrl+e` | Export report (CSV or Markdown) |
-| `Ctrl+i` | Integrations overlay (Outbound / Inbound tabs) |
 | `Ctrl+b` | Branches overlay (merge, prune, delete) |
 
 `Ctrl+f` opens the fleet rollup — sessions, lines changed, tokens, a per-day chart, the agent breakdown and a `7d` / `30d` / `90d` / `All` window switcher — backed by the same data as the GUI's Insights page.
 
-`Ctrl+e` triggers `InsightsService.ExportReport` with the same scope precedence as the GUI: the active project if one is selected, otherwise all projects. Single-task export is reachable from the task action menu.
+`Ctrl+e` exports a report for the current project.
 
 ### Sessions Tab
 
@@ -183,7 +192,7 @@ The Sessions tab lists everything at work in the project: **Interactive** (the p
 | Key | Action |
 |-----|--------|
 | `n` | New session — its own worktree, optional prompt |
-| `Enter` | Attach the terminal to a running session · open the finish menu on work that is waiting · on a History row, read the past session (`Esc` returns) |
+| `Enter` | Attach the terminal to a running session · open the review of work that is waiting (`f` for the finish menu) · on a History row, read the past session (`Esc` returns) |
 | `r` | On a History row: resume that conversation in a live session |
 | `s` | Resume a stopped session · run a task alongside (workflow projects) |
 | `S` | Stop the selected session |
@@ -207,28 +216,19 @@ Files dropped on your terminal and pasted images reach the agent as they would i
 | `Enter` | Open the item: its review, or the agent's terminal |
 | `e` / `E` | Mark reviewed / mark all reviewed |
 | `]` / `[` | Next / previous file |
-| `c` | Comment on the line under the cursor |
-| `s` | Request changes, with your comments |
+| `c` | Comment on the line under the cursor (`Ctrl+s` saves) |
+| `s` | Request changes, with your comments (`Ctrl+s` sends) |
 | `r` | Send the task back to an agent |
 | `u` | Undo the merge |
-| `m` / `x` / `f` | Merge / discard / other ways to finish |
+| `m` / `x` / `f` | Merge / discard / other ways to finish (merge, discard and undo ask y/n) |
 | `o` | Run or stop your app on this work |
 | `Esc` | Back |
 
 Against a daemon older than v12 the review shows only the diff.
 
-### Integrations Overlay (`Ctrl+I`)
+### Integrations [#integrations-overlay-ctrli]
 
-`Ctrl+I` opens the Integrations overlay — the TUI mirror of the GUI [Integrations panel](/docs/components/gui#integrations). The overlay is split into two tabs:
-
-| Tab | Content |
-|-----|---------|
-| **Outbound** | One row per configured adapter (webhook, Slack, Discord, Telegram, GitHub auto-PR) with a status pill (`OK` / `Disabled` / `Breaker open` / `Misconfigured`) and a `t` shortcut to fire a synthetic test event. |
-| **Inbound** | Listening pill (polled every 5 s), editable `ListenAddr` (defaults to `127.0.0.1:8765`) and `PublicURL`, four write-only secret inputs (Discord, GitHub, Slack, generic webhook), and per-provider last-delivery timestamps. |
-
-Since Torch (v10.0.0) the overlay also carries the [Telegram bridge](/docs/concepts/telegram): a Telegram summary row with paired chats as child rows, a masked write-only token step, pairing on <kbd>p</kbd> (code + deep link + live countdown), per-chat <kbd>m</kbd> / <kbd>w</kbd> mute and watch toggles, and confirm-gated revoke.
-
-Both tabs talk to the daemon through `IntegrationsService` gRPC: `List` / `Save` / `Delete` / `Test`, with secret fields write-only on the wire. See the [Integrations concept page](/docs/concepts/integrations) for the underlying model and the [`watchfire integrations`](/docs/commands/integrations) command for the scriptable equivalent.
+Integrations and the [Telegram bridge](/docs/concepts/telegram) are set up in the app, under [Settings → Integrations](/docs/components/gui#integrations), or with [`watchfire integrations`](/docs/commands/integrations). See the [Integrations concept page](/docs/concepts/integrations) for how they work.
 
 ### Task Actions
 
@@ -260,10 +260,10 @@ The Insights overlay (`i`) is the TUI mirror of the GUI [Insights page](/docs/co
 |-----|---------|
 | **Sessions** | Interactive and automated sessions, work waiting to be finished, and History. |
 | **Tasks** | The task queue grouped by status. Tasks with a per-task `agent` override show an agent badge next to the title. |
-| **Definition** | Project definition (press `e` to edit in $EDITOR, `r` to [retrofit from completed tasks](/docs/concepts/agent-modes#retrofit-definition)) |
+| **Definition** | Project definition (press `e` to edit in your editor, `r` to [retrofit from completed tasks](/docs/concepts/agent-modes#retrofit-definition)) |
 | **Settings** | Name, color, a **coding agent** selector that cycles through the registered backends, the sandbox (Global default → On → Off), automation toggles and workflow settings. |
 
-The right panel shows the selected session's live terminal, or a past session's transcript while one is open. The pre-v11 Chat / Logs tabs are gone — past sessions are in History, and `watchfire logs` is unchanged.
+The right panel shows the selected session's live terminal, or a past session's transcript while one is open. The pre-v11 Chat / Logs tabs are gone — past sessions are in History.
 
 ### Task Form
 
@@ -286,7 +286,7 @@ The TUI exposes app-wide preferences through a `globalsettings` overlay — the 
 
 The overlay is split into eight category sub-pages (Appearance, Defaults, Agent Paths, Notifications, Integrations, Inbound, Updates, About). Press `/` from the overlay to open a search overlay that filters categories and surfaces individual matching controls; selecting a result jumps to the category and pulses the matching field briefly.
 
-Phoenix adds a parallel **per-project** Settings sidebar inside the project view (open with the Settings tab) that mirrors this UX with seven sections — General, Automation, Notifications, Integrations, Metadata, Secrets, Danger zone — for the per-project knobs (project-scoped notification overrides, Slack channel + Discord guild bindings, archive / regenerate ID / reset task numbering / prune merged branches / unregister).
+Phoenix adds a parallel **per-project** Settings sidebar inside the project view (open with the Settings tab) that mirrors this UX with nine sections — General, Automation, Workflow, Notifications, Integrations, MCP, Metadata, Secrets, Danger zone — for the per-project knobs (project-scoped notification overrides, Slack channel + Discord guild bindings, archive / regenerate ID / reset task numbering / prune merged branches / unregister).
 
 #### Notification Preferences
 
@@ -299,7 +299,7 @@ The Notifications section of `globalsettings` configures notification behaviour.
 | **Master toggle** | **On** | Top-level kill switch — turning it off silences every event kind without losing per-event preferences. |
 | **Per-event toggles** | `TASK_FAILED` on, `RUN_COMPLETE` on, `WEEKLY_DIGEST` **off** | One row per event kind. The weekly digest is the only event that defaults off — opt in to start receiving the rendered Markdown report at `~/.watchfire/digests/<YYYY-MM-DD>.md`. |
 | **Sounds** | On | Master sounds toggle. When on, a foregrounded GUI plays `assets/sounds/task-{done,failed}.wav` and the OS toast is sent silent so each event makes one cue. |
-| **Volume slider** | 100% | Linear 0–100 applied to renderer-side audio when the GUI plays the cue. |
+| **Volume slider** | 60% | Linear 0–100 applied to renderer-side audio when the GUI plays the cue. |
 | **Quiet hours** | **Off** | Optional time window (start/end, local time, DST-stable). While enabled and inside the window, notifications are suppressed. |
 | **Per-project mute** | None | Project list to skip regardless of other toggles. Useful for noisy long-running projects. |
 

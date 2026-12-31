@@ -49,7 +49,7 @@ See [Supported Agents](/docs/concepts/supported-agents) for the available backen
 watchfire chat
 ```
 
-Chat runs in the project root, so reads are free but any edits land on your current branch. For investigation that must not touch in-flight work, use a [task](/docs/commands/task) instead — it runs in an isolated worktree.
+Chat runs in the project root, so reads are free but any edits land on your current branch. For investigation that must not touch in-flight work, use [`watchfire session new`](/docs/commands/session) instead — it works in its own worktree and leaves your checkout alone.
 
 ### Skip the sandbox for a one-off exploration
 
@@ -69,6 +69,6 @@ watchfire run
 
 ## Common pitfalls
 
-- **Edits land on your working branch** — chat does not use a worktree, so any file changes the agent makes are written to the currently checked-out branch. *Fix:* close the chat without saving, or run the work as a task — see [`watchfire task`](/docs/commands/task#task-add).
-- **Wrong backend started** — chat picks up the project default agent, not whichever CLI you last used. *Fix:* set `default_agent` in `.watchfire/project.yaml` via [`watchfire configure`](/docs/commands/settings), or pin a different default at the global level.
+- **Edits land on your working branch** — chat does not use a worktree, so any file changes the agent makes are written to the currently checked-out branch. *Fix:* undo them with git, or work in a separate worktree with [`watchfire session new`](/docs/commands/session).
+- **Wrong backend started** — chat picks up the project default agent, not whichever CLI you last used. *Fix:* set `default_agent` in `.watchfire/project.yaml` in the app or the TUI's Settings tab, or pin a different default at the global level.
 - **Backend not authenticated** — the chat session opens but the agent prints `Please run /login` or `401`. *Fix:* re-authenticate the backend in its own CLI — see [Agent backend not authenticated](/docs/troubleshooting#agent-backend-not-authenticated).

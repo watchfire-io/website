@@ -341,7 +341,7 @@ status: ready
       {
         step: 3,
         title: "Keep coding on `main`",
-        body: "While the queue drains, your working tree is untouched — every task lives in its own worktree and branch. You can keep editing on `main`, commit, push, even rebase, without colliding with any in-flight agent session.",
+        body: "Set `watchfire workflow --finish ask` before you start the queue, and your checkout stays yours: every task lives in its own worktree and branch, and finished work waits for you there. You can keep editing on `main`, commit, push, even rebase, without colliding with any in-flight agent session. Without that setting, Watchfire commits your uncommitted changes when a task starts, and its merge at the end discards uncommitted edits to tracked files.",
       },
       {
         step: 4,
@@ -392,7 +392,7 @@ acceptance_criteria: |
 status: ready
 `,
     whyWatchfire: [
-      "Per-task git worktrees mean background tasks can't touch the file you're editing on `main` — there's no 'oh, the agent stomped my work' failure mode.",
+      "Per-task git worktrees, with `watchfire workflow --finish ask`, keep background tasks away from the files you're editing on `main` — no 'oh, the agent stomped my work' moment.",
       "Wildfire mode keeps the queue moving on its own, refining drafts and starting the next ready task as soon as one finishes, so the background pile actually drains instead of stalling.",
       "Each task gets its own worktree and agent process, so a feature that wedges a process only wedges its own session.",
       "Close the TUI and the background tasks keep running. After a crash or a quick restart the next daemon continues the run where it was, and a run that hits a usage limit goes on once it resets.",
@@ -447,23 +447,24 @@ status: ready
     ],
     taskExample: `task_id: doc00003
 task_number: 3
-title: "Refresh /docs/concepts/sandbox to match current Landlock setup"
+title: "Refresh /docs/concepts/sandboxing to match current Landlock setup"
 prompt: |
-  Rewrite \`content/docs/concepts/sandbox.mdx\` so
+  Rewrite \`content/docs/concepts/sandboxing.mdx\` so
   it matches the current implementation in
-  \`daemon/sandbox/landlock.go\` and
-  \`daemon/sandbox/seatbelt.go\`.
+  \`internal/daemon/agent/sandbox_linux.go\` and
+  \`internal/daemon/agent/sandbox_darwin.go\`.
 
   Specifically:
   - Replace any reference to \`bubblewrap\` as the
     default Linux sandbox — Landlock is the
     default now, with Bubblewrap as fallback.
   - Document the actual default blocklist (read
-    it from \`daemon/sandbox/blocklist.go\`, do
-    not invent entries).
+    it from
+    \`internal/daemon/agent/sandbox.go\`, do not
+    invent entries).
   - Update the macOS section to reference
-    \`seatbelt.sb\` directly and quote the actual
-    deny rules in the file.
+    \`sandbox_darwin.go\` directly and quote the
+    actual deny rules in the file.
   - Add a "Troubleshooting" section listing the
     three most common errors users hit (look at
     the last 60 days of GitHub issues tagged
@@ -477,9 +478,9 @@ acceptance_criteria: |
     default on Linux.
   - Every \`code\` block of a blocklist entry
     matches a literal entry in
-    \`daemon/sandbox/blocklist.go\`.
+    \`internal/daemon/agent/sandbox.go\`.
   - The macOS section quotes from
-    \`seatbelt.sb\`, not paraphrase.
+    \`sandbox_darwin.go\`, not paraphrase.
   - At least three troubleshooting items exist,
     each linking to a real GitHub issue.
   - \`pnpm run check-links\` passes.
@@ -625,7 +626,7 @@ status: ready
       {
         step: 1,
         title: "Init the project with the agent you already use",
-        body: "`watchfire init --agent claude-code` (or `codex`, `opencode`, `gemini`, `copilot`, `cursor`) wraps the agent you already have authenticated — Watchfire doesn't replace your login or your model choice. The result is a `project.yaml` and a place to write tasks.",
+        body: "`watchfire init` asks which agent to use — Claude Code, Codex, opencode, Gemini, Copilot or Cursor — and wraps the one you already have authenticated — Watchfire doesn't replace your login or your model choice. The result is a `project.yaml` and a place to write tasks.",
       },
       {
         step: 2,
@@ -635,7 +636,7 @@ status: ready
       {
         step: 3,
         title: "Run it and stay out of the way",
-        body: "Watchfire spins the agent up in a fresh worktree. You don't have to pause it to keep editing on `main` — the worktree is separate. You don't have to babysit — the task either meets its acceptance criteria or it doesn't.",
+        body: "Watchfire spins the agent up in a fresh worktree. With `watchfire workflow --finish ask` you can keep editing on `main` meanwhile — the worktree is separate, and the result waits for you. You don't have to babysit — the task either meets its acceptance criteria or it doesn't.",
       },
       {
         step: 4,
@@ -673,7 +674,7 @@ status: ready
 `,
     whyWatchfire: [
       "Same agent, same login, same model — Watchfire wraps the CLI you already trust instead of replacing it.",
-      "The agent runs in a worktree on its own branch, so you can keep editing and committing on `main` without an 'oops, the agent overwrote my file' moment.",
+      "The agent runs in a worktree on its own branch, so with `watchfire workflow --finish ask` you can keep editing and committing on `main` without an 'oops, the agent overwrote my file' moment.",
       "An optional sandbox on macOS and Linux blocks `~/.ssh`, `~/.aws` and `~/.gnupg`, for the projects where a misfired prompt must not reach them.",
       "Acceptance criteria mean the agent has a definition of done — you stop having to interrupt mid-run to nudge it back on track.",
       "When a task fails, you re-queue it. You don't restart a long REPL session and reconstruct the context from memory.",

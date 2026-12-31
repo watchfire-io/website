@@ -4,6 +4,8 @@ date: "2026-05-29"
 summary: "The 7.2 → 7.3 arc is a tidy little story about operability. We made the daemon log durable, the durable log grew to 300 GB, and 7.3 caps it. Along the way we closed two wildfire YAML bugs that were silently eating tasks, and gave the GUI a focus-chat mode. Here's what shipped."
 tags: ["release", "daemon", "practical"]
 author: "Nuno Coração"
+image: "/blog-art/2026-05-29-forge-7-3-the-300gb-log.webp"
+imageAlt: "A colossal felled tree log dwarfing a tiny cabin while two people saw off its end"
 ---
 
 Every good resilience fix carries the seed of the next bug. The Forge 7.2 → 7.3 line is the cleanest example of that we've shipped, and the strongest evidence is a number: **300 GB**. That's how large one user's `~/.watchfire/daemon.log` grew before anyone noticed — and it grew that large *because* we'd just made the log work properly. This post walks the arc: the fix that created the next bug and then closed it, two silent task-loss bugs we squashed on the way, and the GUI quality-of-life additions that round out 7.3.0.

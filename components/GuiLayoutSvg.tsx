@@ -105,7 +105,7 @@ export default function GuiLayoutSvg({
         <rect x="30" y="192" width="3" height="38" rx="1.5" fill="#e07040" />
         <circle cx="46" cy="205" r="4" fill="#e07040" className="gui-run-dot" />
         <text x="58" y="209" fontSize="11" fill="#fafafa" fontWeight="600">Fix flaky retry loop</text>
-        <text x="58" y="223" fontSize="8.5" fontFamily="JetBrains Mono, monospace" fill="#f0a070">⎇ watchfire/43-fix-flaky-retry · slot 2</text>
+        <text x="58" y="223" fontSize="8.5" fontFamily="JetBrains Mono, monospace" fill="#f0a070">⎇ watchfire/0043-fix-flaky-retry · slot 2</text>
 
         <text x="38" y="252" fontSize="9" fill="#71717a" letterSpacing="1.4">AUTOMATED</text>
 
@@ -134,7 +134,7 @@ export default function GuiLayoutSvg({
       {/* ── The selected session's terminal (right) ── */}
       <g fontFamily="Outfit, system-ui, sans-serif">
         <text x="318" y="164" fontSize="12" fill="#fafafa" fontWeight="600">Fix flaky retry loop</text>
-        <text x="318" y="179" fontSize="9" fontFamily="JetBrains Mono, monospace" fill="#71717a">Claude Code · watchfire/43-fix-flaky-retry</text>
+        <text x="318" y="179" fontSize="9" fontFamily="JetBrains Mono, monospace" fill="#71717a">Claude Code · watchfire/0043-fix-flaky-retry</text>
 
         <rect x="650" y="152" width="46" height="22" rx="6" fill="none" stroke="#2d3140" strokeWidth="1" />
         <text x="673" y="167" fontSize="10" fill="#a1a1aa" textAnchor="middle">Stop</text>

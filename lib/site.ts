@@ -20,6 +20,6 @@ export const socialLinks = {
   x: "https://x.com/watchfire_dev",
 } as const;
 
-export const editRepoUrl = "https://github.com/watchfire-io/watchfire-website";
+export const editRepoUrl = "https://github.com/watchfire-io/website";
 
 export const editBranch = "main";

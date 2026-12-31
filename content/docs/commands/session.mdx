@@ -36,9 +36,9 @@ By default the session gets its own worktree and branch. With `--main` it works 
 
 | Flag | Description |
 |------|-------------|
-| `--main` | Work in the project's own checkout instead of a new worktree. |
+| `--main` | Work in the project's own checkout instead of a new worktree. Cannot be combined with `--from` or `--finish`. |
 | `--from <ref>` | Branch (or any ref) the session's new branch starts from. Default: the project's base ref, else the current HEAD. |
-| `--resume <log-id>` | Continue the conversation of a past session, by log ID (see `watchfire logs`). It runs where that session ran. |
+| `--resume <log-id>` | Continue the conversation of a past session, by log ID: the name of its file in `~/.watchfire/logs/<project_id>/`, without `.log`. It runs where that session ran. In the TUI, press <kbd>r</kbd> on a History row instead. |
 | `--title <title>` | Session title. Default: the first line of the prompt. |
 | `--agent <backend>` | Agent backend for this session. Default: the project's. |
 | `--finish <action>` | Finish action to apply when the session ends. Default: `ask`. |
@@ -96,13 +96,13 @@ watchfire session finish <task-number> --pr
 |------|--------------|
 | `--pr` | Commit, push and open a pull request. |
 | `--push` | Commit and push the branch. |
-| `--merge` | Merge into the checked-out branch. |
+| `--merge` | Merge into the checked-out branch. Commit or stash your own changes to tracked files first, or the merge can be refused. |
 | `--keep-branch` | Remove the worktree, keep the branch. |
 | `--keep-worktree` | Leave branch and worktree in place. |
 | `--discard` | Delete the branch and the worktree. Asks for confirmation; `--yes` skips it. |
 | `--action <name>` | Give the finish action by name instead of one of the flags above. |
 
-In a project with [checks](/docs/concepts/checks), `--merge` also lands work that did not pass: choosing it is your decision to merge anyway.
+In a project with [checks](/docs/concepts/checks), `--merge`, `--pr` and `--push` run them first if the work has not been checked yet. Work that already failed them goes ahead anyway: choosing the action again is your decision.
 
 If the session's agent is still running, it is stopped first. See [finish actions](/docs/concepts/sessions#finish-actions) for what each one leaves behind.
 

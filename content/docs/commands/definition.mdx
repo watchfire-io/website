@@ -16,7 +16,7 @@ watchfire defn retrofit        # alias
 
 ## Description
 
-`watchfire define` opens the project definition in `$EDITOR` for editing. The project definition describes your project — its structure, tech stack, goals, and conventions — and is injected into every agent session to provide context, regardless of which backend is running (Claude Code, Codex, opencode, Gemini, or Copilot).
+`watchfire define` opens the project definition in your editor. The project definition describes your project — its structure, tech stack, goals, and conventions — and is injected into every agent session to provide context, regardless of which backend is running (Claude Code, Codex, opencode, Gemini, Copilot, or Cursor).
 
 A well-written definition helps agents produce better, more consistent code by giving them the information they need about your project upfront.
 
@@ -54,7 +54,7 @@ The definition is stored in the `definition` field of `.watchfire/project.yaml`.
 
 ## Notes
 
-- Uses the editor set in your `$EDITOR` environment variable
+- Uses `$VISUAL`, then `$EDITOR`, then `vim` or `vi`
 - Changes are saved directly to `project.yaml`
 - The definition is included in agent context for all modes (chat, task, wildfire)
 - To auto-generate a definition from your codebase, use [`watchfire generate`](/docs/commands/generate)
@@ -68,7 +68,7 @@ watchfire generate
 watchfire define
 ```
 
-`watchfire generate` drafts a definition from the codebase; `watchfire define` opens it in `$EDITOR` so you can tighten it before any tasks are generated. The edited version is what every agent session reads.
+`watchfire generate` drafts a definition from the codebase; `watchfire define` opens it in your editor so you can tighten it before any tasks are generated. The edited version is what every agent session reads.
 
 ### Edit the existing definition
 
@@ -96,6 +96,6 @@ Concrete targets and explicit constraints are what keep [`watchfire generate`](/
 
 ## Common pitfalls
 
-- **`$EDITOR` not set** — `watchfire define` errors out or falls back to a surprising editor. *Fix:* export `EDITOR` (e.g. `export EDITOR=vim`) in your shell profile before running.
+- **The wrong editor opens** — without `$VISUAL` or `$EDITOR`, `watchfire define` uses `vim` or `vi`, and stops with an error if neither is installed. *Fix:* export `EDITOR` (e.g. `export EDITOR=nano`) in your shell profile before running.
 - **Empty or generic definition** — Wildfire and `watchfire generate` produce vague tasks because they have nothing concrete to anchor on. *Fix:* see [Generate phase produces empty or low-quality tasks](/docs/troubleshooting#generate-phase-produces-empty-or-low-quality-tasks).
 - **Definition not committed** — `.watchfire/` is gitignored by default, so the definition lives only on the machine that wrote it. *Fix:* if you want the definition shared, copy the relevant context into the project's `README` or check in a separate `definition.md` your team agrees on.

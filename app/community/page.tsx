@@ -182,7 +182,7 @@ const contributeCards: ContributeCard[] = [
     icon: FileText,
     title: "Documentation",
     description:
-      "Docs improvements move the project forward as much as code. Every docs page has an Edit on GitHub link in the right sidebar — typos, sharper sentences, missing context all welcome.",
+      "Docs improvements move the project forward as much as code. Every docs page has an Edit on GitHub link — typos, sharper sentences, missing context all welcome.",
     linkLabel: "Browse the docs",
     href: "/docs",
   },

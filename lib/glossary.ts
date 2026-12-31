@@ -62,7 +62,7 @@ export const glossary: GlossaryEntry[] = [
     aliases: ["chat", "interactive mode"],
     category: "modes",
     definition:
-      "An interactive session with the agent — closer to a normal coding-CLI conversation than a task run. No task file, no automatic merge: useful for exploring a codebase, prototyping, or asking the agent a one-off question inside a project's worktree.",
+      "An interactive session with the agent — closer to a normal coding-CLI conversation than a task run. No task file, no automatic merge: useful for exploring a codebase, prototyping, or asking the agent a one-off question in the project's own checkout.",
     seeAlso: ["task-mode", "agent-backend"],
     docsHref: "/docs/concepts/agent-modes",
   },
@@ -92,14 +92,14 @@ export const glossary: GlossaryEntry[] = [
     aliases: ["wildfire", "autonomous mode", "wildfire loop"],
     category: "modes",
     definition:
-      "The autonomous loop. Wildfire alternates between executing ready tasks, refining drafts, and generating new draft tasks from the project definition until you stop it. It continues after a daemon restart or a usage limit, and with checks set, only work that passed is merged.",
+      "The autonomous loop. Wildfire alternates between executing ready tasks, refining drafts, and generating new tasks from the project definition, until you stop it or nothing is left to do. It continues after a daemon restart or a usage limit, and with checks set, only work that passed is merged.",
     seeAlso: ["generate-tasks", "generate-definition", "draft", "definition"],
     docsHref: "/docs/commands/wildfire",
   },
   {
     slug: "generate-definition",
     term: "Generate definition",
-    aliases: ["definition generate", "watchfire definition generate"],
+    aliases: ["watchfire generate"],
     category: "modes",
     definition:
       "Asks the agent to draft a project definition by reading the repo — tech stack, layout conventions, code style, gotchas. The output lands in `.watchfire/project.yaml` under `definition:` and you can keep editing it afterwards.",
@@ -109,10 +109,10 @@ export const glossary: GlossaryEntry[] = [
   {
     slug: "generate-tasks",
     term: "Generate tasks",
-    aliases: ["task generate", "watchfire generate"],
+    aliases: ["watchfire plan"],
     category: "modes",
     definition:
-      "Asks the agent to propose new tasks against the project definition. Generated tasks land as `draft` YAML files so you can read, edit, and promote the good ones — Watchfire never silently executes a task it generated itself.",
+      "Asks the agent to propose new tasks against the project definition. They are created as `ready`: after `watchfire plan` you can read, edit and delete them before you start a run, while Wildfire runs the ones it generates without waiting for you.",
     seeAlso: ["wildfire", "draft", "task"],
     docsHref: "/docs/concepts/agent-modes",
   },
@@ -144,7 +144,7 @@ export const glossary: GlossaryEntry[] = [
     aliases: ["git worktree", "task worktree"],
     category: "concepts",
     definition:
-      "Each task or session gets its own git worktree under `.watchfire/worktrees/` on a dedicated branch (`watchfire/<n>` by default). Parallel sessions never touch each other's files, a failed run never pollutes `main`, and finished work can be reviewed like any other branch before it is merged, pushed, or opened as a pull request.",
+      "Each task or session gets its own git worktree under `.watchfire/worktrees/` on a dedicated branch (`watchfire/<n>` by default). Parallel sessions never touch each other's files, nothing reaches `main` until it is merged, and finished work can be reviewed like any other branch before it is merged, pushed, or opened as a pull request.",
     seeAlso: ["checks", "sandbox", "session", "managed-workspace", "finish-action", "task-mode"],
     docsHref: "/docs/concepts/worktrees",
   },
@@ -164,7 +164,7 @@ export const glossary: GlossaryEntry[] = [
     aliases: ["finish", "finish_action"],
     category: "concepts",
     definition:
-      "What happens to a session's or task's branch when the work is done: `ask` (wait for you), `pr`, `push`, `merge`, `keep_branch`, `keep_worktree`, or `discard`. Set per project with `watchfire workflow` or per task; a hand-started worktree session defaults to `ask`. If a pull request or push cannot be completed the work stays where it is — it is never merged locally instead.",
+      "What happens to a session's or task's branch when the work is done: `ask` (wait for you), `pr`, `push`, `merge`, `keep_branch`, or `keep_worktree`. Set per project with `watchfire workflow` or per task; you can also choose `discard` when you finish a session by hand; a hand-started worktree session defaults to `ask`. If a pull request or push cannot be completed the work stays where it is — it is never merged locally instead.",
     seeAlso: ["session", "auto-merge", "follow-up"],
     docsHref: "/docs/commands/workflow",
   },
@@ -264,8 +264,7 @@ export const glossary: GlossaryEntry[] = [
     aliases: ["watchfire beacon"],
     category: "concepts",
     definition:
-      "The signal a task emits to mark itself complete — concretely, the moment its YAML file flips to `status: done`. The daemon watches `.watchfire/tasks/` and reacts to that change: if `auto_merge` is on and `success: true`, the worktree's branch is merged into the default branch.",
-    seeAlso: ["done", "auto-merge", "success"],
+      "The 4.x release line: the consolidated dashboard, notifications, insights, and integrations release.",
   },
   {
     slug: "pty",
@@ -326,7 +325,7 @@ export const glossary: GlossaryEntry[] = [
     aliases: ["status: draft"],
     category: "lifecycle",
     definition:
-      "A task status meaning \"don't run me yet.\" Drafts are safe to edit. Wildfire's refine phase improves drafts before promoting them, and generated tasks always land as drafts so you can review them before flipping to `ready`.",
+      "A task status meaning \"don't run me yet.\" Drafts are safe to edit. Wildfire's refine phase improves drafts and then promotes them to `ready`.",
     seeAlso: ["ready", "generate-tasks", "wildfire"],
   },
   {
@@ -344,8 +343,8 @@ export const glossary: GlossaryEntry[] = [
     aliases: ["status: done", "completed task"],
     category: "lifecycle",
     definition:
-      "A task status set by the agent when a run finishes — successfully or not. Read the `success` flag to know which. The daemon's file watcher reacts to `done` to trigger auto-merge or, on failure, to keep the worktree around for inspection.",
-    seeAlso: ["success", "failure-reason", "auto-merge", "beacon"],
+      "A task status set by the agent when a run finishes — successfully or not. Read the `success` flag to know which. The daemon's file watcher reacts to `done` by finishing the work. In a project with checks, a failed task is kept for you; without checks, `auto_merge` merges it whatever `success` says.",
+    seeAlso: ["success", "failure-reason", "auto-merge"],
   },
   {
     slug: "success",
@@ -371,7 +370,7 @@ export const glossary: GlossaryEntry[] = [
     aliases: ["auto merge", "automerge"],
     category: "lifecycle",
     definition:
-      "Per-project setting that decides whether a successful task's branch is merged into the default branch automatically. With it off, the worktree lands on `watchfire/<n>` and waits for you to merge by hand. It applies when the project sets no finish action; a finish action takes over when one is set. If the project has checks, the work has to pass them first.",
+      "Per-project setting that decides whether a finished task's branch is merged into the checked-out branch automatically. With it off, the work stays on `watchfire/<n>` and waits for you to merge by hand. It applies when the project sets no finish action; a finish action takes over when one is set. If the project has checks, the work has to pass them first.",
     seeAlso: ["auto-delete-branch", "finish-action", "worktree", "done"],
   },
   {
@@ -391,7 +390,7 @@ export const glossary: GlossaryEntry[] = [
     aliases: ["project config", "project file"],
     category: "config",
     definition:
-      "The per-project config file at `.watchfire/project.yaml`. Holds the project id, name, default branch, default agent backend, sandbox settings, auto-merge toggles, the optional workflow settings (finish action, branch template, base ref, worktree root, setup command, parallel lanes), the checks finished work must pass, the next-task counter, and the project definition. Edit it in place or via `watchfire settings` and `watchfire workflow`.",
+      "The per-project config file at `.watchfire/project.yaml`. Holds the project id, name, default agent backend, sandbox settings, auto-merge toggles, the optional workflow settings (finish action, branch template, base ref, worktree root, setup command, parallel lanes), the checks finished work must pass, the next-task counter, and the project definition. Edit it in place or via `watchfire configure` and `watchfire workflow`.",
     seeAlso: ["task-yaml", "definition", "next-task-number", "agent-backend"],
     docsHref: "/docs/concepts/projects-and-tasks",
   },
@@ -420,7 +419,7 @@ export const glossary: GlossaryEntry[] = [
     aliases: ["project definition"],
     category: "config",
     definition:
-      "Free-form description of what the project is and how the agent should approach it — stack, conventions, gotchas. The daemon injects it into the agent's system prompt at launch. You can write it yourself or run `watchfire definition generate` and edit the draft.",
+      "Free-form description of what the project is and how the agent should approach it — stack, conventions, gotchas. The daemon injects it into the agent's system prompt at launch. You can write it yourself or run `watchfire generate` and edit the draft.",
     seeAlso: ["generate-definition", "project-yaml"],
   },
 ];

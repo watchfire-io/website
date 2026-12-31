@@ -144,8 +144,9 @@ const realCostItems: CostItem[] = [
     body: (
       <>
         The unglamorous one, and the one that quietly dominates the others.
-        Every task run produces a branch and a diff that needs a human to
-        decide whether it ships. Watchfire is designed to make that review
+        Every task run produces a branch and a diff that someone should read. By default the work
+        merges when it is done and any checks you set pass; set the finish
+        action to ask if you want to decide first. Watchfire is designed to make that review
         fast &mdash; the worktree, the transcript, the YAML task spec are
         all right there &mdash; but it does not remove the step. The
         operator is the loop. Budget reviewer time the same way you would
@@ -465,7 +466,7 @@ export default function PricingPage() {
                     copyright notices intact, state any significant
                     changes you made &mdash; that&rsquo;s it. There is an
                     explicit patent grant on top. Same license as
-                    Kubernetes and Terraform.
+                    Kubernetes.
                   </p>
                   <div className="mt-4 flex flex-wrap gap-2">
                     <a

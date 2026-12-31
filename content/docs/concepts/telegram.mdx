@@ -9,7 +9,7 @@ howto:
       text: Message @BotFather on Telegram, send /newbot, and copy the bot token it prints.
       url: https://watchfire.io/docs/concepts/telegram#1-create-a-bot-with-botfather
     - name: Paste the token into Watchfire
-      text: GUI Settings → Integrations → Telegram, TUI Ctrl+I, or watchfire integrations add telegram. The token is stored in your OS keyring.
+      text: GUI Settings → Integrations → Telegram, or watchfire integrations add telegram. The token is stored in your OS keyring.
       url: https://watchfire.io/docs/concepts/telegram#2-paste-the-token-into-watchfire
     - name: Pair your chat
       text: Click Pair (the GUI shows a QR code) or run watchfire telegram pair, then open the t.me link on your phone or send /pair <code> to the bot.
@@ -32,10 +32,9 @@ The bot is yours: BotFather bots are free, and nothing about the bridge is share
 
 ### 2. Paste the token into Watchfire
 
-Any surface works:
+Use the app or the CLI:
 
 - **GUI** — Settings → Integrations → Telegram (unconfigured installs show a "Set up Telegram" card). Paste the token and enable the integration.
-- **TUI** — the Integrations overlay on <kbd>Ctrl</kbd>+<kbd>I</kbd> has a Telegram entry with a masked token step.
 - **CLI** — `watchfire integrations add telegram` prompts for the token without echoing it (or pass `--token` for scripting). Re-running rotates the token and preserves configured events.
 
 The token is stored in your **OS keyring** (`watchfire.integration.telegram.bot_token`), never in a YAML file, and it's write-only on the wire — clients can replace it but never read it back. The daemon validates it with `getMe` and starts the long-poll loop; saving the integration hot-restarts the bridge, no daemon restart needed.
@@ -74,7 +73,7 @@ Each paired chat remembers its active project (`/use`, persisted across daemon r
 | `/agent [name]` | Show or switch the project's default agent backend; applies to new sessions |
 | `/approve` / `/deny` / `/answer <n> [text]` | Answer the approval dialog a session is parked on — or just tap the inline button on the forwarded prompt. See [Approval prompts](#approval-prompts) (10.2.0) |
 | `/login` | Re-authenticate Claude from your phone — the bridge drives the session's own `/login` dialog, sends you the sign-in link, and pastes the code you send back. See [below](#re-authenticate-claude-from-your-phone) |
-| `/retry <n>` / `/cancel <n>` | Re-run a failed task / cancel a task (stops the agent, marks it failed) |
+| `/retry <n>` / `/cancel <n>` | Put a failed task back in the queue (it does not start an agent) / cancel a task (stops the agent, marks it failed) |
 | `/screen` | One-shot plain-text snapshot of the live session |
 | `/say <text>` | Inject text + Enter into the running agent's PTY — the bridge's only sanctioned write |
 | `/watch on\|off` | Toggle the live conversation relay for this chat (**on by default**) |

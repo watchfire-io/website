@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import TryWatchfire from "@/components/TryWatchfire";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { CodeCopyButton } from "@/components/CodeCopyButton";
@@ -276,11 +277,15 @@ export default function TemplatesPage() {
                   4
                 </span>
                 <span>
-                  The daemon picks it up automatically, or run{" "}
+                  Start it with{" "}
                   <code className="rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-[0.85em] text-zinc-800 dark:bg-zinc-800/80 dark:text-zinc-200">
                     watchfire run NNNN
-                  </code>{" "}
-                  to start it on demand.
+                  </code>
+                  , or run every ready task with{" "}
+                  <code className="rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-[0.85em] text-zinc-800 dark:bg-zinc-800/80 dark:text-zinc-200">
+                    watchfire run all
+                  </code>
+                  .
                 </span>
               </li>
             </ol>
@@ -314,6 +319,9 @@ export default function TemplatesPage() {
               &mdash; we&rsquo;ll add it.
             </p>
           </div>
+        </section>
+        <section className="print-hide px-6 pb-20">
+          <TryWatchfire className="mx-auto max-w-3xl" />
         </section>
       </main>
       <Footer />

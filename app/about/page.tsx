@@ -65,12 +65,12 @@ type Principle = {
 const principles: Principle[] = [
   {
     title: "Boring on disk.",
-    body: "Plain YAML, plain git. If you can't read the state with cat and git log, we got it wrong.",
+    body: "Plain YAML, plain git. If you can't read the state with cat, or merged work with git log, we got it wrong.",
     icon: <HardDrive className="h-5 w-5" strokeWidth={2} aria-hidden="true" />,
   },
   {
     title: "The operator is the loop.",
-    body: "Watchfire doesn't decide when work is done — the operator does. We surface what matters and stay out of the way.",
+    body: "You choose what counts as done: the checks, the review and how work lands. We surface what matters and stay out of the way.",
     icon: <User className="h-5 w-5" strokeWidth={2} aria-hidden="true" />,
   },
   {
@@ -92,8 +92,12 @@ type StoryEntry = {
 
 const story: StoryEntry[] = [
   {
-    marker: "Late 2025",
-    text: "First commit. A CLI that wrapped Claude Code and put each task in a git worktree.",
+    marker: "2025",
+    text: "The first iteration, called Forge, in a different repository.",
+  },
+  {
+    marker: "February 2026",
+    text: "First commit in today's repository. A CLI that wrapped Claude Code and put each task in a git worktree.",
   },
   {
     marker: "v1.0.0 Ember (early 2026)",

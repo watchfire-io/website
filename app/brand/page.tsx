@@ -369,12 +369,9 @@ export default function BrandPage() {
                 </p>
                 <pre className="mt-6 overflow-x-auto rounded-xl border border-zinc-200 bg-zinc-50 p-4 font-mono text-sm leading-relaxed text-zinc-800 dark:border-zinc-800 dark:bg-zinc-950/60 dark:text-zinc-200">
                   <code>{`$ watchfire init
-$ watchfire task add "Add /brand page"
-$ watchfire task start
+$ watchfire session new "Add /brand page"
 
-  ✓ task #0077 ready
-  → agent: claude-code
-  ⠋ working in worktree...`}</code>
+Session #0077 started: Add /brand page`}</code>
                 </pre>
               </div>
 

@@ -198,8 +198,8 @@ export default function PrivacyPage() {
                 Project files, task YAML, prompts, terminal transcripts, and
                 worktree contents stay on your machine. Nothing about your
                 tasks or your code leaves your filesystem unless you
-                configure an outbound integration (a webhook, Slack, Discord,
-                or GitHub auto-PR) or invoke an agent backend that talks to
+                configure an outbound integration (a webhook, Slack, Discord, Telegram, or GitHub pull requests),
+                choose to push a branch, or invoke an agent backend that talks to
                 a remote provider.
               </p>
               <p>
@@ -208,13 +208,13 @@ export default function PrivacyPage() {
                 the prompts, file contents, and tool outputs that backend
                 needs are sent to that backend&apos;s provider, governed by
                 that provider&apos;s own terms and privacy policy. Watchfire
-                does not interpose, log, or copy that traffic beyond what
-                the agent CLI itself writes to disk in your worktree
-                (transcripts, tool call logs, etc.).
+                does not sit between the agent and its provider. It does save
+                each session&apos;s terminal output and transcript on your
+                machine, under <code>~/.watchfire/logs</code>.
               </p>
               <p>
-                For the threat model and sandbox guarantees that back these
-                claims, see{" "}
+                For the threat model, and what the optional sandbox does and does
+                not block, see{" "}
                 <Link
                   href="/docs/security"
                   className="text-fire-600 underline-offset-2 hover:underline dark:text-fire-400"
@@ -236,7 +236,7 @@ export default function PrivacyPage() {
               2. Outbound integrations
             </SectionHeading>
             <Lede>
-              Webhook, Slack, Discord, and GitHub auto-PR adapters. Each one
+              Webhook, Slack, Discord, Telegram, and GitHub pull-request adapters. Each one
               is opt-in and requires you to provide credentials.
             </Lede>
             <Body>
@@ -247,6 +247,12 @@ export default function PrivacyPage() {
                 configuration. With no integrations configured, the daemon
                 makes no outbound calls beyond the usage events and update
                 checks described in section 1.
+              </p>
+              <p>
+                The Telegram bridge sends task details, the agent&apos;s
+                questions and, when you turn on <code>/watch</code>, its
+                conversation, including the commands it runs, through
+                Telegram&apos;s servers.
               </p>
               <p>
                 Outbound webhooks are signed with HMAC-SHA256 over the raw
@@ -388,10 +394,10 @@ export default function PrivacyPage() {
               </p>
               <p>
                 <strong>GitHub stars counter.</strong> The star count in the
-                header is fetched from the public GitHub API on the server,
-                cached, and re-rendered into the page. Your browser does
-                not talk to GitHub for the counter, so your IP and identity
-                are not sent to GitHub when you open this site.
+                header is fetched by your browser from the public GitHub API, so
+                GitHub sees your IP address when you open a page here. The
+                open-source page also loads contributor avatars from GitHub,
+                and the embed page loads badges from shields.io.
               </p>
               <p>
                 <strong>What is not here.</strong> No third-party
@@ -512,9 +518,11 @@ export default function PrivacyPage() {
             </SectionHeading>
             <Body>
               <p>
-                Watchfire has no account system. The site does not have
-                logins, profiles, newsletters, or comment threads, so there
-                is no per-user record to export, correct, or delete.
+                Watchfire has no account system, and the site has no logins,
+                profiles, or comment threads. If you subscribe to the
+                newsletter, your email address is sent to and stored by
+                Buttondown, our newsletter provider. Unsubscribe with the
+                link in any email, or contact us to have it deleted.
               </p>
               <p>
                 For the GA4 analytics described above, the data point that

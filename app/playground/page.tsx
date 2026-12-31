@@ -197,11 +197,15 @@ export default function PlaygroundPage() {
                   4
                 </span>
                 <span>
-                  The daemon picks it up automatically, or run{" "}
+                  Start it with{" "}
                   <code className="rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-[0.85em] text-zinc-800 dark:bg-zinc-800/80 dark:text-zinc-200">
-                    watchfire task start NNNN
-                  </code>{" "}
-                  to launch it on demand.
+                    watchfire run NNNN
+                  </code>
+                  , or run every ready task with{" "}
+                  <code className="rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-[0.85em] text-zinc-800 dark:bg-zinc-800/80 dark:text-zinc-200">
+                    watchfire run all
+                  </code>
+                  .
                 </span>
               </li>
             </ol>

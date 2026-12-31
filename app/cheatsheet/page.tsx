@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import TryWatchfire from "@/components/TryWatchfire";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { CodeCopyButton } from "@/components/CodeCopyButton";
@@ -253,12 +254,12 @@ export default function CheatsheetPage() {
                     ),
                   },
                   {
-                    left: "watchfire status",
+                    left: "watchfire session list --all",
                     right: (
                       <>
-                        Snapshot of project, daemon, active sessions.{" "}
+                        Running sessions and work waiting to finish, in every project.{" "}
                         <Link
-                          href="/docs/commands/status"
+                          href="/docs/commands/session"
                           className="print-hide text-fire-600 hover:underline dark:text-fire-400"
                         >
                           docs
@@ -268,7 +269,7 @@ export default function CheatsheetPage() {
                   },
                   {
                     left: "watchfire define",
-                    right: "Edit project definition in $EDITOR.",
+                    right: "Edit project definition in your editor.",
                   },
                   {
                     left: "watchfire definition retrofit",
@@ -276,15 +277,19 @@ export default function CheatsheetPage() {
                   },
                   {
                     left: "watchfire configure",
-                    right: "Walk through every project setting.",
+                    right: "Set name, color, auto-merge and branch deletion.",
                   },
                   {
                     left: "watchfire update",
-                    right: "Update all components to the latest release.",
+                    right: "Update the CLI and the daemon to the latest release.",
                   },
                   {
                     left: "watchfire version",
-                    right: "Show version of every component.",
+                    right: "Show the CLI's version, commit and build.",
+                  },
+                  {
+                    left: "watchfire sandbox on|off",
+                    right: "Sandbox this project's agents, or not (off by default).",
                   },
                 ]}
               />
@@ -299,7 +304,7 @@ export default function CheatsheetPage() {
                     right: (
                       <>
                         List tasks (alias <code>task ls</code>). Add{" "}
-                        <code>--deleted</code> for soft-deleted.
+                        <code>--deleted</code> lists the soft-deleted ones.
                       </>
                     ),
                   },
@@ -315,10 +320,6 @@ export default function CheatsheetPage() {
                         <code>--draft</code>, <code>--stdin</code>).
                       </>
                     ),
-                  },
-                  {
-                    left: "watchfire task <n>",
-                    right: "Edit task by number, interactively.",
                   },
                   {
                     left: "watchfire task delete <n>",
@@ -346,7 +347,11 @@ export default function CheatsheetPage() {
                 rows={[
                   {
                     left: "watchfire run",
-                    right: "Chat mode (no task).",
+                    right: (
+                      <>
+                        Chat mode, no task (same as <code>watchfire chat</code>).
+                      </>
+                    ),
                   },
                   {
                     left: "watchfire run <n>",
@@ -403,7 +408,7 @@ export default function CheatsheetPage() {
                   },
                   {
                     left: "watchfire integrations list",
-                    right: "List configured outbound adapters.",
+                    right: "List outbound integrations and their IDs.",
                   },
                   {
                     left: "watchfire integrations add telegram",
@@ -418,8 +423,8 @@ export default function CheatsheetPage() {
                     right: "Rebuild per-task metrics files.",
                   },
                   {
-                    left: "watchfire settings",
-                    right: "Manage per-project settings non-interactively.",
+                    left: "watchfire mcp install [client]",
+                    right: "Add Watchfire's MCP server to a client.",
                   },
                 ]}
               />
@@ -441,7 +446,9 @@ export default function CheatsheetPage() {
                   { left: "Ctrl+g", right: "Global settings overlay." },
                   { left: "Ctrl+f", right: "Fleet (cross-project) insights." },
                   { left: "Ctrl+e", right: "Export report (CSV / Markdown)." },
-                  { left: "Ctrl+i", right: "Integrations overlay." },
+                  { left: "Ctrl+b", right: "Branches overlay." },
+                  { left: "Ctrl+t", right: "Text-select mode." },
+                  { left: "Ctrl+n / Ctrl+p", right: "Next / previous session." },
                   { left: "Tab", right: "Switch left/right panel focus." },
                 ]}
               />
@@ -464,6 +471,7 @@ export default function CheatsheetPage() {
               <MiniTable
                 rows={[
                   { left: "a", right: "Add task." },
+                  { left: "A", right: "Quick Add: one task per bullet." },
                   { left: "e  Enter", right: "Edit task." },
                   { left: "s", right: "Start agent on selected task." },
                   { left: "S", right: "Stop the running agent." },
@@ -479,6 +487,7 @@ export default function CheatsheetPage() {
                   { left: "i", right: "Per-project insights overlay." },
                   { left: "g", right: "Import GitHub issues as tasks." },
                   { left: "x", right: "Soft-delete selected task." },
+                  { left: "D / u", right: "Trash view / restore a task from it." },
                 ]}
               />
 
@@ -489,7 +498,7 @@ export default function CheatsheetPage() {
                 rows={[
                   {
                     left: "Enter",
-                    right: "Attach to a running session · finish menu on waiting work · open a past conversation.",
+                    right: "Attach to a running session · review waiting work · open a past conversation.",
                   },
                   { left: "Esc", right: "Back to the main agent's terminal." },
                   { left: "n", right: "New session in its own worktree." },
@@ -553,8 +562,8 @@ export default function CheatsheetPage() {
 │   └── instructions.md  injected into agent system prompt
 │                        — API keys, env, CLI auth notes
 └── worktrees/
-    └── <task_number>/   isolated git worktree, branch
-                         watchfire/<task_number>`}
+    └── 0001/            isolated git worktree, branch
+                         watchfire/0001`}
               </pre>
               <p className="mt-3 text-[12px] text-zinc-600 dark:text-zinc-400">
                 Global state:{" "}
@@ -815,7 +824,7 @@ export default function CheatsheetPage() {
                   {
                     left: "Task",
                     right:
-                      "Execute one task in an isolated worktree on branch watchfire/<n>.",
+                      "Execute one task in an isolated worktree on its own branch, such as watchfire/0003.",
                   },
                   {
                     left: "Start All",
@@ -933,9 +942,8 @@ export default function CheatsheetPage() {
                   <span>
                     <strong>Never write timestamp fields</strong> in task YAML —{" "}
                     <code>created_at</code>, <code>started_at</code>,{" "}
-                    <code>updated_at</code>, etc. are daemon-managed. Empty
-                    strings like <code>started_at: &quot;&quot;</code> make the
-                    YAML parser reject the file.
+                    <code>updated_at</code>, etc. are daemon-managed. Leave them
+                    out.
                   </span>
                 </li>
                 <li className="flex gap-2">
@@ -981,7 +989,8 @@ export default function CheatsheetPage() {
                     your permissions until you run{" "}
                     <code>watchfire sandbox on</code>. Then they cannot read{" "}
                     <code>~/.ssh</code>, <code>~/.aws</code>,{" "}
-                    <code>~/.gnupg</code> or <code>~/.netrc</code>.
+                    <code>~/.gnupg</code>, <code>~/.netrc</code> or{" "}
+                    <code>~/.npmrc</code>.
                   </span>
                 </li>
                 <li className="flex gap-2">
@@ -992,8 +1001,8 @@ export default function CheatsheetPage() {
                   <span>
                     <strong>Don&rsquo;t create or delete worktrees</strong>{" "}
                     yourself. Watchfire manages{" "}
-                    <code>.watchfire/worktrees/&lt;n&gt;/</code> and the
-                    matching <code>watchfire/&lt;n&gt;</code> branch.
+                    <code>.watchfire/worktrees/0003/</code> and the
+                    matching <code>watchfire/0003</code> branch.
                   </span>
                 </li>
                 <li className="flex gap-2">
@@ -1039,6 +1048,9 @@ export default function CheatsheetPage() {
             </Link>
             .
           </div>
+        </section>
+        <section className="print-hide px-6 pb-20">
+          <TryWatchfire className="mx-auto max-w-3xl" />
         </section>
       </main>
       <Footer />

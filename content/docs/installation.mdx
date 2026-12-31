@@ -6,7 +6,7 @@ howto:
   totalTime: PT5M
   steps:
     - name: Check prerequisites
-      text: Confirm you are on macOS, Linux, or Windows and have at least one supported agent backend installed and authenticated (Claude Code, OpenAI Codex, opencode, Gemini CLI, or GitHub Copilot CLI).
+      text: Confirm you are on macOS, Linux, or Windows and have at least one supported agent backend installed and authenticated (Claude Code, OpenAI Codex, opencode, Gemini CLI, GitHub Copilot CLI, or Cursor CLI).
       url: https://watchfire.io/docs/installation#prerequisites
     - name: Download the installer
       text: Grab the latest desktop installer for your platform from the download section; the .dmg, AppImage, .deb, and .exe each bundle the GUI, CLI, and daemon.
@@ -22,7 +22,7 @@ howto:
 ## Prerequisites
 
 - **macOS, Linux, or Windows** — Watchfire runs on all three platforms, with an optional sandbox for agents on macOS and Linux
-- **One supported agent backend** — Install and authenticate at least one of: Claude Code, OpenAI Codex, opencode, Gemini CLI, or GitHub Copilot CLI
+- **One supported agent backend** — Install and authenticate at least one of: Claude Code, OpenAI Codex, opencode, Gemini CLI, GitHub Copilot CLI, or Cursor CLI
 
 Watchfire does not bundle the coding agent itself. Install your preferred backend separately, sign in through that backend's normal CLI flow, then select it in Watchfire.
 
@@ -93,7 +93,7 @@ irm https://raw.githubusercontent.com/watchfire-io/watchfire/main/scripts/instal
 ```
 
 <Callout type="warn">
-There is **no sandbox on Windows**. Agents run with your permissions and are not isolated from the rest of the system.
+There is **no sandbox on Windows**. Agents run with your permissions and are not isolated from the rest of the system. Leave the sandbox setting off: with it on, agents do not start.
 </Callout>
 
 ## Build from Source
@@ -125,6 +125,8 @@ watchfire daemon status
 
 If you plan to run tasks immediately, also verify that your chosen agent backend is installed and authenticated outside Watchfire first.
 
+**Next: [run your first task](/docs/quickstart).** One small task is enough to see how it works, and the agent's work stays off your branch until you say so.
+
 If anything in this flow fails — daemon won't start, GUI shows "no daemon", agent backend reports an auth error — see [Troubleshooting](/docs/troubleshooting).
 
 ## Upgrading
@@ -135,12 +137,14 @@ The daemon keeps running in the background, so after an upgrade it may still be 
 watchfire daemon stop && watchfire daemon start
 ```
 
+On Windows, `daemon stop` cannot stop the daemon. End it with `Stop-Process -Name watchfired` in PowerShell, then start it.
+
 The GUI, TUI and CLI tell you when they find a daemon older than they are, and hide newer features until it has been restarted.
 
 ### Upgrading to v12
 
 - The daemon now requires an access token, so a CLI, app or `watchfire mcp serve` from before v12 cannot talk to it. Restart your MCP clients as well.
-- Your sandbox setting does not change. Installs from before v12 keep the sandbox on until you turn it off.
+- Your sandbox setting does not change. Installs from before v12 keep the sandbox on until you turn it off, where the system has one.
 - Existing projects need no migration. A project without [checks](/docs/concepts/checks) merges finished work exactly as before.
 
 See the [changelog](/docs/changelog#1200-crucible) for everything new.

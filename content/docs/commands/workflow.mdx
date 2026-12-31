@@ -28,7 +28,7 @@ The same settings are under **Settings → Finished work** in the GUI (parallel 
 | `--finish <action>` | `finish_action` | What to do with finished work: `ask`, `pr`, `push`, `merge`, `keep_branch` or `keep_worktree`. Empty means the legacy auto-merge settings. |
 | `--pr-draft` | `pr_draft` | Open pull requests as drafts. |
 | `--base <ref>` | `base_ref` | Ref new branches start from, for example `upstream/main`. It is fetched first. Empty means the current HEAD. |
-| `--branch-template <template>` | `branch_template` | Branch name template. Placeholders: `{number}`, `{slug}`, `{issue}`, `{id}`. Default: `watchfire/{number}-{slug}`. |
+| `--branch-template <template>` | `branch_template` | Branch name template. Placeholders: `{number}`, `{slug}`, `{issue}`, `{id}`. Default: `watchfire/{number}-{slug}` once the project uses a workflow setting, else `watchfire/{number}`. |
 | `--push-remote <remote>` | `push_remote` | Remote branches are pushed to. Default: `origin`. |
 | `--pr-base <owner/name>` | `pr_base_repo` | Repository pull requests target. Default: the push remote's repository. |
 | `--pr-base-branch <branch>` | `pr_base_branch` | Branch pull requests target. Default: derived from `--base`, else the default branch. |
@@ -41,10 +41,10 @@ The same settings are under **Settings → Finished work** in the GUI (parallel 
 
 | Action | What happens |
 |--------|--------------|
-| `ask` | Keep the branch and worktree and wait for [`watchfire session finish`](/docs/commands/session#session-finish). |
+| `ask` | Leave your checkout alone, keep the branch and worktree, and wait for [`watchfire session finish`](/docs/commands/session#session-finish). |
 | `pr` | Commit, push, open a pull request. |
 | `push` | Commit and push the branch. |
-| `merge` | Merge into the branch checked out in the project. |
+| `merge` | Merge into the branch checked out in the project. Anything uncommitted there is committed when a task starts; the merge can be refused if you changed tracked files since. |
 | `keep_branch` | Commit, remove the worktree, keep the branch. |
 | `keep_worktree` | Commit and leave everything in place. |
 
@@ -52,7 +52,7 @@ The same settings are under **Settings → Finished work** in the GUI (parallel 
 
 With no workflow setting at all, finished tasks follow `auto_merge` and `auto_delete_branch`.
 
-In a project with [checks](/docs/concepts/checks), the finish action runs once the work has passed them.
+In a project with [checks](/docs/concepts/checks), `pr`, `push` and `merge` run once the work has passed them. With `ask`, the checks run when you choose one of those three.
 
 ## Example: contributing through a fork
 

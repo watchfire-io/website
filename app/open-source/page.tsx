@@ -108,7 +108,7 @@ const opennessCards: OpennessCard[] = [
     icon: Tag,
     title: "Every release on GitHub.",
     description:
-      "Tagged releases, full changelog, signed binaries — the same artifacts the website serves. Nothing ships from a side branch you can't see.",
+      "Tagged releases, full changelog, signed macOS binaries — the same artifacts the website serves. Nothing ships from a side branch you can't see.",
     linkLabel: "Read the changelog",
     href: "/changelog",
   },
@@ -117,7 +117,7 @@ const opennessCards: OpennessCard[] = [
     icon: MessagesSquare,
     title: "Every discussion in public.",
     description:
-      "Design decisions, roadmap arguments, half-baked ideas — they all happen in GitHub Discussions. No private Discord, no waiting room.",
+      "Design decisions, feature requests, half-baked ideas — they all happen in GitHub Discussions. No private Discord, no waiting room.",
     linkLabel: "Open Discussions",
     href: discussionsUrl,
     external: true,
@@ -273,8 +273,7 @@ export default async function OpenSourcePage() {
               Watchfire is free, open source, and built in the open.
             </h1>
             <p className="mt-5 text-base leading-relaxed text-zinc-600 dark:text-zinc-400 sm:text-lg">
-              Apache-2.0 licensed. One public monorepo. No paid tier, no
-              closed roadmap, and the anonymous usage events release builds
+              Apache-2.0 licensed. One public monorepo. No paid tier, and the anonymous usage events release builds
               send are in the source for you to read. For
               why we think auditable source is the price of admission for
               agent orchestration, read the{" "}
@@ -334,8 +333,7 @@ export default async function OpenSourcePage() {
                 that cover what they contributed.
               </p>
               <p className="mt-4 text-[15px] leading-relaxed text-zinc-700 dark:text-zinc-300 sm:text-base">
-                It&rsquo;s the same license that ships Kubernetes, Terraform,
-                and most of the Apache Software Foundation. Plain-English
+                It&rsquo;s the same license that ships Kubernetes and most of the Apache Software Foundation. Plain-English
                 summary above; the binding terms are in the{" "}
                 <a
                   href={licenseUrl}

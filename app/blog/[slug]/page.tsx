@@ -8,12 +8,14 @@ import BlogArticleJsonLd from "@/components/BlogArticleJsonLd";
 import BlogPostArt from "@/components/BlogPostArt";
 import BlogPostToc from "@/components/BlogPostToc";
 import EditOnGithub from "@/components/EditOnGithub";
+import TryWatchfire from "@/components/TryWatchfire";
 import RelatedPosts from "@/components/RelatedPosts";
 import {
   getBlogPage,
   getBlogPostBodyMarkdown,
   listPublishedBlogPosts,
 } from "@/lib/blog-source";
+import { isBlogArt } from "@/lib/blog-art";
 import { isExternalUrl, normalizeBlogAuthor } from "@/lib/blog-author";
 import { slugifyTag } from "@/lib/blog-tags";
 import { extractBlogToc } from "@/lib/blog-toc";
@@ -222,9 +224,10 @@ export default async function BlogPostPage(props: PageProps) {
           <div className="relative mt-8 aspect-[16/9] w-full overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-800">
             <Image
               src={page.data.image}
-              alt={page.data.title}
+              alt={page.data.imageAlt ?? page.data.title}
               fill
               priority
+              unoptimized={isBlogArt(page.data.image)}
               sizes="(min-width: 1024px) 48rem, 100vw"
               className="object-cover"
             />
@@ -267,6 +270,8 @@ export default async function BlogPostPage(props: PageProps) {
       <div className="blog-prose space-y-5 text-base leading-relaxed text-zinc-700 dark:text-zinc-300">
         <MDX components={{ Callout, Mermaid }} />
       </div>
+
+      <TryWatchfire className="mt-14" />
 
       <EditOnGithub
         filePath={`content/blog/${slug}.mdx`}

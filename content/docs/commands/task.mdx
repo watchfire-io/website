@@ -1,6 +1,6 @@
 ---
 title: watchfire task
-description: watchfire task is the full task CRUD — add, list, edit, reorder, delete, restore, and start tasks from the YAML files in .watchfire/tasks/.
+description: watchfire task adds, imports, lists, deletes and restores tasks, stored as YAML files in .watchfire/tasks/.
 ---
 
 Manage tasks in your Watchfire project.
@@ -21,16 +21,16 @@ Create a new task interactively.
 watchfire task add
 ```
 
-Opens interactive prompts to set the task title, prompt, acceptance criteria, status, and (optionally) the agent backend to run this task on. The task is saved as a YAML file in `.watchfire/tasks/`.
+Opens interactive prompts to set the task title, prompt, acceptance criteria and status. The task is saved as a YAML file in `.watchfire/tasks/`.
 
-If you skip the agent prompt, the field is omitted and the task uses the project's default agent at execution time.
+The task runs on the project's default agent. To use another one for this task, set `agent:` in its YAML file, or choose it in the task form of the TUI or the app.
 
 ### task quick
 
 Create a **batch** of tasks from a pasted list — one task per top-level bullet (Torch, v10.0.0).
 
 ```bash
-watchfire task quick                    # opens a template in $EDITOR
+watchfire task quick                    # opens a template in your editor
 watchfire task quick --draft            # create as drafts instead of ready
 pbpaste | watchfire task quick --stdin  # pipe a list straight in
 ```
@@ -39,7 +39,7 @@ pbpaste | watchfire task quick --stdin  # pipe a list straight in
 |------|-------------|
 | `--ready` | Create the tasks as `ready` (the default) |
 | `--draft` | Create the tasks as `draft` for review first |
-| `--stdin` | Read the list from stdin instead of `$EDITOR` |
+| `--stdin` | Read the list from stdin instead of opening your editor (`$VISUAL`, then `$EDITOR`, `vim`, `vi`) |
 
 The parser is shared with the GUI's Quick Add modal and the TUI overlay (<kbd>A</kbd>): each top-level bullet (`-`, `*`, `1.`) becomes a task, nested lines fold into the prompt, `AC:` / `Acceptance:` lines become acceptance criteria, and bullet-less text becomes a single task. Titles derive from the first sentence, truncated at a word boundary around 70 characters.
 
@@ -90,18 +90,11 @@ Displays tasks grouped by status (draft, ready, done). Soft-deleted tasks are ex
 
 | Flag | Description |
 |------|-------------|
-| `--deleted` | Include soft-deleted tasks in the listing |
+| `--deleted` | List the soft-deleted tasks instead |
 
-### task \<number\>
+### Editing a task
 
-Edit an existing task interactively.
-
-```bash
-watchfire task 1
-watchfire task 3
-```
-
-Opens the specified task (by task number) for interactive editing. You can modify the title, prompt, acceptance criteria, status, and agent override.
+There is no edit command. Edit a task in the TUI (<kbd>e</kbd> on the Tasks tab), in the app, or in its file, `.watchfire/tasks/<number>.yaml`, where the number has four digits (`0001.yaml`).
 
 ### task delete
 
@@ -194,28 +187,23 @@ watchfire task list
 Sample output:
 
 ```text
-DRAFT
-  5  Document deploy runbook
+Draft (1):
+  #0005  Document deploy runbook
 
-READY
-  4  Fix off-by-one in pagination cursor
-  6  Bump pino to 9.x
+Ready (2):
+  #0006  Bump pino to 9.x  (after #0004)
+  #0004  Fix off-by-one in pagination cursor
 
-DONE
-  1  Add tests for lib/parser.ts          (success)
-  2  Refactor docs search                 (success)
-  3  Diagnose 500s on POST /api/orders    (success)
+Done (2):
+  #0003  Diagnose 500s on POST /api/orders ✓
+  #0002  Refactor docs search ✓
 ```
 
-Tasks are grouped by status and sorted by `position` then `task_number`. Since v12 the list also says what a task is waiting for (`after #0004`), and how its [checks](/docs/concepts/checks) are going (`checking`, `fixing`, `waits for you`). Add `--deleted` to include soft-deleted tasks.
+Tasks are grouped by status, newest first. Sessions you started by hand have their own group at the top. Since v12 the list also says what a task is waiting for (`after #0004`), and how its [checks](/docs/concepts/checks) are going (`checking`, `fixing`, `waits for you`). `--deleted` lists only the soft-deleted tasks.
 
 ### Pin a task to a different backend
 
-```bash
-watchfire task add
-```
-
-When prompted for the agent, set `gemini` (or any of `claude-code`, `codex`, `opencode`, `copilot`, `cursor`). The resulting YAML carries the override:
+Set `agent` in the task's YAML file, or choose it in the task form of the TUI or the app. Valid values are `claude-code`, `codex`, `opencode`, `gemini`, `copilot` and `cursor`:
 
 ```yaml
 task_number: 7
@@ -236,6 +224,6 @@ Soft-deleting a `ready` task removes it from the queue. To stop an actively runn
 
 ## Common pitfalls
 
-- **Empty task list** — `watchfire task list` prints nothing because the project has no `ready` tasks (deleted ones are hidden by default). *Fix:* run `watchfire task list --deleted` to see soft-deleted tasks, or add new ones with `watchfire task add` / [`watchfire generate`](/docs/commands/generate).
-- **Editing a `done` task does not re-run it** — `watchfire task <number>` lets you change fields, but flipping `status` from `done` back to `ready` does not always re-trigger the agent. *Fix:* send it back with [`watchfire review changes`](/docs/commands/review#review-changes), which picks the right way to continue, or add a new task.
+- **Empty task list** — `watchfire task list` prints `No tasks. Run 'watchfire task add' to create one.` because the project has none, or only deleted ones. *Fix:* run `watchfire task list --deleted` to see soft-deleted tasks, or add new ones with `watchfire task add` / [`watchfire generate`](/docs/commands/generate).
+- **Editing a `done` task does not re-run it** — flipping `status` from `done` back to `ready` does not always re-trigger the agent. *Fix:* send it back with [`watchfire review changes`](/docs/commands/review#review-changes), which picks the right way to continue, or add a new task.
 - **`agent:` value rejected** — only the six supported backends are valid. *Fix:* use `claude-code`, `codex`, `opencode`, `gemini`, `copilot`, or `cursor` — see [Supported Agents](/docs/concepts/supported-agents).

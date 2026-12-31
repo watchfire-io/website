@@ -11,26 +11,26 @@ type FeedPill = {
 const feeds: FeedPill[] = [
   {
     href: "/blog/feed.xml",
-    label: "RSS",
+    label: "Blog (RSS)",
     type: "application/rss+xml",
     icon: Rss,
   },
   {
     href: "/atom.xml",
-    label: "Atom",
+    label: "Changelog (Atom)",
     type: "application/atom+xml",
     icon: Rss,
   },
   {
     href: "/feed.json",
-    label: "JSON Feed",
+    label: "Changelog (JSON)",
     type: "application/feed+json",
     icon: FileJson,
   },
 ];
 
 export default function BlogSubscribe() {
-  const endpoint = process.env.NEXT_PUBLIC_BUTTONDOWN_ENDPOINT ?? "";
+  const endpoint = process.env.NEXT_PUBLIC_BUTTONDOWN_ENDPOINT || "/api/subscribe";
 
   return (
     <section
@@ -44,8 +44,7 @@ export default function BlogSubscribe() {
             Subscribe by email
           </h2>
           <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
-            Get every new post in your inbox. Roughly one a fortnight — opt out
-            from any email.
+            Get new posts in your inbox. Unsubscribe from any email.
           </p>
           <div className="mt-5">
             <SignupForm endpoint={endpoint} />

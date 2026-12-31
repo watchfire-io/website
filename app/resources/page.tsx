@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import TryWatchfire from "@/components/TryWatchfire";
 import {
   ArrowRight,
   BookOpen,
@@ -140,7 +141,7 @@ const foundationalReading: Entry[] = [
   },
   {
     title: "LLMs in 2024",
-    hook: "Simon Willison's year-end stocktake — the single best 10,000-foot view of where coding agents actually landed last year.",
+    hook: "Simon Willison's year-end stocktake — the single best 10,000-foot view of where coding agents actually landed in 2024.",
     href: "https://simonwillison.net/2024/Dec/31/llms-in-2024/",
     publication: "Simon Willison",
     year: "2024",
@@ -174,7 +175,7 @@ const ossProjects: OssProject[] = [
   {
     category: "Sandboxing",
     title: "Bubblewrap",
-    hook: "The unprivileged Linux sandbox Watchfire uses to fence each agent run on Linux — a single static binary doing a lot of namespace work.",
+    hook: "The unprivileged Linux sandbox Watchfire falls back to on kernels without Landlock, when you turn the sandbox on — a single static binary doing a lot of namespace work.",
     href: "https://github.com/containers/bubblewrap",
   },
   {
@@ -204,7 +205,7 @@ const ossProjects: OssProject[] = [
   {
     category: "Protocols",
     title: "Model Context Protocol",
-    hook: "The protocol Watchfire's secrets and integrations story will lean on more and more — agent-to-tool wiring you only have to learn once.",
+    hook: "The protocol behind Watchfire's own MCP server, which lets one agent run others — agent-to-tool wiring you only have to learn once.",
     href: "https://modelcontextprotocol.io/",
   },
   {
@@ -756,6 +757,9 @@ export default function ResourcesPage() {
               if you&rsquo;d rather say hi first.
             </p>
           </div>
+        </section>
+        <section className="print-hide px-6 pb-20">
+          <TryWatchfire className="mx-auto max-w-3xl" />
         </section>
       </main>
       <Footer />

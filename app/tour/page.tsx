@@ -737,11 +737,11 @@ export default function TourPage() {
               </Callout>
               <Callout index={3} title="Status bar">
                 Daemon state, current project, and a hint for the next
-                keystroke. <code>?</code> opens the full key map.
+                keystroke. <code>Ctrl+h</code> opens the full key map.
               </Callout>
-              <Callout index={4} title="Project switcher">
-                Press <code>Ctrl+f</code> for the cross-project fleet view to
-                jump between repos without leaving the TUI.
+              <Callout index={4} title="Fleet insights">
+                Press <code>Ctrl+f</code> for insights across all your projects
+                without leaving the TUI.
               </Callout>
             </>
           }
@@ -773,8 +773,9 @@ export default function TourPage() {
             <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-zinc-600 dark:text-zinc-400">
               Each mode wires the agent to a different scope of work — from a
               single conversation to a fully autonomous loop. Pick one in the
-              TUI with a single keystroke, or pass it to{" "}
-              <code className="font-mono text-[13px]">watchfire run</code>.
+              TUI with a single keystroke, or run its command, such as{" "}
+              <code className="font-mono text-[13px]">watchfire chat</code> or{" "}
+              <code className="font-mono text-[13px]">watchfire wildfire</code>.
             </p>
 
             <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -858,8 +859,8 @@ export default function TourPage() {
                 .
               </Callout>
               <Callout index={3} title="Finish your way">
-                When <code>success: true</code> lands in the task file, the
-                daemon merges the branch back to main and deletes the worktree
+                When a task finishes and any checks you set pass, the daemon
+                merges the branch back to main and deletes the worktree
                 — or, with a finish action set, opens a pull request, pushes,
                 or keeps the work for you to decide.
               </Callout>
@@ -976,7 +977,7 @@ export default function TourPage() {
                   Install Watchfire
                 </h3>
                 <p className="text-[13px] leading-relaxed text-zinc-600 dark:text-zinc-400">
-                  Homebrew, Go, or pre-built binaries for macOS and Linux.
+                  Homebrew, or pre-built binaries for macOS, Linux and Windows.
                 </p>
                 <span className="mt-auto inline-flex items-center gap-1 text-[12px] font-medium text-fire-600 dark:text-fire-400">
                   Install

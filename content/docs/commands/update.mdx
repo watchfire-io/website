@@ -1,6 +1,6 @@
 ---
 title: watchfire update
-description: watchfire update self-upgrades the daemon, CLI, and TUI to the latest GitHub release — checksum-verified, with rollback if the new binary fails to start.
+description: watchfire update self-upgrades the daemon, CLI, and TUI to the latest GitHub release.
 ---
 
 Self-update Watchfire by downloading the latest release from GitHub.
@@ -18,17 +18,17 @@ watchfire update
 ## What It Does
 
 1. Queries the GitHub Releases API for the latest version
-2. Downloads architecture-specific binaries (CLI and daemon)
-3. Stops the daemon if it's currently running
+2. Stops the daemon if it's currently running
+3. Downloads architecture-specific binaries (CLI and daemon)
 4. Atomically replaces the CLI (`watchfire`) and daemon (`watchfired`) binaries
-5. Restarts the daemon
+5. Restarts the daemon if it was running
 
 ## Notes
 
 - Requires network access to reach GitHub Releases
-- The daemon is automatically stopped and restarted during the update
+- If the daemon is running, it is stopped and restarted during the update
 - Both the CLI and daemon binaries are updated together
-- After upgrading by any other route (the GUI, Homebrew, a manual install), restart the daemon with `watchfire daemon stop && watchfire daemon start`. The GUI, TUI and CLI tell you when they find an older daemon
+- After upgrading by any other route (the GUI, Homebrew, a manual install), restart the daemon with `watchfire daemon stop && watchfire daemon start` ([on Windows](/docs/commands/daemon#daemon-stop), end the process instead of `daemon stop`). The GUI, TUI and CLI tell you when they find an older daemon
 - **Upgrading to v12: update the CLI and the app together.** The v12 daemon requires an access token, so an older CLI, app or `watchfire mcp serve` cannot talk to it. Restart your MCP clients too
 - The GUI application updates separately via its built-in `electron-updater`, which follows **Settings → General → Updates** in the [app](/docs/components/gui#global-settings)
 
@@ -40,7 +40,7 @@ watchfire update
 watchfire update
 ```
 
-Stops the daemon if it's running, atomically swaps both the `watchfire` CLI and `watchfired` daemon binaries, then restarts the daemon. The GUI updates separately via its built-in `electron-updater`.
+Stops the daemon if it's running, downloads and swaps both the `watchfire` CLI and `watchfired` daemon binaries, then starts the daemon again. The GUI updates separately via its built-in `electron-updater`.
 
 ### Verify the version after updating
 

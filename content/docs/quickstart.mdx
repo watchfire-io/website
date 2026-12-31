@@ -1,6 +1,6 @@
 ---
 title: Quick Start
-description: Watchfire quick start — initialize a project, write your first task, and let Wildfire mode generate, execute, and merge work in minutes.
+description: Watchfire quick start — set up a project, run one small task in its own worktree, look at the result, and merge it only if you like it.
 howto:
   name: Get started with Watchfire
   totalTime: PT10M
@@ -8,9 +8,15 @@ howto:
     - name: Initialize a project
       text: Run watchfire init inside your project to create the .watchfire/ directory, a project.yaml, and add .watchfire/ to .gitignore.
       url: https://watchfire.io/docs/quickstart#1-initialize-a-project
-    - name: Launch Wildfire
-      text: Run watchfire wildfire to let the agent generate a project definition, create tasks, and execute them in isolated git worktrees.
-      url: https://watchfire.io/docs/quickstart#2-launch-wildfire
+    - name: Run your first task
+      text: Set watchfire workflow --finish ask so nothing is merged without you, describe one small task with watchfire task quick, then run it with watchfire run 1.
+      url: https://watchfire.io/docs/quickstart#2-run-your-first-task
+    - name: Look at the result
+      text: Run watchfire review 1 --diff to see what changed, then watchfire session finish 1 with --merge to keep it or --discard to throw it away.
+      url: https://watchfire.io/docs/quickstart#3-look-at-the-result
+    - name: Hand it more
+      text: Queue several tasks and run them side by side with watchfire run all --parallel 3, or let watchfire wildfire plan the work too.
+      url: https://watchfire.io/docs/quickstart#4-hand-it-more
     - name: Add tasks manually
       text: Use watchfire task add to author your own tasks with a title, prompt, and acceptance criteria; tasks live as YAML in .watchfire/tasks/.
       url: https://watchfire.io/docs/quickstart#add-tasks-manually
@@ -25,7 +31,7 @@ howto:
       url: https://watchfire.io/docs/quickstart#run-tasks-from-the-cli
 ---
 
-Two commands to go from zero to autonomous coding agents.
+Give an agent one small task, see what it did, and keep it or throw it away. The agent's work stays off your branch until you say so. You need Watchfire [installed](/docs/installation) and one [supported agent](/docs/concepts/supported-agents), such as Claude Code or Codex, already signed in.
 
 ## 1. Initialize a Project
 
@@ -36,38 +42,66 @@ cd your-project
 watchfire init
 ```
 
-This will:
-1. Check for git (initialize a repo if missing)
-2. Create the `.watchfire/` directory structure
-3. Create an initial `project.yaml` with a generated UUID
-4. Add `.watchfire/` to `.gitignore`
-5. Ask for the agent (if your settings name none) and whether this project's agents run in a sandbox
+It asks for a project name, which agent to use, and whether agents run in a sandbox. Press Enter to accept a default. Then it creates the `.watchfire/` folder, adds it to `.gitignore`, and commits that one change. If the folder is not a git repository yet, it becomes one.
 
 ### Project Settings
 
-- **Sandbox** — Off by default: agents run with your permissions and with their own approval prompts turned off. Turn it on to block `~/.ssh`, `~/.aws` and `~/.gnupg`, and personal folders on macOS. See [Sandboxing](/docs/concepts/sandboxing).
+- **Sandbox** — Off by default: agents run with your permissions and with their own approval prompts turned off. Turn it on to block `~/.ssh`, `~/.aws`, `~/.gnupg`, `~/.netrc` and `~/.npmrc`, and personal folders on macOS. See [Sandboxing](/docs/concepts/sandboxing).
 - **Checks** — Commands finished work must pass before it is merged, such as your tests. None are set to begin with. Take the suggestions from your build files with `watchfire checks suggest --apply`, or see [Checks and Review](/docs/concepts/checks).
 - **Merging** — By default, completed work is merged into your current branch and its branch deleted. Change that with `watchfire configure`.
 
 Prefer pull requests to local merges? Set a finish action afterwards with [`watchfire workflow`](/docs/commands/workflow) — for example `watchfire workflow --finish pr`. For a repository you do not own, `watchfire init --work-repo` sets the project up without committing anything to it.
 
-## 2. Launch Wildfire
+## 2. Run Your First Task
 
-Let Watchfire take it from here:
+Pick something small that you can judge at a glance: a missing test, a typo, a confusing error message.
+
+```bash
+watchfire workflow --finish ask
+echo "- Add a test for the date parser" | watchfire task quick --stdin
+watchfire run 1
+```
+
+The first line tells Watchfire to hold finished work until you decide. The agent then opens in your terminal, so you can watch it work. It has its own git worktree and branch, so your own checkout is left alone.
+
+Run `watchfire task quick` without `--stdin` to write the list in your editor. Each bullet becomes one task.
+
+## 3. Look at the Result
+
+```bash
+watchfire review 1 --diff
+```
+
+Then keep it, throw it away, or turn it into a pull request:
+
+```bash
+watchfire session finish 1 --merge
+watchfire session finish 1 --discard
+watchfire session finish 1 --pr
+```
+
+## 4. Hand It More
+
+Once you trust the loop, queue up several tasks and run them side by side. Their results wait in `watchfire inbox`:
+
+```bash
+watchfire run all --parallel 3
+```
+
+Or let Watchfire plan the work as well:
 
 ```bash
 watchfire wildfire
 ```
 
-Wildfire mode is the fastest way to go from an empty project to working code. It autonomously:
+Wildfire writes a project definition from your codebase, creates tasks, runs them, and keeps going until it finds nothing left to do. It runs unattended and spends tokens the whole time, so try it after a few single tasks, and set [checks](/docs/concepts/checks) first.
 
-1. **Generates a project definition** from your codebase
-2. **Creates tasks** based on the definition
-3. **Executes each task** in isolated git worktrees
-4. **Merges completed work** back into your current branch — after it passes your [checks](/docs/concepts/checks), if you set any
-5. **Loops** — refining drafts and generating new tasks as needed
+### Let finished work merge by itself
 
-Wildfire runs unattended and spends tokens continuously. Read what it does as it goes: `watchfire inbox` lists the results you have not looked at yet, and `watchfire review <n>` shows one.
+Wildfire works best when each task can build on the last one, and with `--finish ask` nothing is merged until you do it. To have finished work merged into the branch you have checked out, run `watchfire workflow --finish ""`, and keep two things in mind:
+
+- When a task starts, Watchfire commits whatever is uncommitted in your checkout.
+- **Don't edit files in that checkout while a task runs.** Unless the project has [checks](/docs/concepts/checks), the merge at the end discards uncommitted changes to tracked files.
 
 ## Going Further
 

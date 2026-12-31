@@ -18,6 +18,8 @@ Work that lands is work that passed. Watchfire can now check a finished task bef
 
 **Upgrading:** restart the daemon (`watchfire daemon stop && watchfire daemon start`) and update the CLI and the app together. The daemon now requires an access token, so an older CLI, app or `watchfire mcp serve` cannot talk to it. Projects without checks merge finished work exactly as before.
 
+**If you turned the sandbox on** and your system has none (Windows, or Linux with neither Landlock nor bubblewrap), agents no longer start until you turn it off or, on Linux, install bubblewrap. They ran without it before, and only the log said so.
+
 ### Added
 
 - **Checks.** Give a project commands that finished work must pass, such as `npm test` or `make lint`. Watchfire brings the task's branch up to date with its target, runs the checks in the task's worktree, and merges exactly the commit that passed. If the target moved meanwhile, it checks again. Set them with `watchfire checks`, in the project's Settings in the app, or take the suggestions read from the repository's build files.
@@ -41,7 +43,7 @@ Work that lands is work that passed. Watchfire can now check a finished task bef
 
 ### Changed
 
-- **The sandbox is off by default.** You choose for each project when you add it, or for all of them in Settings. **If you already use Watchfire, nothing changes by itself**: the sandbox stays on until you turn it off in Settings → Agents or with `watchfire sandbox --global off`.
+- **The sandbox is off by default.** You choose for each project when you add it, or for all of them in Settings. **If you already use Watchfire, nothing changes by itself** where your system has a sandbox: it stays on until you turn it off in Settings → Agents or with `watchfire sandbox --global off`.
 - **Adding a project takes two steps**: the project, and whether to use a sandbox. The description can be written later, by you or by an agent. `watchfire init` asks fewer questions too.
 - **Settings are regrouped.** Six pages instead of nine in the app's Settings, and a project's settings are split into General, Checks and Finished work.
 - **A project in the app has four tabs: Work, Review, Plan and Settings.** They replace eight. Definition is in Plan, Insights in Review, and Secrets, Worktrees and Trash in Settings. Insights over all projects have a page of their own.
@@ -59,6 +61,7 @@ Work that lands is work that passed. Watchfire can now check a finished task bef
 
 ### Fixed
 
+- **A sandbox that is turned on is never skipped.** Where the system has no sandbox, agents, checks and reviewers do not start, and Watchfire says why and what to do. Updating from an earlier version on such a system leaves the sandbox off, unless you had turned it on.
 - **The Linux sandbox now works for agents with a settings file in the home folder, such as Claude Code.** Landlock refused such a file, and the agent was started without any sandbox. It also did not keep agents from reading `~/.ssh` and other credentials. If Landlock's rules cannot be set, the agent now does not start. Bubblewrap no longer leaves folders named `~/.npmrc` or `~/.netrc` behind.
 - **The app no longer freezes with several terminals open.** Three project windows could be enough.
 - **Saving the inbound settings in the app no longer erases the Git host and the Slack and Discord app details**, and the GitHub address it copies is the right one.
@@ -122,14 +125,13 @@ The running daemon must be restarted to pick this up (`watchfire daemon stop && 
 
 ### Changed
 
-- **CI runs again.** The Go lint job builds the linter with the module's Go version (the prebuilt binary refused to load it) and fails only on findings a change adds; the GUI test jobs run on Node 24, which the tests need to import TypeScript sources; the proto lint no longer demands renaming enum values that are part of the wire API.
-
 - **Insights lead with sessions run, lines changed and tokens spent** instead of tasks done. A session is one agent run — a chat, a hand-started session, a task run, a wildfire phase — counted from the session logs, so work that never became a task is counted too. The headline row is Sessions run (interactive / automated), Lines changed (added / removed), Tokens spent and Agent time; tasks done, success rate and merge rate moved to the second row. The per-day chart, the per-agent breakdown and the dashboard's top projects are ranked by sessions, and a project that only ran chats is now listed. This applies to the GUI's Insights tab and dashboard card, the TUI overlays and MCP `get_insights` (new `sessions` and `tokens` objects; agents and top projects gain `sessions` and `tokens`). The always-empty Cost figure is gone. CSV/Markdown exports and the weekly digest are unchanged and still report tasks.
 - **Sessions moved out of the GUI's Tasks tab** into their own tab, and Branches (now Worktrees) is a project tab instead of a sub-tab of the chat panel.
 - **The TUI leads with sessions too.** Tabs run across the top — **Sessions**, Tasks, Definition, Settings (`1`–`4`) — and the TUI opens on Sessions: Interactive (the project's chat and hand-started sessions), Automated (task runs, Run All, wildfire, work waiting to be finished) and History, one row per past conversation. `Enter` attaches to a running session or opens a past one in the right panel, `r` resumes a past conversation, `n` starts a session. The Tasks tab is now just the queue, and the right panel's Chat / Logs tabs are gone (past sessions are in History).
-- **The GUI's Logs tab is gone.** It listed the same session logs as the Sessions tab's History, which also renders them as conversations and can resume them. `watchfire logs` is unchanged.
+- **The GUI's Logs tab is gone.** It listed the same session logs as the Sessions tab's History, which also renders them as conversations and can resume them.
 - **Stopping from Telegram, the tray or `stop_agent` stops the project's run** — the main agent and every parallel Run All lane. Sessions you started by hand are left alone.
 - **The GUI re-reads what the daemon supports every 15 seconds**, not only when the connection drops and returns, so the "daemon is older than this app" notice clears once the daemon has been restarted.
+- **CI runs again**, and lint fails only on findings a change adds.
 - Agent prompts name the task's actual worktree, branch and task file, tell agents that others may be working in parallel, to leave pushing and pull requests to Watchfire, and to change only the status lines of a task file.
 
 ### Fixed

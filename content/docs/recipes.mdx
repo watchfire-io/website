@@ -291,9 +291,10 @@ useful work instead of slop.
    - `Document local dev setup in README.md`
    - `Replace any types in src/routes/auth.ts with concrete types`
 
-   Each lands as a `draft` task; the Refine phase tightens the
-   prompt and acceptance criteria, then promotes them to
-   `ready`.
+   Each lands as a `ready` task, and Wildfire runs it next. The
+   Refine phase is for `draft` tasks you wrote yourself: it
+   tightens the prompt and acceptance criteria, then promotes
+   them to `ready`.
 
 5. **Stop when satisfied.** Press <kbd>Ctrl</kbd>+<kbd>C</kbd>
    to end the loop. There is no separate stop command — the
@@ -370,14 +371,16 @@ feature branch, without that work being touched.
    status: ready
    ```
 
-3. **Run it.** Start it with `watchfire run 7`. Your working tree
-   is untouched while it runs — every edit happens inside the
-   worktree. To keep the result off your branch as well, use a
-   session or set `watchfire workflow --finish ask` first.
+3. **Run it.** First set `watchfire workflow --finish ask`, then
+   start it with `watchfire run 7`. Your checkout is left alone:
+   every edit happens inside the worktree, and the result waits
+   on its own branch. Without that setting, Watchfire commits
+   your uncommitted changes when a task starts, and its merge at
+   the end discards uncommitted edits to tracked files.
 
 4. **Promote to a fix task.** When the diagnosis is in,
-   review `INVESTIGATION.md` from the merged branch (or with
-   `d` in the TUI before merge), then add a follow-up task
+   review `INVESTIGATION.md` on the task's branch (`d` in the
+   TUI shows the diff), then add a follow-up task
    that pastes the proposed fix into the prompt and lists the
    smallest possible acceptance criteria for the change.
 
@@ -414,7 +417,7 @@ that.
 ### Prerequisites
 
 - Project initialised with `auto_merge: true` (the default).
-- A working tree clean enough that auto-merges land.
+- A clean working tree: commit or stash your own changes first.
 - A handful of small fixes already triaged.
 
 ### Steps
@@ -501,7 +504,7 @@ not to overreach.
 
 Got a Watchfire workflow that deserves a worked example here?
 Open a PR against
-[`content/docs/recipes.mdx`](https://github.com/watchfire-io/watchfire-website/blob/main/content/docs/recipes.mdx)
+[`content/docs/recipes.mdx`](https://github.com/watchfire-io/website/blob/main/content/docs/recipes.mdx)
 or use the **Edit on GitHub** link in the right sidebar of this
 page — it drops you straight into the MDX source on the right
 branch. Keep new recipes in the same shape: Goal,

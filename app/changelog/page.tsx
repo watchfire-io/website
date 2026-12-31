@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import TryWatchfire from "@/components/TryWatchfire";
 import { ArrowRight, BookOpen, ExternalLink } from "lucide-react";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
@@ -461,6 +462,9 @@ export default function ChangelogPage() {
             </p>
             <BlogSubscribe />
           </div>
+        </section>
+        <section className="print-hide px-6 pb-20">
+          <TryWatchfire className="mx-auto max-w-3xl" />
         </section>
       </main>
       <Footer />

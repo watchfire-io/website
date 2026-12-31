@@ -82,7 +82,7 @@ many tasks it is the right tool.
 
 - The raw CLI edits your **working tree directly**. Watchfire runs
   the same CLI inside a per-task `watchfire/<n>` branch on its own
-  worktree, so a failed run never touches `main`.
+  worktree, so nothing reaches `main` until it is merged.
 - **The raw CLI may protect you more by default.** Most ask before
   risky steps, Codex sandboxes its commands, and Claude Code has a
   sandbox you can turn on. Watchfire turns the prompts and Codex's
@@ -187,8 +187,8 @@ which is a different surface.
   prefer.
 - Cursor edits your working tree. Watchfire edits a per-task
   worktree.
-- Cursor runs one agent at a time. Watchfire runs several agents per
-  project, each in its own worktree, and many projects concurrently.
+- Running agents in parallel is limited in Cursor. Watchfire runs
+  several agents per project, each in its own worktree, and many projects concurrently.
 
 ### Use Watchfire if…
 
@@ -214,8 +214,9 @@ on github.com.
 ### Where Watchfire is different
 
 - Copilot Workspace is **cloud-hosted and GitHub-coupled**. Watchfire
-  runs **entirely on your machine**; private repos never leave it
-  and you do not pay for hosted compute.
+  runs **on your machine** and uploads none of your code; your agent
+  CLI still talks to its model provider, and you do not pay for
+  hosted compute.
 - Copilot Workspace runs GitHub-provided models. Watchfire runs
   whichever agent CLI (and therefore whichever model) you pick,
   including local-only ones if your CLI of choice supports them.
@@ -228,7 +229,7 @@ on github.com.
 
 ### Use Watchfire if…
 
-…you need to keep code on your machine, want to choose your agent and
+…you need the work to run on your machine, want to choose your agent and
 model freely, or want to drain task queues across multiple local
 projects concurrently. Use Copilot Workspace if your repo lives on
 GitHub and you want a hosted, plan-first PR loop with no local
@@ -255,7 +256,8 @@ tools and their browser, and you receive a PR or a deployed app.
 
 - Cloud autonomous agents run **on the vendor's infrastructure**.
   Your code, prompts, and artefacts live there. Watchfire runs on
-  your laptop or workstation; nothing leaves it unless you ship it.
+  your laptop or workstation and uploads none of your code; your
+  agent CLI still talks to its model provider.
 - These products are typically **per-task or per-seat priced** with
   vendor-managed models. Watchfire has no service fee — you pay only
   the model API costs of whichever CLI you use.
@@ -268,7 +270,7 @@ tools and their browser, and you receive a PR or a deployed app.
 
 ### Use Watchfire if…
 
-…you want to keep code, prompts, and credentials on your machine, or
+…you want your checkout, credentials and task runs on your machine, or
 you want to keep using the agent CLI you already trust rather than a
 vendor-bundled one. Use a cloud autonomous agent if you want
 end-to-end "give it a ticket, get a PR" with no local setup and are
@@ -412,7 +414,8 @@ controls layered on top.
 
 - Cody and Amp are **hybrid local + cloud** — the extension is
   local, but retrieval and inference go through Sourcegraph's cloud
-  or your self-hosted Sourcegraph. Watchfire is **fully local**.
+  or your self-hosted Sourcegraph. Watchfire
+  itself is **local**; inference goes to your agent's own provider.
 - Cody and Amp are closed-source enterprise products on top of an
   index you maintain or pay for. Watchfire is Apache-2.0 with no
   central index — the agent CLI decides what context to pull from
@@ -423,7 +426,8 @@ controls layered on top.
 ### Use Watchfire if…
 
 …you want local-first, task-shaped work without a Sourcegraph
-dependency and without a vendor in the inference path. Use Cody or
+dependency and without another vendor between you and your model
+provider. Use Cody or
 Amp if your team already runs Sourcegraph and you want every answer
 grounded in indexed, cross-repo context.
 
@@ -475,8 +479,8 @@ with a strong extension catalogue and a tight conversational loop.
 ## Why Watchfire
 
 - **Worktree isolation** — every task runs on its own
-  `watchfire/<n>` branch in a dedicated worktree, so failed or
-  half-done runs never touch `main`.
+  `watchfire/<n>` branch in a dedicated worktree, so nothing
+  reaches `main` until it is merged.
   [Read more](/docs/concepts/worktrees).
 - **Work tested before it lands** — give a project checks, and
   Watchfire merges only what passed them and sends the agent back when

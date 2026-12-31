@@ -156,8 +156,8 @@ const scenarios: Scenario[] = [
     icon: <Lock className="h-5 w-5" strokeWidth={2} aria-hidden="true" />,
     body: (
       <>
-        Watchfire runs agents locally, but it still grants them read and write
-        access to a worktree on disk. If you&apos;re working with a codebase
+        Watchfire runs agents locally, but it runs them with your own permissions, so unless you turn the
+        sandbox on they can read and write anything you can. If you&apos;re working with a codebase
         that&apos;s under an NDA your tooling has to honor, with vendor code
         that can&apos;t leave a specific machine, or in a regulated
         environment that forbids autonomous processes from touching source,
@@ -190,7 +190,7 @@ const scenarios: Scenario[] = [
         Kubernetes incident response. A prod hotfix mid-outage. A migration
         rolling back at 3 a.m. while a customer waits on the phone. Watchfire
         is a tool for deliberate, reviewable work &mdash; you write a spec,
-        the agent runs, you read the diff, you merge. None of those four
+        the agent runs, your checks run, you read the diff. None of those four
         steps are what an incident wants. Incidents want the senior engineer,
         the runbook, and a shell prompt where every keystroke is theirs.
       </>

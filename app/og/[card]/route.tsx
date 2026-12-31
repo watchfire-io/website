@@ -5,20 +5,22 @@ import { hashString, pickMotif, pickPalette, renderMotif } from "@/lib/og-art";
 import { source } from "@/lib/source";
 import { listPublishedBlogPosts } from "@/lib/blog-source";
 import { docsCard } from "@/lib/og-url";
+import { blogArtSocialFile, isBlogArt } from "@/lib/blog-art";
 import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 
 export const dynamic = "force-static";
 export const dynamicParams = false;
 
 function cards() {
-  return new Map<string, { title: string; description?: string; section: string; artKey: string; tags: readonly string[] }>([
+  return new Map<string, { title: string; description?: string; section: string; artKey: string; tags: readonly string[]; image?: string }>([
     ...source.getPages().map(({ slugs, data }) => [
       docsCard(slugs),
       { title: data.title, description: data.description, section: sectionLabel(slugs), artKey: "", tags: [] },
     ] as const),
     ...listPublishedBlogPosts().map(({ slugs, data }) => [
       `blog-${slugs[0]}.png`,
-      { title: data.title, description: data.summary, section: "Blog", artKey: slugs[0], tags: data.tags ?? [] },
+      { title: data.title, description: data.summary, section: "Blog", artKey: slugs[0], tags: data.tags ?? [], image: data.image },
     ] as const),
   ] as const);
 }
@@ -44,12 +46,16 @@ export async function GET(_request: Request, context: { params: Promise<{ card: 
   const { title, section, artKey, tags } = entry;
   const description = entry.description || "Mission control for your coding agents. Every agent, every project, one place.";
 
-  const motif = artKey ? pickMotif(artKey, [...tags]) : null;
+  const art = isBlogArt(entry.image)
+    ? `data:image/jpeg;base64,${await readFile(join(process.cwd(), "assets/blog-art", blogArtSocialFile(entry.image)), "base64")}`
+    : null;
+  const motif = artKey && !art ? pickMotif(artKey, [...tags]) : null;
+  const compact = Boolean(motif || art);
   const [primary, secondary] = pickPalette(artKey ?? "");
   const seed = hashString(artKey ?? "");
 
-  const truncatedTitle = truncate(title, motif ? 64 : 80);
-  const truncatedDescription = truncate(description, motif ? 108 : 140);
+  const truncatedTitle = truncate(title, compact ? 64 : 80);
+  const truncatedDescription = truncate(description, art ? 84 : compact ? 108 : 140);
 
   const [outfitRegular, outfitSemibold, outfitBold, monoRegular] = await Promise.all([
     readFile("assets/fonts/outfit-latin-400-normal.woff"),
@@ -67,25 +73,27 @@ export async function GET(_request: Request, context: { params: Promise<{ card: 
           display: "flex",
           flexDirection: "column",
           background: "#16181d",
-          padding: "72px 80px",
+          padding: art ? "72px 510px 72px 80px" : "72px 80px",
           fontFamily: "Outfit",
           color: "#f4f4f5",
           position: "relative",
         }}
       >
         {/* Fire/ember radial gradient — top-right */}
-        <div
-          style={{
-            position: "absolute",
-            top: -200,
-            right: -200,
-            width: 800,
-            height: 800,
-            background:
-              "radial-gradient(circle at center, rgba(224, 112, 64, 0.45) 0%, rgba(226, 144, 32, 0.25) 30%, rgba(22, 24, 29, 0) 70%)",
-            display: "flex",
-          }}
-        />
+        {!art && (
+          <div
+            style={{
+              position: "absolute",
+              top: -200,
+              right: -200,
+              width: 800,
+              height: 800,
+              background:
+                "radial-gradient(circle at center, rgba(224, 112, 64, 0.45) 0%, rgba(226, 144, 32, 0.25) 30%, rgba(22, 24, 29, 0) 70%)",
+              display: "flex",
+            }}
+          />
+        )}
         {/* Ember accent — bottom-left */}
         <div
           style={{
@@ -99,6 +107,25 @@ export async function GET(_request: Request, context: { params: Promise<{ card: 
             display: "flex",
           }}
         />
+
+        {/* Article print, full height on the right, faded into the card */}
+        {art && (
+          <div style={{ position: "absolute", right: 0, top: 0, width: 460, height: 630, display: "flex" }}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- rendered by ImageResponse, not the browser */}
+            <img src={art} alt="" width={460} height={630} />
+            <div
+              style={{
+                position: "absolute",
+                left: 0,
+                top: 0,
+                width: 110,
+                height: 630,
+                background: "linear-gradient(90deg, #16181d 0%, rgba(22, 24, 29, 0) 100%)",
+                display: "flex",
+              }}
+            />
+          </div>
+        )}
 
         {/* Per-post artwork — deterministic motif, right column */}
         {motif && (
@@ -157,7 +184,7 @@ export async function GET(_request: Request, context: { params: Promise<{ card: 
             marginTop: "auto",
             marginBottom: "auto",
             gap: 28,
-            maxWidth: motif ? 640 : 980,
+            maxWidth: compact ? 640 : 980,
           }}
         >
           <div
@@ -191,7 +218,7 @@ export async function GET(_request: Request, context: { params: Promise<{ card: 
           </div>
           <div
             style={{
-              fontSize: motif
+              fontSize: compact
                 ? truncatedTitle.length > 38
                   ? 56
                   : 68
@@ -209,7 +236,7 @@ export async function GET(_request: Request, context: { params: Promise<{ card: 
           </div>
           <div
             style={{
-              fontSize: motif ? 26 : 30,
+              fontSize: compact ? 26 : 30,
               fontWeight: 400,
               lineHeight: 1.35,
               color: "rgba(244, 244, 245, 0.72)",

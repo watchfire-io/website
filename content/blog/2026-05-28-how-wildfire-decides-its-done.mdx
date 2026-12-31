@@ -4,6 +4,8 @@ date: "2026-05-28"
 summary: "Wildfire mode runs the task queue, refines drafts, generates new work, and at some point it stops. The signal that stops it is one empty file. Here is why that signal, and not a timer or an iteration cap, is the one we keep."
 tags: ["deep-dive", "wildfire", "design", "architecture"]
 author: "Nuno Coração"
+image: "/blog-art/2026-05-28-how-wildfire-decides-its-done.webp"
+imageAlt: "A campfire burnt down to a few last embers beside an empty wood basket"
 ---
 
 Most people meet Wildfire as a small piece of magic. You run `watchfire wildfire` against a project with a few ready tasks and a sharp definition, then close the laptop. Forty minutes later the tray icon is no longer orange, the queue has cleared, and there are three more tasks in `.watchfire/tasks/` that the agent wrote on the way out. The loop ran, the loop stopped, the project moved.

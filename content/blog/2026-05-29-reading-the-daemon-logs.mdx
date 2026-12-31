@@ -4,6 +4,8 @@ date: "2026-05-29"
 summary: "When a task gets stuck, the answer is almost always in watchfired's log. Here is where it lives, what its lines actually look like, and the five events plus three walkthroughs you'll reach for when an agent won't start, a worktree won't spawn, or an auto-merge never fires."
 tags: ["how-to", "daemon", "practical", "architecture"]
 author: "Nuno Coração"
+image: "/blog-art/2026-05-29-reading-the-daemon-logs.webp"
+imageAlt: "A magnifying glass held over the growth rings of a cut log, the rings glowing"
 ---
 
 You queued a task and started an agent, and nothing happened. The task sits in `ready`. Or the agent spawned, the terminal opened, and then it just… stared at you. Or the agent finished, flipped its task to `done`, and the branch never merged. Three different symptoms, one diagnostic move: read what the daemon was doing.

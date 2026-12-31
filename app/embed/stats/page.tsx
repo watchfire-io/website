@@ -4,28 +4,12 @@ import { siteUrl } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Watchfire stats",
-  description: "Live count of tasks completed by Watchfire agents.",
+  description: "Count of the Watchfire tasks that built watchfire.io.",
   robots: { index: false, follow: false },
   alternates: { canonical: `${siteUrl}/embed/stats` },
 };
 
-const DEFAULT_PROJECT = "watchfire-website";
-
-function sanitizeProject(input: string | undefined): string {
-  if (!input) return DEFAULT_PROJECT;
-  const trimmed = input.trim();
-  if (trimmed.length === 0) return DEFAULT_PROJECT;
-  const cleaned = trimmed.replace(/[^a-zA-Z0-9._/-]/g, "").slice(0, 64);
-  return cleaned.length > 0 ? cleaned : DEFAULT_PROJECT;
-}
-
-type StatsParams = {
-  searchParams?: Promise<{ project?: string }>;
-};
-
-export default async function EmbedStatsPage({ searchParams }: StatsParams) {
-  const params = (await searchParams) ?? {};
-  const project = sanitizeProject(params.project);
+export default function EmbedStatsPage() {
   const summary = getDogfoodSummary();
   const tasks = summary.successfulTasks;
 
@@ -34,7 +18,7 @@ export default async function EmbedStatsPage({ searchParams }: StatsParams) {
       href={`${siteUrl}/built-with-watchfire`}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label={`Built with Watchfire — ${tasks} tasks completed on ${project}`}
+      aria-label={`Built with Watchfire — ${tasks} tasks completed on watchfire.io`}
       className="group block w-full max-w-[420px] rounded-2xl border border-[#e5e2dc] bg-gradient-to-br from-[#fff5e6] via-[#fdfcfa] to-[#fff5e6] p-5 text-[#16181d] no-underline shadow-sm transition-shadow hover:shadow-md"
     >
       <span className="flex items-center gap-4">
@@ -69,7 +53,7 @@ export default async function EmbedStatsPage({ searchParams }: StatsParams) {
             Built with Watchfire
           </span>
           <span className="mt-0.5 truncate text-[15px] font-semibold leading-tight text-[#16181d]">
-            {project}
+            watchfire.io
           </span>
           <span className="mt-1 text-[13px] leading-snug text-[#4a4d57]">
             <strong className="font-semibold text-[#16181d]">{tasks}</strong>{" "}

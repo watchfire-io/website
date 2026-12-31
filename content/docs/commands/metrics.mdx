@@ -1,6 +1,6 @@
 ---
 title: watchfire metrics
-description: watchfire metrics inspects and backfills the per-task metric records that power Beacon — duration, exit code, prompt size, and project rollups.
+description: watchfire metrics inspects and backfills the per-task metric records that power Beacon — duration, tokens, cost, exit reason and lines changed.
 ---
 
 Manage the per-task metrics records that feed [Insights](/docs/concepts/insights) and the weekly digest. The parent command groups metrics-related subcommands; today the only subcommand is `backfill`.
@@ -86,5 +86,5 @@ watchfire metrics backfill --force
 ## Common pitfalls
 
 - **Backfilled records are duration-only** — `tokens_in`, `tokens_out`, and `cost_usd` stay nil because the original session logs may be rotated by the time you backfill. *Fix:* nothing to do — Insights surfaces a banner when too many records lack cost; live captures going forward populate the missing fields.
-- **No projects in the index** — backfill prints nothing because `~/.watchfire/projects.yaml` is empty. *Fix:* run [`watchfire init`](/docs/commands/init) inside each project so it registers with the daemon, then re-run backfill.
-- **`--force` discards good data** — re-writing a metrics file that had live token/cost data replaces it with a duration-only record. *Fix:* only use `--force` when you actually want the existing records overwritten — for routine backfills, leave it off.
+- **No projects in the index** — backfill prints `No projects registered` because `~/.watchfire/projects.yaml` is empty. *Fix:* run [`watchfire init`](/docs/commands/init) inside each project so it registers with the daemon, then re-run backfill.
+- **`--force` discards good data** — re-writing a metrics file that had live token/cost data replaces it with a duration-only record. Commit and line counts are lost too. *Fix:* only use `--force` when you actually want the existing records overwritten — for routine backfills, leave it off.

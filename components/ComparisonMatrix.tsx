@@ -37,7 +37,7 @@ const ROWS: Row[] = [
   },
   {
     axis: "Isolation",
-    description: "What protects the repo and credentials",
+    description: "What keeps an agent's changes apart from your checkout",
     cells: [
       { label: "Worktree + branch", state: "positive" },
       { label: "Working tree", state: "negative" },
@@ -61,9 +61,9 @@ const ROWS: Row[] = [
   },
   {
     axis: "Parallel tasks",
-    description: "Concurrent tasks across projects",
+    description: "Concurrent tasks",
     cells: [
-      { label: "Many projects", state: "positive" },
+      { label: "Up to 16 per project", state: "positive" },
       { label: "One session", state: "negative" },
       { label: "Limited", state: "neutral" },
       { label: "One terminal", state: "negative" },

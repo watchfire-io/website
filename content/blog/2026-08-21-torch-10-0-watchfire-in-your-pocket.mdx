@@ -4,6 +4,8 @@ date: "2026-08-21"
 summary: "Torch pairs a Telegram bot with the daemon so you can supervise every project from your phone — and not just with commands: just type in a paired chat and you're talking to a chat agent, with the replies streaming back. It works with no public endpoint, no tunnel, and no port forward, because the daemon dials out. Around the tentpole: a definition-retrofit mode, batch quick-add, and a burn-down of long-standing friction."
 tags: ["release", "telegram", "integrations", "how-to"]
 author: "Nuno Coração"
+image: "/blog-art/2026-08-21-torch-10-0-watchfire-in-your-pocket.webp"
+imageAlt: "A small burning torch tucked into a coat pocket"
 ---
 
 A torch is the fire you carry with you, and that is exactly what this release does: Torch 10.0 puts Watchfire in your pocket. Pair a Telegram bot with the daemon and you can pick a project from chat, check status, run tasks, start Wildfire, watch the agent's conversation stream live — and just *type* to talk to a chat agent, from the train, from the couch, from anywhere Telegram reaches. Around the tentpole, Torch ships a new Retrofit Definition agent mode, batch quick-add for tasks, and a burn-down of the longest-standing friction on the tracker.
@@ -20,7 +22,7 @@ The whole flow is three steps and about two minutes.
 
 **1. Create a bot.** Message [@BotFather](https://t.me/BotFather) on Telegram and send `/newbot`. It asks for a display name, then a username ending in `bot`, and prints a token shaped like `123456789:AA...`. That bot is yours alone — the bridge is not shared infrastructure, and your daemon talks directly to Telegram's API with your token.
 
-**2. Paste the token into Watchfire.** In the GUI: Settings → Integrations → Telegram (fresh installs show a "Set up Telegram" card so you can't miss it). In the TUI: the integrations overlay on `Ctrl+I`. Or from the CLI: `watchfire integrations add telegram`, which prompts for the token without echoing it. Wherever you paste it, the token goes into your **OS keyring** — never into a YAML file — and from then on it's write-only: clients can replace it but never read it back. Saving hot-starts the bridge; no daemon restart.
+**2. Paste the token into Watchfire.** In the GUI: Settings → Integrations → Telegram (fresh installs show a "Set up Telegram" card so you can't miss it).  Or from the CLI: `watchfire integrations add telegram`, which prompts for the token without echoing it. Wherever you paste it, the token goes into your **OS keyring** — never into a YAML file — and from then on it's write-only: clients can replace it but never read it back. Saving hot-starts the bridge; no daemon restart.
 
 **3. Pair your chat.** Click **Pair** (the GUI renders a QR code) or run `watchfire telegram pair`. Watchfire mints a one-time 8-character code with a 10-minute TTL and prints a `t.me/<your_bot>?start=<code>` deep link. Open it on your phone — or send `/pair <code>` to the bot — and you're in: the bot replies with a welcome and the command list.
 

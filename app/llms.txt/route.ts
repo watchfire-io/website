@@ -46,7 +46,7 @@ export function GET() {
   const optionalLines: string[] = [
     `- [Source on GitHub](${socialLinks.github}): Apache-2.0 licensed.`,
     `- [Changelog](${siteUrl}${CHANGELOG_URL}): Release notes.`,
-    `- [Roadmap](${siteUrl}/roadmap): Public roadmap — shipped, in progress, on deck, and where to help.`,
+    
     `- [Glossary](${siteUrl}/glossary): Plain-English definitions of every Watchfire term, mode, and concept.`,
     `- [Cheatsheet](${siteUrl}/cheatsheet): One-page printable reference — CLI, TUI keybindings, YAML schemas, agent modes, gotchas.`,
     `- [Tour](${siteUrl}/tour): Two-minute guided walkthrough of Watchfire — project, tasks, TUI, agent modes, worktrees, and the GUI.`,

@@ -12,7 +12,7 @@ The daemon is the backend brain of Watchfire. It manages multiple projects simul
 | **Development** | Run `watchfired --foreground` for hot reload (tray still active) |
 | **Production** | Runs in background, started automatically by CLI/TUI/GUI if not running |
 | **Persistence** | Stays running when thin clients close |
-| **Shutdown** | Ctrl+C (foreground), CLI command, or system tray quit. Agents are stopped in parallel, and a merge or pull request in progress gets up to 20 seconds to finish |
+| **Shutdown** | Ctrl+C (foreground), CLI command (not on Windows), or system tray quit. Agents are stopped in parallel, and a merge or pull request in progress gets up to 20 seconds to finish |
 | **Restart** | Automated runs [resume](#runs-that-survive-a-restart) at the next start, unless you quit from the tray |
 
 The daemon starts automatically when you run any `watchfire` command. It persists in the background even after the CLI/TUI exits, so agent sessions keep running.
@@ -38,8 +38,7 @@ The token keeps out other users and web pages. It does not restrain agents, whic
 | **Projects index** | `~/.watchfire/projects.yaml` lists all registered projects |
 | **Registration** | Projects added via CLI (`watchfire init`) or GUI |
 | **Concurrency** | Several agents per project (see [Sessions](#sessions)), multiple projects in parallel |
-| **Client tracking** | Tracks which clients are watching which projects |
-| **Task cancellation** | Task stops only when ALL clients for that project disconnect |
+| **Clients** | Runs do not depend on clients. Closing every client stops nothing |
 
 ## Sessions
 
@@ -52,19 +51,19 @@ Since v11 (Hearth) a project is not limited to one agent. A [session](/docs/conc
 | **Limit** | Up to 16 agents per project. A task can run in only one session at a time |
 | **Slots** | Every running agent gets the smallest free slot number in its project, reused when it ends. It is exported to the agent as `WATCHFIRE_SESSION_SLOT` (for port offsets) along with `WATCHFIRE_PROJECT_ROOT`, `WATCHFIRE_WORKTREE`, `WATCHFIRE_BRANCH` and `WATCHFIRE_TASK_NUMBER` |
 | **Parallel Run All** | `watchfire run all --parallel N` starts up to N lanes, each picking the next ready task nobody is working on. Wildfire stays single-lane. A chained or parallel task keeps the sandbox setting the run was started with |
-| **Stop** | Stopping a session by ID stops that session. Stopping the project — from the tray, Telegram or MCP `stop_agent` — stops its *run*: the primary agent and every parallel Run All lane. Sessions you started by hand are left alone |
-| **Finish actions** | When work is done — and has passed the project's [checks](/docs/concepts/checks), if it has any — the daemon applies the task's or project's finish action — `ask`, `pr`, `push`, `merge`, `keep_branch`, `keep_worktree` — or the `auto_merge` / `auto_delete_branch` rules when none is set. Completion work is serialised per project, since several sessions can finish at once |
+| **Stop** | Stopping a session by ID stops that session. Stopping the project — from Telegram or MCP `stop_agent` — stops its *run*: the primary agent and every parallel Run All lane. Sessions you started by hand are left alone |
+| **Finish actions** | When work is done, the daemon applies the task's or project's finish action — `ask`, `pr`, `push`, `merge`, `keep_branch`, `keep_worktree` — or the `auto_merge` / `auto_delete_branch` rules when none is set. Work that will be merged, pushed or proposed has to pass the project's [checks](/docs/concepts/checks) first, if it has any. Completion work is serialised per project, since several sessions can finish at once |
 | **Pull request tracking** | For every pull request a finish action opened, the daemon polls state, checks and review verdict through the `gh` CLI — first 30 seconds after start, then every 3 minutes. Read-only towards GitHub; no webhook needed. See [`watchfire pr`](/docs/commands/pr) |
 
 <Callout title="Restart the daemon after upgrading">
-A daemon that was already running keeps running the old version. After upgrading to v12, restart it — `watchfire daemon stop && watchfire daemon start` — and update the CLI and the app together. A v12 daemon requires an access token, so an older CLI, app or `watchfire mcp serve` cannot talk to it.
+A daemon that was already running keeps running the old version. After upgrading to v12, restart it — `watchfire daemon stop && watchfire daemon start`, or on Windows end it with `Stop-Process -Name watchfired` and run `watchfire daemon start` — and update the CLI and the app together. A v12 daemon requires an access token, so an older CLI, app or `watchfire mcp serve` cannot talk to it.
 </Callout>
 
 ### Whose turn it is
 
 Each session is **Working** or it is **Your turn**. Claude Code and Codex report this themselves (Claude Code through hooks, not on Windows; Codex through its session file); for the other agents Watchfire reads the screen.
 
-An agent in an automated run that ends its turn without marking its task done is reminded after two minutes, twice at most. After that the task is marked failed and waits for you, its work is kept but not merged, and the run goes on. Nothing happens while background work is still running, or in the ten minutes after you typed into the session.
+Claude Code (not on Windows) or Codex in an automated run that ends its turn without marking its task done is reminded after two minutes, twice at most. After that the task is marked failed and waits for you, its work is kept but not merged, and the run goes on. Nothing happens while background work is still running, or in the ten minutes after you typed into the session.
 
 ### Trusting a folder
 
@@ -121,7 +120,7 @@ Empty string at any level defers to the next. Chat and wildfire-refine/generate 
 
 ### Per-Session Homes
 
-Codex, opencode, Gemini, and Copilot each run with an isolated per-session home so the Watchfire system prompt and per-session data don't leak into the user's personal config, while auth still flows from the real config directory:
+Codex, opencode, Gemini, Copilot and Cursor each run with an isolated per-session home so the Watchfire system prompt and per-session data don't leak into the user's personal config, while auth still flows from the real config directory:
 
 | Backend | Env var(s) | Per-session path |
 |---------|------------|------------------|
@@ -129,6 +128,7 @@ Codex, opencode, Gemini, and Copilot each run with an isolated per-session home 
 | **opencode** | `OPENCODE_CONFIG_DIR`, `OPENCODE_DATA_DIR` | `~/.watchfire/opencode-home/<session>/` |
 | **Gemini** | `GEMINI_SYSTEM_MD` | `~/.watchfire/gemini-home/<session>/system.md` |
 | **Copilot** | `COPILOT_HOME`, `COPILOT_CUSTOM_INSTRUCTIONS_DIRS` | `~/.watchfire/copilot-home/<session>/` |
+| **Cursor** | `CURSOR_HOME` | `~/.watchfire/cursor-home/<session>/` |
 
 Claude Code has no isolation — the daemon delivers the system prompt via the `--append-system-prompt` CLI flag and uses `~/.claude/` directly.
 
@@ -141,7 +141,7 @@ The daemon exposes a `SettingsService.ListAgents` RPC that returns the registere
 The daemon manages the reactive task lifecycle:
 
 ```
-1. Client calls StartTask(task_id)
+1. Client calls StartAgent for the task
 2. Daemon resolves the backend (task → project → global → claude-code)
 3. Daemon creates git worktree for task
 4. Daemon calls backend.InstallSystemPrompt (e.g. writes AGENTS.md into a per-session home)
@@ -151,7 +151,8 @@ The daemon manages the reactive task lifecycle:
 8. Daemon detects via fsnotify OR polling fallback (5s)
 9. Daemon kills agent (if still running)
 10. Daemon calls backend.LocateTranscript and copies JSONL to logs
-11. With checks: daemon brings the branch up to date and runs them;
+11. With checks, for work that will be merged, pushed or proposed:
+    daemon brings the branch up to date (before a merge) and runs them;
     on a failure the agent gets up to three attempts to fix it
 12. Daemon applies the finish action — or, with none set, the git rules (merge, delete worktree)
 13. Daemon starts next task. In a project without checks, a failed merge ends the run instead
@@ -177,10 +178,11 @@ Transcript discovery is owned by each backend — the daemon calls `backend.Loca
 | **opencode** | Per-message JSON files under `<OPENCODE_DATA_DIR>/storage/message/` collated into a synthesized `transcript.jsonl` |
 | **Gemini** | `~/.gemini/tmp/<project_hash>/chats/session-*.jsonl` (or legacy `logs.json`) |
 | **Copilot** | `<COPILOT_HOME>/session-state/**/events.jsonl` in the per-session home |
+| **Cursor** | `<CURSOR_HOME>/session-state/**` in the per-session home |
 
 ### Log Viewer
 
-The `ReadLog` RPC serves session logs to clients (TUI and GUI). It prefers the `.jsonl` transcript when available and dispatches to the active backend's `FormatTranscript` to render a readable User/Assistant conversation with tool-call summaries. If no JSONL transcript exists, it falls back to the `.log` file (raw PTY scrollback). The same flow runs for every backend — no special-casing for Claude Code. In v11 the clients show these under **History** in their Sessions tab, one row per conversation; `watchfire logs` is unchanged.
+The `GetLog` RPC serves session logs to clients (TUI and GUI). It prefers the `.jsonl` transcript when available and dispatches to the active backend's `FormatTranscript` to render a readable User/Assistant conversation with tool-call summaries. If no JSONL transcript exists, it falls back to the `.log` file (raw PTY scrollback). The same flow runs for every backend — no special-casing for Claude Code. In v11 the clients show these under **History** in their Sessions tab, one row per conversation.
 
 When a session ends, its token usage (input, output, cache reads and cache writes) is summed from its transcript and stored next to its log, which is what [Insights](/docs/concepts/insights) add up. Claude Code and, since v12, Codex transcripts carry usage.
 
@@ -203,7 +205,7 @@ The daemon detects phase completion via signal files:
 
 | Phase | Signal File | Daemon Response |
 |-------|-------------|-----------------|
-| **Task** | Task YAML `status: done` | Stop agent, run the project's checks if it has any, apply the finish action (or merge worktree), start next |
+| **Task** | Task YAML `status: done` | Stop agent, run the project's checks if it has any and the work is to be merged, pushed or proposed, apply the finish action (or merge worktree), start next |
 | **Refine** | `.watchfire/refine_done.yaml` | Stop agent, start next phase |
 | **Generate** | `.watchfire/generate_done.yaml` | Check for new tasks or end wildfire |
 | **Generate Definition** | `.watchfire/definition_done.yaml` | Stop agent (single-shot) |
@@ -211,17 +213,18 @@ The daemon detects phase completion via signal files:
 
 ## System Tray
 
-The tray menu (`internal/daemon/tray/tray.go`) is rebuilt dynamically as project state changes — instead of a flat list of running agents it groups projects into intent-driven sections:
+The released builds have a tray icon on macOS only. The tray menu (`internal/daemon/tray/tray.go`) is rebuilt dynamically as project state changes — instead of a flat list of running agents it groups projects into intent-driven sections:
 
 | Section | Content |
 |---------|---------|
-| **Status header** | "Watchfire Daemon" + version + "Running on port: port" |
-| **Needs attention** | Projects with at least one failed task or a `TASK_FAILED` event in the recent JSONL window — clicking jumps straight to that project's task list |
+| **Status header** | "Watchfire (running)", the version and "Running on port: N" |
+| **Needs attention** | Projects with at least one failed task — clicking jumps straight to that project's task list |
 | **Working** | Projects with a running agent, chat included — clicking opens the project |
 | **Idle** | Registered projects with nothing in flight — clicking opens the project view |
 | **Notifications (N today) ▸** | Submenu listing today's events from the JSONL fallback (`~/.watchfire/logs/<project_id>/notifications.log`), newest first. Each row routes back into the GUI for the originating task. |
-| **Open GUI** | Launches the Electron GUI |
-| **Quit Watchfire** | Shuts down the daemon. A full stop: unlike `watchfire daemon stop`, nothing resumes at the next start |
+| **Open Watchfire** / **Open Dashboard…** | Launches the app |
+| **Update Available** | Shown when there is a newer version |
+| **Quit Watchfire** | Shuts down the daemon. A full stop: unlike `watchfire daemon stop`, nothing resumes at the next start. |
 
 Click-through routing flows over the `DaemonService.SubscribeFocusEvents` stream: when a tray entry is clicked the daemon publishes a focus event (project + task + tab), and any connected GUI/TUI subscribed to the stream brings the right view forward. The same mechanism is used by clicking an OS toast.
 
@@ -229,12 +232,13 @@ Click-through routing flows over the `DaemonService.SubscribeFocusEvents` stream
 
 The Beacon notification subsystem lives in the `internal/daemon/notify` package and exposes a typed `notify.Bus` that fans events out to every subscribed channel (slow consumers are dropped, never blocked). Every event carries a stable `MakeID` derived as `sha256(kind|project_id|task_number|emitted_at_unix)[:8]`, so the same event can be deduplicated across the OS toast, the tray submenu, the focus router, and any future subscriber.
 
-In addition to live in-process delivery, every event is appended as a JSONL line to `~/.watchfire/logs/<project_id>/notifications.log`. This file is the headless fallback: clients that weren't connected when an event fired (or the dynamic tray submenu rebuilding from cold) read it back to reconstruct the recent timeline.
+In addition to live in-process delivery, every event your notification settings allow is appended as a JSONL line to `~/.watchfire/logs/<project_id>/notifications.log`. This file is the headless fallback: clients that weren't connected when an event fired (or the dynamic tray submenu rebuilding from cold) read it back to reconstruct the recent timeline.
 
 | Platform | OS toast backend |
 |----------|------------------|
 | **macOS** | Native `UNUserNotificationCenter` via CGo (displays Watchfire icon) |
 | **Linux** | `github.com/gen2brain/beeep` |
+| **Windows** | `github.com/gen2brain/beeep` |
 | **Other** | No-op (logs to stderr) |
 
 On macOS, notifications are safely handled when running outside the `.app` bundle (e.g., during development or when launched directly). The daemon checks for app bundle availability before sending notifications to avoid crashes. This was fixed in v0.4.0 — previously, a notification outside the `.app` bundle could cause a daemon crash (exit code 2) due to an unhandled `NSInternalInconsistencyException`.
@@ -270,7 +274,7 @@ The daemon exposes a `Ping` RPC — a lightweight health check that clients can 
 
 The daemon guarantees that `~/.watchfire/daemon.yaml` (the connection discovery file) is only written after the gRPC server is fully ready and accepting connections. This eliminates race conditions where clients would read the file and attempt to connect before the port was open.
 
-CLI and GUI both verify port readiness before proceeding after launching the daemon, so commands like `watchfire agent start` will not fail with "connection refused" errors even when starting the daemon for the first time.
+CLI and GUI both verify port readiness before proceeding after launching the daemon, so commands like `watchfire run` will not fail with "connection refused" errors even when starting the daemon for the first time.
 
 ## Daemon Commands
 
@@ -281,6 +285,6 @@ watchfire daemon start
 # Show daemon status
 watchfire daemon status
 
-# Stop the daemon
+# Stop the daemon (on Windows: Stop-Process -Name watchfired)
 watchfire daemon stop
 ```

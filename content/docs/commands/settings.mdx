@@ -1,5 +1,5 @@
 ---
-title: watchfire settings
+title: watchfire configure
 description: watchfire configure walks you through a project's basic settings, and this page says where every other setting lives.
 ---
 
@@ -14,7 +14,7 @@ watchfire config       # alias
 
 ## Description
 
-`watchfire configure` lets you interactively update your project's settings. It presents each configurable option and saves changes to `.watchfire/project.yaml`.
+`watchfire configure` lets you interactively update your project's settings. It asks for the name, color, auto-merge and branch deletion, and saves changes to `.watchfire/project.yaml`.
 
 Global Watchfire settings (the agent for new projects, the sandbox and custom binary paths) are managed from the app's Settings or the TUI (<kbd>Ctrl</kbd>+<kbd>g</kbd>) and persisted to `~/.watchfire/settings.yaml`. The CLI configure command only edits the per-project file.
 
@@ -73,7 +73,7 @@ This means project and global settings only apply when a task does not pin its o
 
 ## Examples
 
-### Walk through every project setting
+### Walk through the settings
 
 ```bash
 watchfire configure
@@ -87,7 +87,7 @@ Opens the interactive prompt for each row in the configurable-settings table. Pr
 watchfire config
 ```
 
-When prompted for **Auto-merge**, set it to `false` if you want completed tasks to stay on their `watchfire/<n>` branches for review (typically paired with the [GitHub auto-PR adapter](/docs/concepts/integrations#github-auto-pr)). All other settings keep their existing values. To have each completed task pushed and opened as a pull request instead, use `watchfire workflow --finish pr`.
+When prompted for **Auto-merge**, set it to `false` if you want completed tasks to stay on their own branches (`watchfire/0003` for task 3) for review (typically paired with the [GitHub auto-PR adapter](/docs/concepts/integrations#github-auto-pr)). All other settings keep their existing values. To have each completed task pushed and opened as a pull request instead, use `watchfire workflow --finish pr`.
 
 ### What `project.yaml` looks like after configuring
 

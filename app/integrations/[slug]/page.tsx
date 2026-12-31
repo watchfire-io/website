@@ -71,7 +71,6 @@ const iconMap: Record<IntegrationIcon, LucideIcon> = {
 const statusLabel: Record<IntegrationStatus, string> = {
   "first-class": "First-class",
   works: "Works",
-  planned: "Planned",
 };
 
 export const dynamicParams = false;

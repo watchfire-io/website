@@ -4,6 +4,8 @@ date: "2026-05-27"
 summary: "Point Wildfire at a real codebase and within a day you'll ask the question: what happens when two tasks both edit package.json? The honest answer is more nuanced than 'git sorts it out.' Here is exactly what Watchfire does at merge time, the three outcomes you'll see, and how to design tasks so you rarely hit the bad one."
 tags: ["deep-dive", "architecture", "practical", "tasks"]
 author: "Nuno Coração"
+image: "/blog-art/2026-05-27-two-tasks-one-file.webp"
+imageAlt: "Two trains on converging tracks approaching one junction, a signal lamp between them"
 ---
 
 You queued two tasks. One adds a dependency, so it edits `package.json`. The other bumps a version, so it also edits `package.json`. Both are `ready`. You start a run, walk away, and come back to a question you didn't think to ask first: what happens when they both touch the same file?

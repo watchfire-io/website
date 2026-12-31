@@ -2,12 +2,6 @@ import fs from "node:fs";
 import { getOrderedDocEntries } from "@/lib/llms";
 import { siteUrl, socialLinks } from "@/lib/site";
 import {
-  categoryLabels,
-  inProgressItems,
-  onDeckItems,
-  type RoadmapItem,
-} from "@/lib/roadmap";
-import {
   glossary,
   glossaryCategories,
   type GlossaryCategory,
@@ -113,7 +107,7 @@ function renderResourcesSection(): string {
     "- Foundational reading on AI coding agents — papers and authoritative blog posts.",
     "- Backend agent CLIs — homepages and Watchfire integration pages for Claude Code, Codex, opencode, Gemini CLI, Copilot CLI, Cursor Agent.",
     "- Related open-source projects — sandboxing (Bubblewrap, Landlock, Apple App Sandbox), dev containers, protocols (MCP, gRPC), TUI building blocks (Bubble Tea, Lipgloss), and adjacent agents (OpenHands, SWE-agent).",
-    "- Talks & podcasts — short, in progress.",
+    "- Talks & podcasts — a short list.",
     "- From the Watchfire blog — first-party posts that pair with the reading list.",
     "",
   ];
@@ -132,7 +126,7 @@ function renderEmbedSection(): string {
     `- **Made with Watchfire** badge — gradient flame pill. Sources: ${siteUrl}/badges/made-with-watchfire-flame.svg (also /badges/made-with-watchfire.svg, -dark, -light).`,
     "- **GitHub stars badge** — live star count served by shields.io.",
     "- **Latest version badge** — current Watchfire release, also via shields.io.",
-    `- **Built with Watchfire stats** — iframe at ${siteUrl}/embed/stats?project=<slug> showing live task-completion stats.`,
+    `- **Built with Watchfire stats** — iframe at ${siteUrl}/embed/stats showing how many Watchfire tasks have built this site.`,
     `- **Powered by Watchfire** pill — tiny inline SVG at ${siteUrl}/embed/powered-by.svg.`,
     "",
   ];
@@ -157,30 +151,6 @@ function renderTemplatesSection(): string {
   return lines.join("\n");
 }
 
-function renderRoadmapSection(): string {
-  const renderItem = (item: RoadmapItem): string => {
-    const issueLine = item.issue ? `\n  Tracking: ${item.issue}` : "";
-    return `- **${item.title}** _(${categoryLabels[item.category]})_ — ${item.summary}${issueLine}`;
-  };
-
-  const lines: string[] = [
-    "\n---\n",
-    "## Roadmap\n",
-    `Source: ${siteUrl}/roadmap\n`,
-    "Watchfire's public roadmap. What's shipped (mirrored from the changelog), what's actively in flight, and what's intended for the next quarter.\n",
-    "### In progress\n",
-    inProgressItems.map(renderItem).join("\n"),
-    "\n",
-    "### On deck\n",
-    onDeckItems.map(renderItem).join("\n"),
-    "\n",
-    "### How to help\n",
-    `Watchfire is Apache-2.0 open source. Browse open issues at ${socialLinks.github}/issues — entries tagged \`good-first-issue\` and \`help-wanted\` are the easiest entry points. See ${siteUrl}/community for the contributing guide.\n`,
-  ];
-
-  return lines.join("\n");
-}
-
 export function GET() {
   const entries = getOrderedDocEntries();
   const generated = new Date().toISOString().slice(0, 10);
@@ -194,7 +164,6 @@ Repository: ${socialLinks.github}
 Generated: ${generated}
 `;
 
-  const roadmapSection = renderRoadmapSection();
   const glossarySection = renderGlossarySection();
   const templatesSection = renderTemplatesSection();
   const embedSection = renderEmbedSection();
@@ -206,15 +175,13 @@ Generated: ${generated}
     templatesSection,
     embedSection,
     resourcesSection,
-    roadmapSection,
   ];
   let total =
     byteLength(header) +
     byteLength(glossarySection) +
     byteLength(templatesSection) +
     byteLength(embedSection) +
-    byteLength(resourcesSection) +
-    byteLength(roadmapSection);
+    byteLength(resourcesSection);
   let truncatedAt: string | null = null;
 
   for (const entry of entries) {

@@ -4,6 +4,8 @@ date: "2026-08-08"
 summary: "Every non-Claude agent session materializes a scratch home directory under ~/.watchfire — and until now, nothing ever deleted it. One directory per project × mode × task, forever, surviving even project deletion. 9.3 fixes the leak twice: sessions clean up after themselves, and deleting a project sweeps whatever its sessions left behind. The interesting part is deciding what not to delete."
 tags: ["release", "daemon", "practical"]
 author: "Nuno Coração"
+image: "/blog-art/2026-08-08-firestorm-9-3-cleaning-up-after-ourselves.webp"
+imageAlt: "A person sweeping cold ashes out of a hearth, a neat fire ready to be lit"
 ---
 
 Firestorm 9.3 is a small release that closes [#47](https://github.com/watchfire-io/watchfire/issues/47): a disk leak that had been quietly growing since the day Watchfire learned to [run agents other than Claude Code](/blog/2026-05-18-bring-your-own-agent). It's a cleanup release in the most literal sense — the whole changelog is about deleting directories — but the decisions about *when* to delete, *what* to skip, and *what to leave alone on purpose* are the interesting part.

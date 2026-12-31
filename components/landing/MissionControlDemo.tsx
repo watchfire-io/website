@@ -171,10 +171,9 @@ function TerminalBody({ phase }: { phase: Phase }) {
             }`}
           >
             <div className="text-[10px] font-semibold uppercase tracking-wider text-ember-400">
-              Bash command
+              Question
             </div>
-            <div className="mt-1 text-zinc-100">npm run db:migrate</div>
-            <div className="mt-2 text-zinc-400">Do you want to proceed?</div>
+            <div className="mt-1 text-zinc-100">Which search index should I use?</div>
             <div className="mt-1 space-y-0.5">
               <div
                 className={
@@ -183,18 +182,18 @@ function TerminalBody({ phase }: { phase: Phase }) {
                     : "px-1 text-zinc-200"
                 }
               >
-                ❯ 1. Yes
+                ❯ 1. Postgres full-text
               </div>
               <div className="px-1 text-zinc-500">
-                {"  "}2. Yes, and don&rsquo;t ask again
+                {"  "}2. SQLite FTS5
               </div>
-              <div className="px-1 text-zinc-500">{"  "}3. No</div>
+              <div className="px-1 text-zinc-500">{"  "}3. Type something</div>
             </div>
           </div>
         </Line>
         {approved && (
           <Line className="text-emerald-300">
-            ✓ Approved from Telegram
+            ✓ Answered from Telegram
           </Line>
         )}
       </div>
@@ -267,10 +266,10 @@ export default function MissionControlDemo() {
 
   const header =
     selected === "flaky"
-      ? { title: "Fix flaky retry loop", meta: "claude-code · watchfire/43-fix-flaky-retry" }
+      ? { title: "Fix flaky retry loop", meta: "claude-code · watchfire/0043-fix-flaky-retry" }
       : selected === "search"
-        ? { title: "#42 Search index", meta: "claude-code · watchfire/42-search-index" }
-        : { title: "#41 Dark mode toggle", meta: "gemini · watchfire/41-dark-mode-toggle" };
+        ? { title: "#42 Search index", meta: "claude-code · watchfire/0042-search-index" }
+        : { title: "#41 Dark mode toggle", meta: "gemini · watchfire/0041-dark-mode-toggle" };
 
   const activeStep = STEPS.findIndex((s) => s.phases.includes(phase));
 
@@ -284,7 +283,7 @@ export default function MissionControlDemo() {
 
       <div
         role="img"
-        aria-label="Animated preview of the Watchfire app: four agent sessions run side by side in one project, one asks for approval and is answered from a phone, another finishes, fails a test, fixes it, and is merged once its checks pass."
+        aria-label="Animated preview of the Watchfire app: four agent sessions run side by side in one project, one asks a question and is answered from a phone, another finishes, fails a test, fixes it, and is merged once its checks pass."
         className="overflow-hidden rounded-xl border border-zinc-700/70 bg-[#16181d] text-left shadow-[0_30px_120px_-20px_rgba(224,112,64,0.35),0_0_0_1px_rgba(255,255,255,0.03)]"
       >
         {/* Title bar */}
@@ -337,7 +336,7 @@ export default function MissionControlDemo() {
             }`}
           >
             <span className="h-1.5 w-1.5 rounded-full bg-ember-400" />
-            Search index is waiting for your approval
+            Search index is waiting for your answer
           </span>
         </div>
 

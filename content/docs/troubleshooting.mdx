@@ -22,9 +22,8 @@ exits the moment you launch it.
 ### Cause
 
 The daemon is started silently in the background by the CLI and the
-GUI, so a startup failure (binary missing, port collision on the inbound
-HTTP server, stale state file with a live PID) is invisible until you
-run it yourself in the foreground.
+GUI, so a startup failure (binary missing, stale state file with
+a live PID) is invisible until you run it yourself in the foreground.
 
 ### Fix
 
@@ -44,9 +43,10 @@ at ~64 MiB, so it stays readable. The verbose per-project trail
 `WATCHFIRE_DEBUG=1` to also log per-event file-watcher lines.
 
 If startup output complains that the [inbound HTTP server](/docs/concepts/integrations#inbound)
-can't bind, another process is already on `127.0.0.1:8765` — set a
-different `ListenAddr` in `InboundConfig`, or stop the conflicting
-process.
+can't bind, the daemon still runs, but inbound integrations don't.
+Another process is already on `127.0.0.1:8765`: set another
+`listen_addr` under `inbound` in `~/.watchfire/integrations.yaml`, or
+stop the conflicting process.
 
 If startup is wedged on a stale `~/.watchfire/daemon.yaml` (the file
 that records the running daemon's host, port, and PID — see
@@ -64,7 +64,7 @@ back up.
 
 ## CLI/TUI can't connect to daemon
 
-`watchfire status` (or any project-scoped command) fails with
+`watchfire task list` (or any project-scoped command) fails with
 `connection refused` or hangs without producing output.
 
 ### Cause
@@ -181,7 +181,8 @@ clean up.
 ### Fix
 
 Open the task YAML at
-`<project>/.watchfire/tasks/<task_number>.yaml` (the path is detailed
+`<project>/.watchfire/tasks/<task_number>.yaml`, with the number padded
+to four digits, as in `0007.yaml` (the path is detailed
 in [Projects and Tasks → Directory Structure](/docs/concepts/projects-and-tasks#directory-structure))
 and verify `status: ready`. Then re-run it:
 
@@ -227,17 +228,17 @@ and `watchfire checks set --timeout` gives slow checks more time.
 ## Worktree won't merge
 
 A task completes with `success: true` but the changes never land on
-your default branch. The task YAML has a populated
-`merge_failure_reason`, and a `watchfire/<task_number>` branch is still
-hanging around with the work on it.
+your branch. The task YAML has a populated
+`merge_failure_reason`, and the task's branch, such as `watchfire/0007`,
+is still there with the work on it.
 
 ### Cause
 
 This is about projects without [checks](/docs/concepts/checks). There,
-auto-merge runs after the agent marks the task done. It bails when the
-default branch has uncommitted changes, when the merge would conflict,
-or when the worktree was deleted out from under the daemon. The work
-is fine — the merge step is what failed.
+auto-merge runs after the agent marks the task done. It fails
+when the merge conflicts or git refuses it. With the `merge` finish
+action it also refuses while tracked files have uncommitted changes. The
+work is fine — the merge step is what failed.
 
 ### Fix
 
@@ -248,26 +249,31 @@ git status
 git branch --list 'watchfire/*'
 ```
 
-Since 11.0.0 the merge is **refused** while the checkout has
-uncommitted tracked changes, instead of resetting them away — so a
-dirty checkout is now the most common cause. Commit or stash, then
-merge the task branch by hand:
+Commit or stash your own changes, then merge the task branch by hand.
+The number is padded to four digits, and if the project has
+[workflow settings](/docs/commands/workflow) the name also ends in a
+slug (`watchfire/0007-<slug>`):
 
 ```bash
-git merge watchfire/<task_number>
+git merge watchfire/0007
 ```
 
-If the merge conflicts, resolve them in the **default branch checkout**
-— not inside `.watchfire/worktrees/<task_number>/`. Touching files
+By default Watchfire commits your uncommitted changes when a task
+starts, and its merge at the end discards uncommitted edits to tracked
+files. To keep working in your checkout while tasks run, use
+`watchfire workflow --finish ask`.
+
+If the merge conflicts, resolve them in **your main checkout** —
+not inside `.watchfire/worktrees/0007/`. Touching files
 inside the worktree directly fights the daemon's bookkeeping (it owns
-that directory and prunes it on cleanup — see
-[Git Worktree Isolation](/docs/concepts/worktrees)). Once merged, the
-daemon's next cleanup pass will remove the orphaned worktree.
+that directory — see [Git Worktree Isolation](/docs/concepts/worktrees)).
+Once merged, delete the branch and its worktree from the TUI's Branches
+view (<kbd>Ctrl</kbd>+<kbd>b</kbd>, then <kbd>x</kbd>).
 
 If you'd rather review every merge by hand instead of fighting the
 auto-merge path, set `auto_merge: false` in `.watchfire/project.yaml`
 ([reference](/docs/concepts/projects-and-tasks#project-settings)). The
-agent still finishes its work in `watchfire/<task_number>`; you merge
+agent still finishes its work on the task's branch; you merge
 when you're ready. Since 11.0.0 you can also pick a different
 [finish action](/docs/concepts/sessions#finish-actions) — open a pull
 request, push, or keep the branch — with
@@ -319,7 +325,8 @@ to `.env`, or touch `.git/hooks`.
 ### Cause
 
 The project has the [sandbox](/docs/concepts/sandboxing) on. It is off
-by default since v12, but stays on in installs from before that. macOS Seatbelt blocks
+by default since v12, but stays on in installs from before that, where
+the system has a sandbox. macOS Seatbelt blocks
 writes to `.env` and `.git/hooks`, and all access to credential dirs (`~/.ssh`, `~/.aws`, `~/.gnupg`,
 `~/.netrc`, `~/.npmrc`), and personal dirs (`~/Desktop`, `~/Documents`,
 `~/Downloads`, `~/Music`, `~/Movies`, `~/Pictures`). Linux Landlock
@@ -354,6 +361,28 @@ The cleaner long-term fix is usually to rewrite the task prompt so the
 agent does its work inside the worktree — see
 [Tips & Best Practices](/docs/tips) for prompt patterns that keep
 agents in scope.
+
+## The agent does not start: "the sandbox is turned on, but…"
+
+A task, session or check does not start, and the message says
+`the sandbox is turned on, but …`.
+
+### Cause
+
+The [sandbox](/docs/concepts/sandboxing) is on and your system has none:
+Windows, or Linux with neither Landlock (kernel 5.13 or later) nor
+Bubblewrap. Since 12.0.0 Watchfire does not start an agent without the
+sandbox you asked for.
+
+### Fix
+
+On Linux, install `bubblewrap`. Otherwise turn the sandbox off, for this
+project or for all of them; agents then run with your permissions:
+
+```bash
+watchfire sandbox off
+watchfire sandbox --global off
+```
 
 ## Wildfire mode runs forever
 
@@ -607,7 +636,7 @@ Once you've ruled out the cases above:
 - **Reproducible bug** —
   [open an issue](https://github.com/watchfire-io/watchfire/issues/new/choose)
   using the bug report template. Include the output of
-  `watchfire daemon status` and `watchfire status`, your OS and kernel
+  `watchfire daemon status` and `watchfire version`, your OS and kernel
   version, the relevant log files from `~/.watchfire/logs/<project_id>/`
   (the JSONL transcript is the readable session record; `daemon.log` in
   the same directory is the daemon's per-project decision trail), and

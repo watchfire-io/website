@@ -186,15 +186,15 @@ const widgets: Widget[] = [
   {
     id: "built-with-watchfire-stats",
     eyebrow: "Stats",
-    title: "Built with Watchfire — live stats",
+    title: "Built with Watchfire — stats",
     blurb:
-      "Iframe pointing at /embed/stats. Shows the live count of tasks completed by autonomous agents on the project.",
+      "Iframe pointing at /embed/stats. Shows how many Watchfire tasks have built watchfire.io.",
     whereItGoes:
-      "Drop into a homepage or 'about' section to prove how much of your project was shipped by agents.",
+      "Use it when you write or talk about Watchfire and want a real example.",
     preview: (
       <iframe
-        src={`${statsEmbedUrl}?project=watchfire-website`}
-        title="Built with Watchfire — live task count"
+        src={statsEmbedUrl}
+        title="Built with Watchfire — task count"
         loading="lazy"
         sandbox="allow-popups allow-popups-to-escape-sandbox"
         className="block w-full max-w-[440px] rounded-xl border-0"
@@ -206,14 +206,14 @@ const widgets: Widget[] = [
         label: "Markdown",
         language: "markdown",
         code: fenced(
-          `[![Built with Watchfire](${badgeUrl})](${builtWithUrl})\n\n_See the full embed at ${statsEmbedUrl}?project=YOUR_PROJECT_SLUG_`,
+          `[![Built with Watchfire](${badgeUrl})](${builtWithUrl})\n\n_See the full embed at ${statsEmbedUrl}_`,
         ),
       },
       {
         label: "HTML",
         language: "html",
         code: fenced(
-          `<iframe\n  src="${statsEmbedUrl}?project=YOUR_PROJECT_SLUG"\n  title="Built with Watchfire — live task count"\n  loading="lazy"\n  width="440"\n  height="110"\n  frameborder="0"\n  style="border:0;background:transparent;max-width:100%"\n></iframe>`,
+          `<iframe\n  src="${statsEmbedUrl}"\n  title="Built with Watchfire — task count"\n  loading="lazy"\n  width="440"\n  height="110"\n  frameborder="0"\n  style="border:0;background:transparent;max-width:100%"\n></iframe>`,
         ),
       },
     ],
@@ -383,11 +383,7 @@ export default function EmbedPage() {
                   static site.
                 </>,
                 <>
-                  The stats embed accepts a single{" "}
-                  <code className="rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-[0.85em] text-zinc-800 dark:bg-zinc-800/80 dark:text-zinc-200">
-                    ?project=&lt;slug&gt;
-                  </code>{" "}
-                  query parameter. The iframe is free to embed anywhere &mdash;
+                  The stats iframe is free to embed anywhere &mdash;
                   no CSP or X-Frame-Options restriction.
                 </>,
                 <>

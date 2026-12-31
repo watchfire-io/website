@@ -188,8 +188,8 @@ export default async function TemplateDetailPage(props: PageProps) {
       {
         "@type": "HowToStep",
         position: 4,
-        name: "Let the daemon run it",
-        text: "The Watchfire daemon picks up the new task automatically, or run `watchfire run NNNN` to start it on demand.",
+        name: "Run it",
+        text: "Run `watchfire run NNNN` to start it, or `watchfire run all` to run every ready task.",
       },
     ],
   };
@@ -334,7 +334,11 @@ export default async function TemplateDetailPage(props: PageProps) {
               <code className="rounded bg-zinc-100 px-1 py-0.5 font-mono text-[0.85em] text-zinc-800 dark:bg-zinc-800/80 dark:text-zinc-200">
                 acceptance_criteria
               </code>{" "}
-              to match your repo, and let the daemon run it.
+              to match your repo, then start it with{" "}
+              <code className="rounded bg-zinc-100 px-1 py-0.5 font-mono text-[0.85em] text-zinc-800 dark:bg-zinc-800/80 dark:text-zinc-200">
+                watchfire run NNNN
+              </code>
+              .
             </p>
             <div className="mt-6">
               <CodeCopyButton

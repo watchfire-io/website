@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import BlogPostArt from "@/components/BlogPostArt";
+import { blogArtCard, isBlogArt } from "@/lib/blog-art";
 import { getBlogPostBodyMarkdown, type BlogPage } from "@/lib/blog-source";
 import { slugifyTag } from "@/lib/blog-tags";
 import { estimateReadingTimeMinutes } from "@/lib/reading-time";
@@ -33,9 +34,10 @@ export default function BlogPostCard({ post }: { post: BlogPage }) {
       <div className="relative aspect-[16/9] w-full overflow-hidden bg-zinc-100 dark:bg-zinc-900">
         {thumbnail ? (
           <Image
-            src={thumbnail}
-            alt={post.data.title}
+            src={blogArtCard(thumbnail)}
+            alt=""
             fill
+            unoptimized={isBlogArt(thumbnail)}
             sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"
             className="object-cover transition-transform duration-500 group-hover:scale-[1.02] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
           />

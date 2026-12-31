@@ -4,6 +4,8 @@ date: "2026-08-16"
 summary: "Two GUI issues had been sitting open: every Nerd Font icon in the embedded terminals rendered as a missing-glyph box, and the notification bell was a read-only list with a count that only ever went up. 9.4 closes both. The font fix is a small lesson in how Chromium resolves glyphs; the notification fix is a small lesson in never shipping a badge without a way to clear it."
 tags: ["release", "gui", "practical"]
 author: "Nuno Coração"
+image: "/blog-art/2026-08-16-firestorm-9-4-the-tofu-and-the-bell.webp"
+imageAlt: "A square block of tofu on a plate next to a ringing brass bell"
 ---
 
 Firestorm 9.4 closes the two GUI issues that were open on the tracker: [#50](https://github.com/watchfire-io/watchfire/issues/50), Nerd Font icons rendering as tofu boxes in the embedded terminals, and [#49](https://github.com/watchfire-io/watchfire/issues/49), the notification center being a list you could look at but not touch. Both are small in diff and satisfying in effect — and each has a lesson worth writing down.

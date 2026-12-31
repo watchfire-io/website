@@ -4,6 +4,8 @@ date: "2026-05-19"
 summary: "Counting agent sessions is easy. Deciding what survives the session is harder. Watchfire's Insights subsystem keeps a fixed, tiny record per task on disk — and the choice of what not to record is most of the design."
 tags: ["deep-dive", "insights", "architecture"]
 author: "Nuno Coração"
+image: "/blog-art/2026-05-19-what-we-measure-when-we-measure-an-agent.webp"
+imageAlt: "A brass balance scale weighing a single glowing ember against a small stack of stones"
 ---
 
 If you are running a hundred coding-agent sessions a week across half a dozen projects, what should you actually keep about each one? The instinct, when the dashboards are empty and the screenshots are not, is to keep everything — prompts, responses, diffs, traces, every tool call with its arguments and its return — and figure out what to look at later. That instinct ends in one of two failure modes: a metrics pipeline that no developer wants to run on their laptop, or a database of agent transcripts that no developer wants to share. Either way the loop stops being something an operator can casually reason about, and starts being something the operator has to operate.

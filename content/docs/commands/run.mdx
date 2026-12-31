@@ -19,7 +19,7 @@ watchfire run [taskid|all]
 watchfire run
 ```
 
-Starts an interactive chat session with the coding agent. The agent has access to your project but is not assigned a specific task. Equivalent to the old `watchfire chat` command.
+Starts an interactive chat session with the coding agent. The agent has access to your project but is not assigned a specific task. Same as [`watchfire chat`](/docs/commands/chat).
 
 ### Single Task
 
@@ -27,7 +27,7 @@ Starts an interactive chat session with the coding agent. The agent has access t
 watchfire run <taskid>
 ```
 
-Executes a specific task by its task number. The agent is spawned in an isolated git worktree on a dedicated branch (`watchfire/<taskid>`), with the task prompt and acceptance criteria injected into context.
+Executes a specific task by its task number. The agent is spawned in an isolated git worktree on a dedicated branch (`watchfire/0003` for task 3), with the task prompt and acceptance criteria injected into context.
 
 When the agent marks the task as done, Watchfire automatically:
 - Stops the agent session
@@ -36,6 +36,13 @@ When the agent marks the task as done, Watchfire automatically:
 - Cleans up the worktree (if auto-delete is enabled)
 
 If the project or the task sets a [finish action](/docs/concepts/sessions#finish-actions), that decides what happens instead: open a pull request, push, merge, keep the work, or wait for you to choose. Branch names then follow the project's [branch template](/docs/commands/workflow) (`watchfire/{number}-{slug}` by default).
+
+With auto-merge on, no checks and no finish action, finished work is merged into the branch you have checked out:
+
+- When a task starts, Watchfire commits anything uncommitted in your checkout. The merge at the end discards changes made to tracked files there since, so don't edit in that checkout while a task runs.
+- A task that the agent marks as failed (`success: false`) is merged too. In a project with checks or a reviewer it waits for you instead.
+
+To keep working in your checkout, run `watchfire workflow --finish ask`. Watchfire then leaves the checkout alone, and you decide about each result with [`watchfire session finish`](/docs/commands/session#session-finish).
 
 ### All Ready Tasks
 
@@ -81,7 +88,7 @@ See [Supported Agents](/docs/concepts/supported-agents) for the full list of bac
 watchfire run 3
 ```
 
-The agent spawns in `.watchfire/worktrees/3/` on a fresh `watchfire/3` branch off your current HEAD. With `auto_merge: true` (the default in [`project.yaml`](/docs/concepts/projects-and-tasks#project-settings)), Watchfire merges and cleans up the worktree as soon as the task flips to `done`.
+The agent spawns in `.watchfire/worktrees/0003/` on a fresh `watchfire/0003` branch off your current HEAD. With `auto_merge: true` (the default in [`project.yaml`](/docs/concepts/projects-and-tasks#project-settings)), Watchfire merges and cleans up the worktree as soon as the task flips to `done`.
 
 ### Drain the ready queue
 
@@ -125,6 +132,6 @@ For a project that has the sandbox on (it is off by default), when the task legi
 
 ## Common pitfalls
 
-- **Argument is not a task number** — `watchfire run all` is a special argument; passing a non-numeric string that isn't `all` opens chat mode silently. *Fix:* check `watchfire task list` for the correct task number first.
-- **Task runs against an unexpected backend** — the agent that starts isn't the one you used last week. *Fix:* the resolution order is `task.agent` → `project.default_agent` → global default → `claude-code`; pin `agent:` on the task or change the project default with [`watchfire configure`](/docs/commands/settings).
-- **Chat mode edits leak into your branch** — `watchfire run` (no args) writes to the project root, not a worktree. *Fix:* use a task instead when isolation matters — see [Investigate a bug without disturbing your branch](/docs/recipes#investigate-a-bug-without-disturbing-your-branch).
+- **Argument is not a task number** — `watchfire run all` is a special argument; anything else that is not a number stops with `invalid task number`. *Fix:* check `watchfire task list` for the correct task number first.
+- **Task runs against an unexpected backend** — the agent that starts isn't the one you used last week. *Fix:* the resolution order is `task.agent` → `project.default_agent` → global default → `claude-code`; pin `agent:` on the task or change the project default in the app or the TUI's Settings tab.
+- **Chat mode edits leak into your branch** — `watchfire run` (no args) writes to the project root, not a worktree. *Fix:* use [`watchfire session new`](/docs/commands/session) when isolation matters; it works in its own worktree — see [Investigate a bug without disturbing your branch](/docs/recipes#investigate-a-bug-without-disturbing-your-branch).

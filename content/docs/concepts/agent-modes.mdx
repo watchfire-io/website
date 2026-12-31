@@ -69,7 +69,7 @@ Since v12 a single task, Run All or Wildfire continues after the daemon restarts
 
 ### Restart Protection
 
-If the same task is restarted 3 or more times consecutively without completing (e.g., due to crashes or auth errors), the daemon stops chaining and transitions to chat mode instead. This prevents infinite loops where a failing task blocks progress. The restart counter resets when a different task is chained (successful progression) or you stop the agent manually.
+If the same task is restarted 3 or more times consecutively without completing (e.g., due to crashes or auth errors), the daemon stops chaining and transitions to chat mode instead. An extra Run All lane just ends. This prevents infinite loops where a failing task blocks progress. The restart counter resets when a different task is chained (successful progression) or you stop the agent manually.
 
 ## Wildfire
 

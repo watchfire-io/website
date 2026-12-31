@@ -4,6 +4,8 @@ date: "2026-08-03"
 summary: "9.2 is a legibility release for the dashboard. The list view hid task counts exactly when an agent was working, a leaderboard cap silently ate the 'shipped' chip for any project ranked sixth or lower, and both Fleet insights charts rendered shape without a single number on them. Here's what was wrong, why each bug is a little embarrassing in an instructive way, and what changed."
 tags: ["release", "insights", "design"]
 author: "Nuno Coração"
+image: "/blog-art/2026-08-03-firestorm-9-2-charts-that-state-their-numbers.webp"
+imageAlt: "A row of candles burning at different heights like the bars of a chart"
 ---
 
 Firestorm 9.1 [fixed the data](/docs/changelog#910-firestorm): Insights had been showing zeros because almost no completed task ever got a `completed_at` timestamp. With the numbers finally real, 9.2 turned out to be about the next problem up the stack — the dashboard was bad at *showing* them. Three of the bugs are worth walking through, because each one is a pattern you've probably shipped yourself.

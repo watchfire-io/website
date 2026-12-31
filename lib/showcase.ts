@@ -29,8 +29,8 @@ export const showcaseEntries: readonly ShowcaseEntry[] = [
     name: "watchfire.io",
     tagline: "The marketing and documentation site for Watchfire — built by Watchfire.",
     description:
-      "Most of this site — pages, blog posts, and SVG illustrations — was shipped by Watchfire tasks running in isolated git worktrees. The directory listing under .watchfire/tasks/ is the project's own design history, and each task's diff is reviewable against the YAML brief that produced it.",
-    repoUrl: "https://github.com/watchfire-io/watchfire-website",
+      "Most of this site — pages, blog posts, and SVG illustrations — was shipped by Watchfire tasks running in isolated git worktrees. ",
+    repoUrl: "https://github.com/watchfire-io/website",
     siteUrl: "https://watchfire.io",
     tasksMerged: 180,
     category: "dogfooding",

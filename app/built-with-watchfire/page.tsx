@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import TryWatchfire from "@/components/TryWatchfire";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { siteUrl, editRepoUrl } from "@/lib/site";
@@ -89,7 +90,7 @@ function WeeklyBarChart({ weeks }: ChartProps) {
   const ariaSummary =
     weeks.length === 0
       ? "Bar chart with no data yet."
-      : `Bar chart showing ${total} tasks completed across the last ${weeks.length} weeks, peak of ${peak.count} in week of ${peak.weekStart}.`;
+      : `Bar chart showing ${total} tasks created across the first ${weeks.length} weeks, peak of ${peak.count} in week of ${peak.weekStart}.`;
   const descText = weeks
     .map((w) => `Week of ${w.weekStart}: ${w.count} ${w.count === 1 ? "task" : "tasks"}`)
     .join(". ");
@@ -296,9 +297,9 @@ export default function BuiltWithWatchfirePage() {
                 Tasks shipped, week by week.
               </h2>
               <p className="mt-3 text-base leading-relaxed text-zinc-600 dark:text-zinc-400">
-                Tasks completed per week on this very project. Twelve weeks of
-                receipts &mdash; each bar is one week, tallest bar is the
-                busiest.
+                The site&rsquo;s first thirteen weeks, by the week each task was
+                created. The earliest tasks have no recorded date and are
+                left out.
               </p>
             </div>
             <div className="mt-8 rounded-2xl border border-zinc-200 bg-white/70 p-5 backdrop-blur-sm dark:border-zinc-800 dark:bg-zinc-900/60 sm:p-7">
@@ -359,11 +360,12 @@ export default function BuiltWithWatchfirePage() {
               How this page is computed.
             </h2>
             <p className="mt-4 text-[15px] leading-relaxed text-zinc-700 dark:text-zinc-300 sm:text-base">
-              These numbers come from real YAML files in this repo at{" "}
+              These numbers come from the task files Watchfire keeps for this
+              project in{" "}
               <code className="rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-[0.85em] text-zinc-800 dark:bg-zinc-800/80 dark:text-zinc-200">
                 .watchfire/tasks/
               </code>
-              . A tiny loader reads each file at build time, counts the ones
+              . That folder is not committed, so a small script counts the files
               with{" "}
               <code className="rounded bg-zinc-100 px-1 py-0.5 font-mono text-[0.85em] text-zinc-800 dark:bg-zinc-800/80 dark:text-zinc-200">
                 status: done
@@ -372,9 +374,12 @@ export default function BuiltWithWatchfirePage() {
               <code className="rounded bg-zinc-100 px-1 py-0.5 font-mono text-[0.85em] text-zinc-800 dark:bg-zinc-800/80 dark:text-zinc-200">
                 success: true
               </code>
-              , and bakes the result into the static HTML you&rsquo;re reading.
-              The page is regenerated on every deploy. You can audit the
-              numbers by checking out the repo and counting the files yourself.
+              and saves a snapshot. This one was taken on {summary.takenOn}. The
+              work itself is public: tasks land as{" "}
+              <code className="rounded bg-zinc-100 px-1 py-0.5 font-mono text-[0.85em] text-zinc-800 dark:bg-zinc-800/80 dark:text-zinc-200">
+                watchfire/NNNN
+              </code>{" "}
+              merges in this site&rsquo;s git history.
             </p>
             <p className="mt-4 text-[15px] leading-relaxed text-zinc-700 dark:text-zinc-300 sm:text-base">
               For the longer narrative on what it&rsquo;s like to build a
@@ -416,6 +421,9 @@ export default function BuiltWithWatchfirePage() {
               &mdash; embed these stats on your own project page.
             </p>
           </div>
+        </section>
+        <section className="print-hide px-6 pb-20">
+          <TryWatchfire className="mx-auto max-w-3xl" />
         </section>
       </main>
       <Footer />

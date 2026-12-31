@@ -25,13 +25,13 @@ The `Adapter` interface is the only contract every outbound integration implemen
 - **Subscription** — one `notify.Bus` consumer per running daemon
 - **Per-adapter retry** — exponential backoff `[500ms, 2s, 8s]`
 - **Circuit breaker** — 3 failures inside a 5-minute rolling window opens the breaker; subsequent events skip the adapter until the window expires
-- **Concurrency** — adapters dispatch in parallel; one slow provider never blocks the others
+- **Concurrency** — adapters are called one after another, so a failing one delays the next by its retries until its breaker opens
 
 ### Secrets and OAuth bot tokens
 
 Adapter credentials are stored in the OS keyring through `internal/config/keyring.go`, with a file-store fallback for hosts without a keyring backend. Secrets are write-only on the gRPC wire — the GUI and TUI can save and replace, but never read existing values back.
 
-For Slack and Discord, Flare adds an OAuth install flow as the preferred path. Slack stores the workspace `xoxb-...` bot token returned from the OAuth callback and uses it for `chat.postMessage`, so slash responses can include rich attachments and DM the originator on private failures. Discord stores the bot token and authenticates inbound requests with `Authorization: Bot <token>`. The Integrations settings UI exposes "Connect Slack" and "Connect Discord" buttons that launch the flow in the user's default browser; on success a `Connected as <bot username>` pill appears next to the integration. The legacy signing-secret + public-key path stays additive for users mid-cutover.
+For Slack and Discord, Flare adds an OAuth install flow as the preferred path. Slack's bot token is used for the hello message after installing. Discord's is used to register commands and for its Gateway connection; requests from Discord are verified with the application's public key. Connect from the TUI or CLI, which open the flow in your default browser; on success a `Connected as <bot username>` pill appears next to the integration. The legacy signing-secret + public-key path stays additive for users mid-cutover.
 
 ### Webhook adapter
 
@@ -49,7 +49,7 @@ For Slack and Discord, Flare adds an OAuth install flow as the preferred path. S
 
 Each envelope is a fixed sequence of header / section / context / actions blocks. Project color is mapped to a `:large_<color>_square:` shortcode in `slack_color.go` so the project dot survives Slack's theming.
 
-The `TASK_FAILED` template carries three action buttons — `Retry`, `Cancel`, and `View in Watchfire` — that round-trip through the inbound `POST /echo/slack/interactivity` endpoint (see [Slack interactivity](#slack-interactivity)). `Retry` reruns the named task, `Cancel` opens a modal that captures a reason into `task.failure_reason`, and `View in Watchfire` deep-links into the GUI.
+The `TASK_FAILED` template carries three action buttons — `Retry`, `Cancel`, and `View in Watchfire` — that round-trip through the inbound `POST /echo/slack/interactivity` endpoint (see [Slack interactivity](#slack-interactivity)). `Retry` puts the task back in the queue without starting an agent, and `View in Watchfire` deep-links into the GUI. `Cancel` cancels at once, without asking for a reason. On a task that already failed it only reports that the task is done.
 
 ### Discord adapter
 
@@ -63,13 +63,16 @@ Events are only the cheapest tier of the Telegram surface — the bridge also an
 
 ### GitHub auto-PR
 
-GitHub auto-PR is opt-in per project, gated on a single key in `project.yaml`:
+GitHub auto-PR is set once for the installation, in `~/.watchfire/integrations.yaml` or under Settings → Integrations:
 
 ```yaml
 github:
-  auto_pr:
-    enabled: true
+  enabled: true
+  draft_default: true
+  project_scopes: []   # project IDs; empty = every project
 ```
+
+It applies to projects with `auto_merge` on and no finish action.
 
 Prerequisites: `gh` on `PATH` and `gh auth status` returning `0`. With both satisfied, the end-of-task lifecycle in `internal/daemon/git/pr.go::OpenPR` runs:
 
@@ -80,7 +83,7 @@ Prerequisites: `gh` on `PATH` and `gh auth status` returning `0`. With both sati
 5. `gh api -X POST /repos/:owner/:repo/pulls` to open the PR
 
 <Callout title="v11: the `pr` finish action">
-Since v11 (Hearth) the more direct way to ship through pull requests is the project's finish action — `watchfire workflow --finish pr`. It pushes to `push_remote`, opens the pull request on `pr_base_repo` / `pr_base_branch` (as a draft with `pr_draft`), and never falls back to a local merge: if the push or the pull request fails, the work stays where it is and the task waits with the reason. The daemon then follows every pull request it opened — state, checks and review verdict, polled read-only through `gh` — and [`watchfire pr fix`](/docs/commands/pr) opens a follow-up session on the pull request's branch. GitHub issues come in the other way with `watchfire task import`. The `auto_pr` adapter described here is unchanged and keeps its own fall-back-to-merge behaviour. See [`watchfire workflow`](/docs/commands/workflow).
+Since v11 (Hearth) the more direct way to ship through pull requests is the project's finish action — `watchfire workflow --finish pr`. It pushes to `push_remote`, opens the pull request on `pr_base_repo` / `pr_base_branch` (as a draft with `pr_draft`), and never falls back to a local merge: if the push or the pull request fails, the work stays where it is and the task waits with the reason. The daemon then follows every pull request it opened — state, checks and review verdict, polled read-only through `gh` — and [`watchfire pr fix`](/docs/commands/pr) opens a follow-up session on the pull request's branch. GitHub issues come in the other way with `watchfire task import`. The auto-PR adapter described here is unchanged and keeps its own fall-back-to-merge behaviour. See [`watchfire workflow`](/docs/commands/workflow).
 </Callout>
 
 Sentinel errors distinguish silent fallback (one WARN per project lifetime when prerequisites are missing) from per-attempt failures (logged at WARN with retry on next task).
@@ -114,15 +117,15 @@ Provider handlers register themselves through a single plug-in API:
 RegisterProvider(method, path, handler)
 ```
 
-Concrete handlers return `503` until their per-provider secret has been configured. An empty `InboundConfig` (no secrets, no `ListenAddr`) means no listener — the daemon never opens a port until at least one provider is wired.
+The server listens on `127.0.0.1:8765` by default, even with no provider configured, and then serves only `/echo/health`. A provider's route exists once its secret is set; before that it returns `404`. To open no port at all, set `disabled: true` under `inbound:` in `~/.watchfire/integrations.yaml`, or turn off **Listen for them** in Settings → Integrations.
 
 ### Per-IP rate limiting
 
-Flare adds a per-IP token bucket via `golang.org/x/time/rate` in front of every `/echo/*` route. The default budget is 30 requests per minute per IP, configurable through `models.InboundConfig.RateLimitPerMin` (`0` disables the limiter entirely). Idempotent re-deliveries that hit the LRU cache do **not** count against the bucket, so retried Slack / Discord deliveries during a network blip aren't penalised. When a request is rate-limited the server returns `429`, and the daemon logs a single WARN per IP per minute to avoid log floods under sustained traffic.
+Flare adds a per-IP token bucket via `golang.org/x/time/rate` in front of every `/echo/*` route. The default budget is 30 requests per minute per IP, configurable through `rate_limit_per_min` (default 30; `-1` sets no limit). Idempotent re-deliveries that hit the LRU cache do **not** count against the bucket, so retried Slack / Discord deliveries during a network blip aren't penalised. When a request is rate-limited the server returns `429`, and the daemon logs a single WARN per IP per minute to avoid log floods under sustained traffic.
 
 ### Signature verification
 
-`internal/daemon/echo/verify.go` exposes three constant-time verifiers, one per upstream:
+`internal/daemon/echo/verify.go` exposes constant-time verifiers for GitHub, Slack and Discord. GitLab (a shared token) and Bitbucket (HMAC-SHA256) are [verified too](#github-enterprise--gitlab--bitbucket-parity).
 
 | Function | Algorithm | Signed payload |
 |----------|-----------|----------------|
@@ -130,7 +133,7 @@ Flare adds a per-IP token bucket via `golang.org/x/time/rate` in front of every 
 | `VerifySlack` | HMAC-SHA256 with 5-minute drift window | `v0:<timestamp>:<body>` |
 | `VerifyDiscord` | Ed25519 with 5-minute drift window | `timestamp \|\| body` |
 
-All three use constant-time comparisons so signature checks don't leak timing. Both Slack and Discord enforce a 5-minute timestamp drift to bound replay windows.
+All of them use constant-time comparisons so signature checks don't leak timing. Both Slack and Discord enforce a 5-minute timestamp drift to bound replay windows.
 
 ### Idempotency cache
 
@@ -156,7 +159,7 @@ Three commands are wired today:
 | Command | Effect |
 |---------|--------|
 | `status` | Returns the current per-project status block |
-| `retry <task>` | Re-runs the named task |
+| `retry <task>` | Puts the named task back in the queue. It does not start an agent |
 | `cancel <task>` | Cancels the named task |
 
 The response shape is intentionally transport-neutral:
@@ -184,7 +187,7 @@ Torch (v10.0.0) fixed a long-standing gap here: the Slack and Discord handlers s
 4. **Dispatch** — `PING` returns `PONG`; `APPLICATION_COMMAND` calls `commands.Route`
 5. **Render** — `discord_render.go::RenderInteraction` turns the `CommandResponse` into a Discord interaction response
 
-Slash-command registration is automatic on Flare: the daemon enumerates every guild the bot is in at startup and POSTs the three slash-command schemas through `internal/cli/integrations_discord.go::registerForGuild`, then subscribes to the `GUILD_CREATE` Gateway event so a freshly-added guild gets commands within ~30 seconds. The Settings UI lists every guild with a ✓ / ✗ registration pill. Discord's commands API is upsert-style, so re-running is safe; the manual CLI fallback `watchfire integrations register-discord <guild_id>` stays available.
+Slash-command registration is automatic on Flare: the daemon enumerates every guild the bot is in at startup and POSTs the three slash-command schemas itself, then subscribes to the `GUILD_CREATE` Gateway event so a freshly-added guild gets commands within ~30 seconds. The Settings UI lists every guild with a ✓ / ✗ registration pill. Discord's commands API is upsert-style, so re-running is safe; the manual CLI fallback `watchfire integrations register-discord <guild_id>` stays available.
 
 ### Slack slash-command HTTP transport
 
@@ -192,15 +195,15 @@ Slash-command registration is automatic on Flare: the daemon enumerates every gu
 
 ### Slack interactivity
 
-`POST /echo/slack/interactivity` handles the `block_actions` and `view_submission` payloads emitted when users click the `Retry`, `Cancel`, or `View in Watchfire` buttons on the outbound `TASK_FAILED` envelope. Verification, drift window, and idempotency match the slash-commands endpoint. Button presses route through `commands.Route` so a `Retry` click is the exact equivalent of `/watchfire retry`. `Cancel` opens a Slack modal that asks "Why are you cancelling?"; the supplied reason lands in `task.failure_reason`.
+`POST /echo/slack/interactivity` handles the `block_actions` and `view_submission` payloads emitted when users click the `Retry`, `Cancel`, or `View in Watchfire` buttons on the outbound `TASK_FAILED` envelope. Verification, drift window, and idempotency match the slash-commands endpoint. Button presses route through `commands.Route` so a `Retry` click is the exact equivalent of `/watchfire retry`. `Cancel` cancels at once, without asking for a reason. On a task that already failed it only reports that the task is done.
 
 ### GitHub PR-merge handler
 
-`internal/daemon/echo/handler_github.go` registered at `POST /echo/github?project=<id>` parses `X-GitHub-Event` / `X-Hub-Signature-256` / `X-GitHub-Delivery`, resolves the per-project HMAC secret from the keyring, runs `verify.VerifyGitHub`, deduplicates against the idempotency cache, narrows on `event == "pull_request" && action == "closed" && pull_request.merged == true`, then matches the Watchfire task by `pull_request.head.ref == watchfire/<n>` and calls `task.MarkDoneIfNotAlready`. A Pulse `RUN_COMPLETE` notification fires titled `<project> — PR #<number> merged`. With Flare, the [GitHub auto-PR](#github-auto-pr) loop closes itself.
+`POST /echo/github/webhook` verifies the delivery with the one GitHub secret configured for this daemon, drops duplicates, and acts only on merged pull requests. It finds the project by comparing the repository with each project's `origin`, then the task by its branch, and marks the task done if it was not already. A `RUN_COMPLETE` notification fires only when the task was still open; an auto-PR task is normally done by then.
 
 ### GitHub Enterprise / GitLab / Bitbucket parity
 
-Per-project `github_host` on `models.InboundConfig` lets the existing GitHub HMAC-SHA256 verifier target arbitrary GitHub Enterprise hostnames (the same field is used by the outbound auto-PR path). New `internal/daemon/echo/handler_gitlab.go` verifies `X-Gitlab-Token` and narrows on `Merge Request Hook` events with `action: merge`. New `internal/daemon/echo/handler_bitbucket.go` verifies `X-Hub-Signature` (HMAC-SHA256) and narrows on `pullrequest:fulfilled` events. The Settings UI surfaces a "Git host" picker on inbound config.
+`git_host` and `git_host_base_url` name the Git host of this installation, such as a GitHub Enterprise server; the outbound auto-PR path uses them too. New `internal/daemon/echo/handler_gitlab.go` verifies `X-Gitlab-Token` and narrows on `Merge Request Hook` events with `action: merge`. New `internal/daemon/echo/handler_bitbucket.go` verifies `X-Hub-Signature` (HMAC-SHA256) and narrows on `pullrequest:fulfilled` events. The TUI's inbound settings have a "Git host" picker.
 
 ### Inbound configuration
 
@@ -210,19 +213,19 @@ The inbound surface is driven by a single `InboundConfig` with global fields and
 |-------|---------|
 | `ListenAddr` | Bind address; default `127.0.0.1:8765` |
 | `PublicURL` | Used to construct the per-provider URLs the GUI offers as Copy buttons |
-| `RateLimitPerMin` | Per-IP rate limit across `/echo/*`; default `30`, `0` disables |
-| `github_host` | Per-project GitHub host (default `github.com`); also used by outbound auto-PR |
+| `rate_limit_per_min` | Per-IP rate limit across `/echo/*`; default 30, `-1` sets no limit |
+| `git_host`, `git_host_base_url` | The Git host for this installation (`github`, `github-enterprise`, `gitlab`, `bitbucket`) and its address; set in the TUI |
 | Per-provider secrets / OAuth tokens | One write-only credential per upstream; empty disables that handler |
 
-An empty `InboundConfig` is the signal to skip the listener entirely — the daemon never binds a port until at least one provider is configured.
+With an empty `InboundConfig` the daemon still listens on the default address and serves only the health endpoint. Set `disabled: true` to open no port.
 
 ## Migration
 
-- **Empty `InboundConfig`** = no listener. The daemon does not bind a port until you configure at least one inbound provider.
-- **Per-provider 503** — concrete handlers return `503 Service Unavailable` until their secret is set. The `/echo/health` endpoint is always available regardless of provider state.
-- **OAuth is opt-in** — existing signing-secret + public-key configs continue to work after upgrading to Flare. Use the new "Connect Slack" / "Connect Discord" buttons to migrate.
-- **Rate limiting** — `RateLimitPerMin` defaults to 30. Set to `0` to disable, or raise it for high-volume inbound traffic.
-- **Multi-host inbound** — leave `github_host` empty for github.com; set per-project for GitHub Enterprise. GitLab and Bitbucket handlers are inactive until their per-project secret is configured.
+- **Empty `InboundConfig`** — the daemon listens on `127.0.0.1:8765` and serves only `/echo/health`. Set `disabled: true` under `inbound:` to open no port.
+- **Providers without a secret** have no route and return `404`. The `/echo/health` endpoint is available regardless of provider state.
+- **OAuth is opt-in** — existing signing-secret + public-key configs continue to work after upgrading to Flare. Connect from the TUI or CLI to migrate.
+- **Rate limiting** — `rate_limit_per_min` defaults to 30. Set it to `-1` for no limit, or raise it for high-volume inbound traffic.
+- **Multi-host inbound** — leave `git_host` empty for github.com, or set it with `git_host_base_url` for GitHub Enterprise. The GitLab, Bitbucket and GitHub handlers are inactive until their secret (one per daemon) is configured.
 
 For the surfaces that drive integrations from the UI side, see the [Integrations panel in the GUI Settings doc](/docs/components/gui#integrations) and the [Integrations overlay in the CLI / TUI doc](/docs/components/cli#integrations-overlay-ctrli). For CLI commands, see [`watchfire integrations`](/docs/commands/integrations).
 

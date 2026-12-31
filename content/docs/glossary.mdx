@@ -174,7 +174,7 @@ The outbound delivery component (`internal/daemon/relay`) that subscribes to the
 
 ### System tray
 
-The dynamic menu-bar icon rendered by `internal/daemon/tray` that surfaces per-project status, today's notifications, and **Quit Watchfire**, which stops everything for good. [Daemon doc →](/docs/components/daemon)
+The dynamic macOS menu-bar icon rendered by `internal/daemon/tray` that surfaces per-project status, today's notifications, and **Quit Watchfire**, which stops everything for good. [Daemon doc →](/docs/components/daemon)
 
 ## Project model
 
@@ -236,7 +236,7 @@ The thread a session belongs to. A resumed session joins the conversation it con
 
 ### Finish action
 
-What happens to a session's or task's branch when the work is done: `ask`, `pr`, `push`, `merge`, `keep_branch`, `keep_worktree`, or `discard`. Set per project or per task; a failed pull request or push never falls back to a local merge. [`watchfire workflow` →](/docs/commands/workflow)
+What happens to a session's or task's branch when the work is done: `ask`, `pr`, `push`, `merge`, `keep_branch`, or `keep_worktree`. Set per project or per task; you can also choose `discard` when you finish a session by hand; a failed pull request or push never falls back to a local merge. [`watchfire workflow` →](/docs/commands/workflow)
 
 ### Managed workspace
 

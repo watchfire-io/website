@@ -13,28 +13,31 @@ Manage the [Integrations](/docs/concepts/integrations) layer — outbound adapte
 watchfire integrations <subcommand>
 ```
 
-The CLI is the scriptable surface. The same operations are available interactively in the TUI ([Integrations overlay](/docs/components/cli#integrations-overlay-ctrli) on <kbd>Ctrl</kbd>+<kbd>I</kbd>) and in the GUI ([Settings → Integrations](/docs/components/gui#integrations)).
+The CLI is the scriptable surface. Integrations are configured in the app, under [Settings → Integrations](/docs/components/gui#integrations).
 
 ## Subcommands
 
 ### integrations list
 
-List configured outbound and inbound integrations.
+List configured outbound integrations.
 
 ```bash
 watchfire integrations list
 ```
 
-Prints one row per integration with its name, type (outbound adapter or inbound provider), and a status pill — `OK`, `Disabled`, `Breaker open`, or `Misconfigured`.
+Prints one line per integration with its kind, ID, label and events. It does not show health or inbound settings.
 
-### integrations test \<name\>
+### integrations test [kind] \<id\>
 
-Fire a synthetic event through the named adapter to verify wiring end-to-end (signature, transport, render).
+Fire a synthetic event through one integration to verify wiring end-to-end (signature, transport, render).
 
 ```bash
-watchfire integrations test slack
-watchfire integrations test webhook
+watchfire integrations test <id>
+watchfire integrations test slack <id>   # when two kinds share an ID
+watchfire integrations test telegram     # there is only one, so no ID
 ```
+
+`watchfire integrations list` shows the IDs. The command exits with an error if the test fails. For `github` it only reports whether auto-PR is enabled.
 
 Synthetic events are clearly labelled in the rendered output so they're easy to identify in the receiving channel.
 
@@ -49,7 +52,7 @@ watchfire integrations add telegram --token 123456789:AA...   # non-interactive
 
 Without `--token`, the command prompts for the token with echo disabled. Create the bot with [@BotFather](https://t.me/BotFather) first (`/newbot`), then paste its token at the prompt. The token goes to the OS keyring under `watchfire.integration.telegram.bot_token` — it never lands in `integrations.yaml`, and it's write-only from then on.
 
-Re-running the command **rotates the token** while preserving the configured events and paired chats. Saving hot-restarts the bridge, so no daemon restart is needed. `telegram` is currently the only kind `integrations add` supports — the other adapters are configured through the GUI/TUI settings surfaces.
+Re-running the command **rotates the token** while preserving the configured events and paired chats. Saving hot-restarts the bridge, so no daemon restart is needed. `telegram` is currently the only kind `integrations add` supports — the other adapters are configured in the app.
 
 After the token is stored, pair a chat with [`watchfire telegram pair`](/docs/commands/telegram#telegram-pair).
 
@@ -67,13 +70,40 @@ This drives the inbound side of the integration. For the outbound Discord adapte
 
 #### Prerequisites
 
-- The Discord application's **public key** has been saved as the inbound Discord secret (write-only) in [GUI Settings → Integrations → Inbound](/docs/components/gui#integrations) or via the equivalent TUI overlay.
-- The Watchfire daemon is reachable at `PublicURL` so Discord can call `POST /echo/discord/interactions`.
-- The Discord application has been added to the target guild with the `applications.commands` scope.
+- The Discord **application ID** and **bot token** are saved in [Settings → Integrations → Inbound](/docs/components/gui#integrations).
+- The bot has been added to the target guild with the `applications.commands` scope.
+
+For Discord to reach Watchfire when somebody uses a command, the application's **public key** must be saved there too, and the daemon must be reachable at `PublicURL` for `POST /echo/discord/interactions`.
+
+The daemon also registers the commands by itself in every guild the bot is in, so you rarely need this command.
+
+### integrations oauth \<provider\>
+
+Connect Slack or Discord through the browser. The command waits for the browser to come back.
+
+```bash
+watchfire integrations oauth slack
+watchfire integrations oauth discord --channel <channel> --hello
+```
+
+| Flag | Description |
+|------|-------------|
+| `--channel <channel>` | Default channel for the hello message |
+| `--hello` | Post a hello message once the install completes |
+| `--text <text>` | Use this text for the hello message |
+| `--timeout <seconds>` | How long to wait for the browser. Default: 600 |
+
+### integrations oauth-status \<provider\>
+
+Show the state of a provider's OAuth connection.
+
+```bash
+watchfire integrations oauth-status slack
+```
 
 ## Notes
 
-- The subcommands are project-scoped — run them from inside a Watchfire-initialised project.
+- These commands work from any folder. Integrations are global, not per project.
 - Outbound and inbound configuration live in `~/.watchfire/integrations.yaml`; secrets live in the OS keyring (with a file-store fallback) and never enter the YAML on disk.
 - For the on-the-wire shape, the `IntegrationsService` gRPC has `List` / `Save` / `Delete` / `Test` RPCs; `Save` carries a `oneof` payload and secret fields are write-only.
 
@@ -88,19 +118,15 @@ watchfire integrations list
 Sample output:
 
 ```text
-NAME      TYPE       STATUS
-slack     outbound   OK
-webhook   outbound   Disabled
-github    inbound    OK
-discord   inbound    Misconfigured
+slack    <id>  Team channel  hooks.slack.com  events=[…]
+github   auto-PR enabled  scopes=(all)  draft=false
+telegram enabled  token=set  paired_chats=1  events=[…]
 ```
-
-A `Misconfigured` pill is the cue to open [GUI Settings → Integrations](/docs/components/gui#integrations) and re-paste the secret — the CLI can't surface secret values.
 
 ### Verify a Slack adapter end-to-end
 
 ```bash
-watchfire integrations test slack
+watchfire integrations test <id>
 ```
 
 `test` fires a clearly-labelled synthetic event through the named adapter, exercising signature, transport, and renderer. Run this after editing the adapter URL or rotating a signing secret.
@@ -115,6 +141,5 @@ Idempotent — the command upserts the schema, so re-run it after every Watchfir
 
 ## Common pitfalls
 
-- **`integrations test` fails with `Breaker open`** — the adapter has tripped its circuit breaker after repeated upstream failures. *Fix:* address the upstream issue (auth, URL), then wait for the breaker to half-open, or restart the daemon with [`watchfire daemon stop` / `start`](/docs/commands/daemon).
+- **`no integration found with id`** — `integrations test` was given a kind or label. *Fix:* use an ID from `watchfire integrations list`.
 - **Discord interactions return 401** — `register-discord` succeeded but Discord still rejects requests. *Fix:* re-paste the Discord public key into [GUI Settings → Integrations](/docs/components/gui#integrations); secrets are write-only and can be replaced but not read back. See [Webhook signature verification fails](/docs/troubleshooting#webhook-signature-verification-fails).
-- **Subcommand run outside a project** — `integrations` is project-scoped and exits if the cwd isn't a Watchfire project. *Fix:* `cd` into a project initialised with [`watchfire init`](/docs/commands/init).

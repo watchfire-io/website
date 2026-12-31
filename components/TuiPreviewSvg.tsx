@@ -118,7 +118,7 @@ export default function TuiPreviewSvg({
       <line x1="40" y1="232" x2="360" y2="232" stroke="#2d3140" strokeWidth="0.5" />
       <circle cx="54" cy="241" r="2.5" fill="#22c55e" />
       <text x="61" y="243.5" fontSize="7" fontFamily={mono} fill="#a1a1aa">connected</text>
-      <text x="352" y="243.5" fontSize="7" fontFamily={mono} fill="#52525b" textAnchor="end">enter attach · n new · r resume · ? help</text>
+      <text x="352" y="243.5" fontSize="7" fontFamily={mono} fill="#52525b" textAnchor="end">enter attach · n new · r resume · Ctrl+h help</text>
 
       <style>{`
         .co-spin { animation: co-spin 1.4s linear infinite; transform-origin: 54px 121px; }

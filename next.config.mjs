@@ -6,7 +6,12 @@ const withMDX = createMDX();
 const config = {
   reactStrictMode: true,
   async redirects() {
-    return [{ source: "/api/og", destination: "/og-image.png", permanent: false }];
+    return [
+      { source: "/api/og", destination: "/og-image.png", permanent: false },
+      { source: "/docs/commands/status", destination: "/docs/commands/session", permanent: true },
+      { source: "/roadmap", destination: "/changelog", permanent: false },
+      { source: "/docs/roadmap", destination: "/docs/changelog", permanent: false },
+    ];
   },
   async headers() {
     return [

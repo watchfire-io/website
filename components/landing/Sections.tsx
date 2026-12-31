@@ -38,7 +38,7 @@ const pains = [
   {
     Icon: Hourglass,
     title: "Waiting on you since lunch",
-    body: "An agent stopped on an approval prompt. Nobody noticed. The afternoon is gone.",
+    body: "An agent stopped to ask you a question. Nobody noticed. The afternoon is gone.",
   },
 ];
 
@@ -109,25 +109,25 @@ const lanes = [
   {
     title: "Fix flaky retry loop",
     agent: "claude-code",
-    branch: "watchfire/43-fix-flaky-retry",
+    branch: "watchfire/0043-fix-flaky-retry",
     width: "72%",
   },
   {
     title: "#42 Search index",
     agent: "claude-code",
-    branch: "watchfire/42-search-index",
+    branch: "watchfire/0042-search-index",
     width: "48%",
   },
   {
     title: "#41 Dark mode toggle",
     agent: "gemini",
-    branch: "watchfire/41-dark-mode-toggle",
+    branch: "watchfire/0041-dark-mode-toggle",
     width: "88%",
   },
   {
     title: "#44 Rate-limit the API",
     agent: "codex",
-    branch: "watchfire/44-rate-limit-api",
+    branch: "watchfire/0044-rate-limit-api",
     width: "30%",
   },
 ];
@@ -204,31 +204,31 @@ function StepInVisual() {
           <div className="space-y-2.5 p-3 pb-5">
             <div className="max-w-[92%] rounded-2xl rounded-tl-sm bg-[#22262f] p-3 text-[12px] leading-relaxed text-zinc-200">
               <div className="font-semibold text-ember-400">
-                ⏸ Waiting for your approval
+                ⏸ Waiting for your answer
               </div>
               <div className="mt-0.5 text-[11px] text-zinc-500">
                 website · #42 Search index
               </div>
-              <div className="mt-2 rounded-md bg-black/40 px-2 py-1.5 font-mono text-[11px] text-zinc-100">
-                npm run db:migrate
+              <div className="mt-2 rounded-md bg-black/40 px-2 py-1.5 text-[11px] text-zinc-100">
+                Which search index should I use?
               </div>
               <div className="mt-2 grid gap-1.5">
                 <span className="mc-pulse rounded-lg border border-emerald-400/50 bg-emerald-400/15 py-1.5 text-center text-[12px] font-medium text-emerald-300">
-                  1. Yes
+                  1. Postgres full-text
                 </span>
                 <span className="rounded-lg border border-zinc-700 py-1.5 text-center text-[12px] text-zinc-400">
-                  2. Yes, and don&rsquo;t ask again
+                  2. SQLite FTS5
                 </span>
                 <span className="rounded-lg border border-zinc-700 py-1.5 text-center text-[12px] text-zinc-400">
-                  3. No
+                  3. Type something
                 </span>
               </div>
             </div>
             <div className="ml-auto w-fit rounded-2xl rounded-tr-sm bg-fire-500/90 px-3 py-1.5 text-[12px] text-white">
-              /approve
+              /answer 1
             </div>
             <div className="max-w-[92%] rounded-2xl rounded-tl-sm bg-[#22262f] px-3 py-2 text-[12px] text-zinc-200">
-              ✅ Yes — answered by @you
+              ✅ Postgres full-text — answered by @you
             </div>
           </div>
         </div>
@@ -284,7 +284,7 @@ function LandVisual() {
           Add search index <span className="text-zinc-500">#42</span>
         </div>
         <div className="truncate font-mono text-[10px] text-zinc-500">
-          watchfire/42-search-index → main
+          watchfire/0042-search-index → main
         </div>
       </div>
 
@@ -351,9 +351,9 @@ const acts: {
         <span className={gradientCls}>You don&rsquo;t check on it.</span>
       </>
     ),
-    body: "Watchfire spots the moment Claude Code stops on an approval prompt, flags it in the app and the terminal, and sends it to your phone. Tap Yes from the train and the agent carries on. A failed task or a finished run raises a notification too.",
+    body: "Watchfire spots the moment Claude Code stops to ask you something, flags it in the app and the terminal and, for a project's main agent, sends it to your phone. Tap an answer from the train and the agent carries on. A failed task or a finished run raises a notification too.",
     points: [
-      "Answer Claude Code approval prompts from Telegram, with one tap",
+      "Answer Claude Code's questions from Telegram, with one tap",
       "A live terminal for every session, one click away",
       "Resume a past Claude Code or Codex conversation",
     ],
@@ -444,7 +444,7 @@ export function Acts() {
 const extras = [
   {
     Icon: Flame,
-    title: "Hand over the roadmap",
+    title: "Hand over the backlog",
     body: "Wildfire runs your ready tasks, refines the drafts and writes new ones from your project definition, until it has nothing left to add.",
     href: "/docs/concepts/agent-modes",
   },

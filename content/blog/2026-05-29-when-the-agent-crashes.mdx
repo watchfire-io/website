@@ -4,6 +4,8 @@ date: "2026-05-29"
 summary: "The happy path is easy: the agent works, sets status done, the daemon merges. This is the other path. The PTY dies, the agent stalls, the sandbox kills it, the daemon restarts. Here is what Watchfire actually does — and what it leaves for you to do — when a run goes wrong."
 tags: ["deep-dive", "architecture", "daemon", "practical"]
 author: "Nuno Coração"
+image: "/blog-art/2026-05-29-when-the-agent-crashes.webp"
+imageAlt: "A dropped lantern lying broken on a path while the watchtower behind it still burns"
 ---
 
 <Callout type="warn" title="Update, December 2026">
@@ -64,13 +66,13 @@ Watchfire does not auto-retry a crashed agent. That's a deliberate choice, not a
 
 ```bash
 git -C .watchfire/worktrees/0123 log --oneline   # confirm the work is committed
-watchfire task 0123                              # set status: done, success: yes
+$EDITOR .watchfire/tasks/0123.yaml                # set status: done, success: true
 ```
 
 **Path 2 — it's recoverable, re-queue it.** Partial but salvageable; you want the agent to pick up where it left off. The branch and its commits stay; you just put the task back in the queue. If the agent never flipped the status it's already `ready` and you simply re-run it:
 
 ```bash
-watchfire task 0123      # set status back to ready (if the agent marked it done)
+$EDITOR .watchfire/tasks/0123.yaml   # set status: ready (if the agent marked it done)
 watchfire run 0123       # daemon reuses the existing worktree at 0123/
 ```
 

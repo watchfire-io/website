@@ -188,20 +188,25 @@ you leave Wildfire or a long Run All alone, consider
 `~/.ssh`, `~/.aws` and `~/.gnupg`, and personal folders on macOS. See
 [what it does not stop](/docs/concepts/sandboxing#what-the-sandbox-does-not-stop).
 
-Watchfire's merge path is conservative on purpose. It never resets your
-uncommitted edits, and it expects you to leave the worktrees alone.
+Agents work in their own worktrees, so your checkout only changes when work is
+merged into it. A few habits keep that merge smooth.
 
 ### Keep your default branch clean
 
-Auto-merge runs on the branch you started Watchfire from. If that branch has
-uncommitted changes to tracked files, the merge is refused and the task's branch is
-left unmerged. (With [checks](/docs/concepts/checks), only if the merge would touch
-those files.) Stash or commit your in-flight work before kicking off a batch:
+Auto-merge goes into whichever branch is checked out when the task finishes. By
+default Watchfire commits your uncommitted changes when a task starts, and its
+merge at the end discards uncommitted edits to tracked files. (In a project with
+[checks](/docs/concepts/checks), or with the `merge` finish action, it does not
+discard them.) Stash or commit your in-flight work before kicking off a batch:
 
 ```bash
 git status      # confirm clean
 watchfire wildfire
 ```
+
+To keep working in your checkout while tasks run, use
+`watchfire workflow --finish ask`: Watchfire then leaves your checkout alone, and
+finished work waits on its own branch until you decide.
 
 ### Don't edit files in `.watchfire/worktrees/...` directly
 
@@ -216,10 +221,12 @@ task again and let the agent re-run.
 `auto_merge` defaults to `true`. Set it to `false` in `project.yaml` when:
 
 - You want a code review step before changes hit your branch.
-- You're working on a project where merges go through a CI pipeline or a PR.
-- You're paired with the [GitHub auto-PR
-  adapter](/docs/concepts/integrations#github-auto-pr) and want the PR
-  workflow to be the merge gate.
+- You're working on a project where you push and merge by hand, through CI.
+
+Keep it `true` if you use the [GitHub auto-PR
+adapter](/docs/concepts/integrations#github-auto-pr): it only opens pull requests
+while auto-merge is on, and merges locally if it cannot open one. To always get a
+pull request and never a local merge, use `watchfire workflow --finish pr`.
 
 With `auto_merge: false`, completed tasks stay on their `watchfire/<n>` branch
 until you merge them yourself. Read the diff first: in the app's
@@ -315,8 +322,8 @@ If you only ever look at the TUI, you'll miss things. Configure one of:
 - **Webhook** — POST to your own URL, signed with `X-Watchfire-Signature`.
 
 Setup walkthrough on the [Integrations page](/docs/concepts/integrations).
-With one channel wired, you can leave Wildfire running, close the laptop lid,
-and trust that a `done: success: false` will reach you.
+With one channel wired, you can leave Wildfire running on a machine that stays
+awake, walk away, and trust that a `done: success: false` will reach you.
 
 ## 8. Common anti-patterns
 

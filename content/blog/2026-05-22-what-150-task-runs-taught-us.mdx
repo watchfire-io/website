@@ -4,13 +4,15 @@ date: "2026-05-22"
 summary: "Every page on watchfire.io was shipped by a Watchfire task running in an isolated worktree, and the daemon kept a record of each one. After 155 tasks, the numbers say something we did not expect about prompt length, refine passes, and which kinds of work agents actually finish on the first try."
 tags: ["retrospective", "dogfood", "metrics"]
 author: "Nuno Coração"
+image: "/blog-art/2026-05-22-what-150-task-runs-taught-us.webp"
+imageAlt: "A long wall covered in tally marks scratched in groups of five, lit by a torch"
 ---
 
 Open `.watchfire/tasks/` in the root of this website's repository and you will find one hundred and fifty-five YAML files. One of them is this post — the task that is producing this paragraph is `0155.yaml`, sitting one directory level up at `status: ready` while the agent reading this prompt walks the same directory to compile its own headline. The other one hundred and fifty-four are `status: done, success: true`. The site you are reading is the diff of those merges, in order, with no human-written commits in between except for the merge subjects the daemon generates.
 
 A reasonable question at this size of corpus is: _what did the numbers actually say?_ Not "did we ship a website with agents" — yes, [we covered that](/blog/2026-05-19-eating-our-own-dogfood). The question is the one a thoughtful operator asks at the start of week six, when a hundred runs are already on disk: which of those tasks earned their keep, which were paid for twice, which crawled along for nineteen hours because someone wrote a prompt that the agent could not finish, and what should the next hundred look like?
 
-This is that retrospective. Every number cited below comes out of [`scripts/blog-retro-stats.mjs`](https://github.com/watchfire-io/watchfire-website/blob/main/scripts/blog-retro-stats.mjs) — a no-dependencies Node script that walks `.watchfire/tasks/*.yaml` and `.watchfire/tasks/*.metrics.yaml` and prints a Markdown summary. Re-run it any time the corpus grows and the next post writes itself. The live counter for the whole-of-time view is at [/built-with-watchfire](/built-with-watchfire).
+This is that retrospective. Every number cited below comes out of [`scripts/blog-retro-stats.mjs`](https://github.com/watchfire-io/website/blob/main/scripts/blog-retro-stats.mjs) — a no-dependencies Node script that walks `.watchfire/tasks/*.yaml` and `.watchfire/tasks/*.metrics.yaml` and prints a Markdown summary. Re-run it any time the corpus grows and the next post writes itself. The live counter for the whole-of-time view is at [/built-with-watchfire](/built-with-watchfire).
 
 ## The premise
 
@@ -202,7 +204,7 @@ The thing that surprised us most when we tabulated the corpus by month is the sl
   <p className="mt-3 text-xs text-zinc-500 dark:text-zinc-400">Counts include only tasks with a real <code>created_at</code> stamp. 31 early tasks predate the daemon's creation-time capture.</p>
 </div>
 
-February through April sat around 20 tasks per month. May tripled that. The reason is not "more humans" — the contributor list is the same. The reason is that around the time the [Wildfire loop](/blog/2026-05-18-inside-wildfire-mode) and the [Insights subsystem](/blog/2026-05-19-what-we-measure-when-we-measure-an-agent) shipped in the main Watchfire repo, we stopped writing tasks one at a time and started writing them in batches. The site's content roadmap moved into a `draft` queue, Wildfire mode picked up tasks while we slept, and the cadence followed.
+February through April sat around 20 tasks per month. May tripled that. The reason is not "more humans" — the contributor list is the same. The reason is that around the time the [Wildfire loop](/blog/2026-05-18-inside-wildfire-mode) and the [Insights subsystem](/blog/2026-05-19-what-we-measure-when-we-measure-an-agent) shipped in the main Watchfire repo, we stopped writing tasks one at a time and started writing them in batches. The site's content backlog moved into a `draft` queue, Wildfire mode picked up tasks while we slept, and the cadence followed.
 
 The thing the numbers do _not_ show is what we expected them to show: a quality drop as throughput rose. The 100% success rate holds across May; the multi-pass rate did not climb. The thing that scales when an autonomous loop gets faster is throughput, not failure — provided the prompt quality holds up. The bound on a Watchfire fleet is the rate at which a human can review the merge commits, not the rate at which the agent can produce them.
 
@@ -212,8 +214,8 @@ There is a sentence we have been editing out of every other post and we will let
 
 The other compounding effect is on prompt writing. Every multi-pass task in the corpus is a small lesson. The lessons stack: we now write "out of scope" sections by reflex, we split research-heavy tasks at the read/write seam, we put a `## Source of truth` heading in any prompt that involves cross-referencing upstream code. None of this is interesting on its own. The compound is the part that matters.
 
-## What's next
+## Check the numbers
 
-The corpus is public. Every task file is in this repo's `.watchfire/tasks/` directory; every metrics file is in `<n>.metrics.yaml` next to it. The live counter for "what's the latest" is at [/built-with-watchfire](/built-with-watchfire), and if you want to start a project of your own, the [`/templates`](/templates) page has the starter brief that produced the first ten tasks above.
+Every number here comes from the task files in the project's `.watchfire/tasks/` folder and the `<n>.metrics.yaml` files next to them. That folder is not committed, so the files themselves are not public. The live counter for "what's the latest" is at [/built-with-watchfire](/built-with-watchfire), and if you want to start a project of your own, the [`/templates`](/templates) page has the starter brief that produced the first ten tasks above.
 
-The next post in this series will be about the first hundred metrics files with a populated duration field — once the v4.0.0 capture path has run against a fresh batch we can compute a real histogram, not just six anecdotes. Until then, the script that produced every number above lives at [`scripts/blog-retro-stats.mjs`](https://github.com/watchfire-io/watchfire-website/blob/main/scripts/blog-retro-stats.mjs), the per-record schema is documented at [`/docs/concepts/insights`](/docs/concepts/insights), and the CLI command that exports these numbers from any Watchfire project lives at [`/docs/commands/metrics`](/docs/commands/metrics). Re-run the script. Read the script. Argue with the numbers — that is what a dataset is for.
+The script that produced every number above lives at [`scripts/blog-retro-stats.mjs`](https://github.com/watchfire-io/website/blob/main/scripts/blog-retro-stats.mjs), the per-record schema is documented at [`/docs/concepts/insights`](/docs/concepts/insights), and the CLI command that exports these numbers from any Watchfire project lives at [`/docs/commands/metrics`](/docs/commands/metrics). Read the script, or run it on your own project and compare.

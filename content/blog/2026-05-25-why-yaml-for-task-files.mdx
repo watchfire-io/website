@@ -4,6 +4,8 @@ date: "2026-05-25"
 summary: "YAML in 2026 sounds like a punchline. We picked it anyway for project.yaml and every file under .watchfire/tasks/. Here is the honest accounting of what each contender got right, where YAML hurts, and why those tradeoffs were the right ones for a format that humans and agents both have to author."
 tags: ["deep-dive", "design", "architecture", "tasks"]
 author: "Nuno Coração"
+image: "/blog-art/2026-05-25-why-yaml-for-task-files.webp"
+imageAlt: "A tidy stack of indented wooden planks, stepped like a staircase, beside a carpenter's plane"
 ---
 
 Picking YAML in 2026 is the kind of thing you have to defend on sight. Significant whitespace. The "Norway problem," where `no` decodes to `false` because the country is unlucky enough to share an abbreviation with a boolean. Mixed tabs and spaces that silently change the meaning of a file. Multiple specs floating around — 1.1, 1.2, 1.2.2 — that parsers disagree about. None of that is a strawman. We have been bitten by every one of those over the past year of running Watchfire on itself.

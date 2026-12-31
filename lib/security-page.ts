@@ -77,13 +77,13 @@ export const threatsOutOfScope: ThreatItem[] = [
     text: "Everything else a sandboxed agent can read. Only the listed credential paths are denied (plus personal folders on macOS); other secrets in your home folder are readable, and the network is open.",
   },
   {
-    text: "Linux hosts with neither Landlock nor Bubblewrap. With the sandbox on, agents still start, without one, and only the daemon log says so.",
+    text: "Linux hosts with neither Landlock nor Bubblewrap. There is no sandbox to use: with it on, agents do not start; with it off, they run with your user's full permissions.",
   },
   {
     text: "An agent using the daemon, sandboxed or not. It could ask the daemon to start another agent without a sandbox. The access token keeps other machines and web pages out, not agents: they run as you and may read it, because they use the watchfire CLI.",
   },
   {
-    text: "Windows hosts. The sandbox is not implemented there, so agents always run with your user's full permissions.",
+    text: "Windows hosts. The sandbox is not implemented there, so agents run with your user's full permissions, and do not start if you turn the sandbox on.",
   },
 ];
 

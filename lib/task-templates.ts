@@ -387,9 +387,9 @@ prompt: |
   3. _What the policy blocks_ — bullet list:
      \`~/.ssh\`, \`~/.aws\`, \`~/.gnupg\`,
      \`~/Desktop\`, \`~/Documents\`, \`~/Downloads\`,
-     \`.env\`, \`.git/hooks\`.
-  4. _Turning it off_ — short, with a clear
-     warning.
+     and writes to \`.env\` and \`.git/hooks\`.
+  4. _Turning it on and off_ — short; it is off
+     by default, so say what that means.
 
   Target length: 600–900 words. No new
   illustrations. No new dependencies. Register

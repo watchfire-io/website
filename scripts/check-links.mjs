@@ -81,7 +81,7 @@ const STATIC_ROUTES = new Set([
   "/manifesto",
   "/glossary",
   "/resources",
-  "/roadmap",
+  
   "/cheatsheet",
   "/agents",
   "/integrations",

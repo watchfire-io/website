@@ -9,7 +9,7 @@ export type IntegrationCategory =
   | "ci"
   | "shell";
 
-export type IntegrationStatus = "first-class" | "works" | "planned";
+export type IntegrationStatus = "first-class" | "works";
 
 export type IntegrationIcon =
   | AgentBackendIcon
@@ -158,14 +158,14 @@ const nonAgentIntegrations: readonly Integration[] = [
       "Git is the substrate Watchfire is built on. Every task is a branch, every branch lives in its own worktree, and the daemon handles the create-merge-clean lifecycle for you.",
     paragraphs: [
       "Watchfire is opinionated about git in the same way a CI server is — it owns the branch namespace it touches (watchfire/<n>) and the worktree directory (.watchfire/worktrees/<n>/), and leaves the rest of your repo alone.",
-      "When you start a task, the daemon creates a fresh worktree at HEAD of your default branch, runs the agent in that worktree, and when the task is marked done merges the branch back into the default — tearing the worktree down on the way out — or applies the finish action you set instead: open a pull request, push, or keep the branch for review.",
+      "When you start a task, the daemon creates a fresh worktree at the current HEAD (or the base ref you set), runs the agent in that worktree, and when the task is marked done merges the branch into the one you have checked out — tearing the worktree down on the way out — or applies the finish action you set instead: open a pull request, push, or keep the branch for review.",
       "Because each task is its own branch and its own worktree, you can run several agents in parallel without them stepping on each other's changes. The git model is what makes that possible.",
     ],
     setupSnippet: {
       caption:
-        "Works out of the box. Watchfire init runs inside any existing git repo and assumes main is your default branch — change it in project.yaml if yours is named otherwise.",
+        "Works out of the box in any existing git repo. Work is merged into whichever branch is checked out.",
       language: "yaml",
-      code: "# .watchfire/project.yaml\ndefault_branch: main\nauto_merge: true\nauto_delete_branch: true",
+      code: "# .watchfire/project.yaml\nauto_merge: true\nauto_delete_branch: true",
     },
     relatedDocs: [
       {
@@ -187,7 +187,7 @@ const nonAgentIntegrations: readonly Integration[] = [
     slug: "github",
     name: "GitHub",
     category: "version-control",
-    tagline: "The most common home for Watchfire repos — and the only host with first-party glue.",
+    tagline: "The most common home for Watchfire repos — and the host with the most first-party glue.",
     status: "works",
     summary:
       "Watchfire pushes nothing unless you ask it to, but several features speak GitHub specifically — finishing work as a pull request, following the checks and reviews of the pull requests it opened, follow-up sessions, issue import, the PR-merge inbound handler, and the badge embed. Everything else is host-agnostic.",
@@ -219,13 +219,13 @@ const nonAgentIntegrations: readonly Integration[] = [
     tagline: "Self-hosted or SaaS — Watchfire pushes branches, you review them in GitLab.",
     status: "works",
     summary:
-      "Watchfire works against any git remote, so GitLab projects are first-class as a git host. The GitHub-specific bits (auto-PR adapter, PR-merge webhook) don't have GitLab equivalents yet — you open and merge MRs in GitLab itself, the same way you would without Watchfire in the loop.",
+      "Watchfire works against any git remote, so GitLab projects are first-class as a git host. Opening pull requests is GitHub-only, so you open and merge MRs in GitLab itself; an inbound webhook tells Watchfire when one is merged.",
     description:
-      "GitLab is a git host like any other for Watchfire's branch-per-task workflow. The host-specific glue (auto-PR, PR-merge webhook) is GitHub-only today; everything else drops in without changes.",
+      "GitLab is a git host like any other for Watchfire's branch-per-task workflow. Auto-PR is GitHub-only today; the merge webhook works with GitLab too, and everything else drops in without changes.",
     bullets: [
       "Push and merge requests work like any other git remote — Watchfire never touches the GitLab API directly.",
       "Self-hosted and SaaS GitLab both work; the worktree model only depends on git, not the host.",
-      "The GitHub-specific PR-merge webhook has no GitLab equivalent yet — mark the task done in Watchfire after merging the MR.",
+      "An inbound webhook (`/echo/gitlab/webhook`) marks the task done when its MR is merged.",
     ],
     relatedDocs: [
       {
@@ -244,13 +244,13 @@ const nonAgentIntegrations: readonly Integration[] = [
     tagline: "A git host like any other — Watchfire's branch-and-merge flow doesn't care.",
     status: "works",
     summary:
-      "Bitbucket is a git host, and Watchfire's worktree model is built on git, so the two cooperate by being out of each other's way. Open the pull request in Bitbucket as you would for any other change — Watchfire's job stops at the merged branch.",
+      "Bitbucket is a git host, and Watchfire's worktree model is built on git, so the two cooperate by being out of each other's way. Open the pull request in Bitbucket as you would for any other change — an inbound webhook tells Watchfire when it is merged.",
     description:
-      "Bitbucket is a git host like any other for Watchfire — there's no Bitbucket-specific code on the Watchfire side, and there doesn't need to be.",
+      "Bitbucket is a git host like any other for Watchfire. The only Bitbucket-specific part is an inbound webhook that reports merged pull requests.",
     bullets: [
       "Bitbucket is a git host — the `push` finish action publishes the branch, you open the pull request yourself.",
-      "No Watchfire-side Bitbucket integration; the cooperation is whatever you already do for any branch.",
-      "Worktree, sandbox, and merge-back-to-default behaviour is identical to every other host.",
+      "An inbound webhook (`/echo/bitbucket/webhook`) marks the task done when its pull request is merged.",
+      "Worktree, sandbox, and merge behaviour is identical to every other host.",
     ],
     homepage: "https://bitbucket.org",
     iconKey: "Box",
@@ -418,7 +418,7 @@ const nonAgentIntegrations: readonly Integration[] = [
     paragraphs: [
       "The sandbox is off until you turn it on with watchfire sandbox on. Then, when you start a session on a recent Linux kernel, Watchfire re-execs into a small helper process, applies Landlock filesystem rules, then exec's the agent. From that moment on the agent (and everything it spawns) sees a restricted view of the filesystem: writes scoped to the project directory, temp and tool caches, credential directories unreadable, everything else in your home folder still readable, and the rules can't be unset from user space.",
       "Compared to Bubblewrap and other namespace-based sandboxes, Landlock has fewer moving parts — no mount namespace and no privileged setup. The kernel does the work.",
-      "If Landlock is disabled or unavailable on your kernel, Watchfire falls back to Bubblewrap automatically, and to an unsandboxed run (with a warning in the daemon log) if Bubblewrap isn't installed either. If Landlock is there but its rules cannot be set, the agent does not start. You can name a backend in project.yaml.",
+      "If Landlock is disabled or unavailable on your kernel, Watchfire falls back to Bubblewrap automatically. If that isn't installed either, the agent does not start, and Watchfire says why. If Landlock is there but its rules cannot be set, the agent does not start. You can name a backend in project.yaml.",
     ],
     setupSnippet: {
       caption:
@@ -483,7 +483,7 @@ const nonAgentIntegrations: readonly Integration[] = [
       "Watchfire stores its own adapter credentials in the host's OS keyring — not your application secrets, but the tokens Watchfire itself uses to talk to Slack, GitHub, and webhooks.",
     bullets: [
       "Outbound adapter credentials — webhook signing keys, Slack and Discord bot tokens, GitHub auto-PR tokens — are persisted in the OS keyring.",
-      "On macOS that's the system Keychain; on Linux it's libsecret via the Secret Service API; with an encrypted file-store fallback when neither is available.",
+      "On macOS that's the system Keychain; on Linux it's libsecret via the Secret Service API; with an unencrypted, owner-only file under `~/.watchfire/.secrets/` when neither is available.",
       "Secrets are written via the gRPC surface and never read back over the wire — clients see opaque references, not the values themselves.",
     ],
     relatedDocs: [
@@ -563,15 +563,15 @@ const nonAgentIntegrations: readonly Integration[] = [
     slug: "github-actions",
     name: "GitHub Actions",
     category: "ci",
-    tagline: "Watchfire merges the branch. Actions runs your tests on it as normal.",
+    tagline: "Watchfire merges the branch. Push it, and Actions runs your tests as normal.",
     status: "works",
     summary:
-      "Watchfire is local-first — it doesn't run your tests in the cloud. When a Watchfire branch lands, GitHub Actions picks it up like any other commit and runs the workflows you already have. Watchfire's role stops at the merge; the CI run is your existing pipeline doing its job.",
+      "Watchfire is local-first — it doesn't run your tests in the cloud. It can run your own checks locally before it merges. When you push, GitHub Actions picks the work up like any other commit and runs the workflows you already have.",
     description:
       "GitHub Actions and Watchfire run on opposite sides of the merge. Watchfire is local — it produces the branch and the merge. Actions is your existing CI, running on the resulting commits.",
     paragraphs: [
-      "When Watchfire merges a task's branch into your default branch, the push triggers your existing GitHub Actions workflows exactly as it would for a hand-pushed commit. There's no Watchfire-specific runner, no extra step, no hosted execution layer in the middle.",
-      "That separation is deliberate. The Watchfire daemon's job stops at the merged branch — running tests, building releases, deploying to staging, anything beyond that is your CI pipeline doing what it's already configured to do.",
+      "Watchfire merges locally and does not push. When you push, or use the `push` or `pr` finish action, your existing GitHub Actions workflows run exactly as they would for any other commit. There's no Watchfire-specific runner, no extra step, no hosted execution layer in the middle.",
+      "That separation is deliberate. Watchfire can run local checks, such as your tests, before it merges. Building releases, deploying to staging, anything beyond that is your CI pipeline doing what it's already configured to do.",
       "If a Watchfire-produced commit fails CI, treat it exactly like any other broken commit on the default branch: revert, fix, push. Watchfire doesn't need to be involved in the rollback.",
     ],
     relatedDocs: [

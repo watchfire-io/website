@@ -4,6 +4,8 @@ date: "2026-05-31"
 summary: "One daemon, three clients, a long-lived stream of terminal output running alongside ordinary request/response calls. The protocol that carries all of that is gRPC over loopback TCP. Here is the honest accounting: the four alternatives we steelmanned, what the .proto actually looks like, how a client opens the connection, and the costs we took on to get schema-first generated clients in two languages."
 tags: ["deep-dive", "architecture", "daemon", "design"]
 author: "Nuno Coração"
+image: "/blog-art/2026-05-31-why-grpc-between-daemon-and-clients.webp"
+imageAlt: "One thick glowing cable splitting into three lines running to three small houses"
 ---
 
 This is the third in a small run of posts about choices that look arbitrary from the outside and were not. The first argued [why Watchfire is a daemon](/blog/2026-05-24-why-watchfire-is-a-daemon) rather than a library. The second argued [why task files are YAML](/blog/2026-05-25-why-yaml-for-task-files) rather than JSON or a database. This one is about the wire between the daemon and the things that talk to it. The daemon is `watchfired`. The things are a CLI, a TUI, and an Electron GUI. The wire is gRPC, and if you have built daemons before you are probably already a little suspicious. Good. So was I.

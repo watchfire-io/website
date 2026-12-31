@@ -112,8 +112,8 @@ export const faqCategories: FaqCategory[] = [
             Yes &mdash; the <code className={codeClass}>.exe</code> installer
             bundles the GUI, CLI, and daemon. There is one caveat: the
             optional OS sandbox exists only on macOS and Linux. On Windows
-            agents always run with your permissions, so for security-sensitive
-            work prefer macOS or a recent Linux kernel. See{" "}
+            agents run with your permissions, and do not start if you turn the
+            sandbox on, so for security-sensitive work prefer macOS or a recent Linux kernel. See{" "}
             <Link href="/security" className={linkClass}>
               /security
             </Link>{" "}
@@ -183,7 +183,7 @@ export const faqCategories: FaqCategory[] = [
             <code className={codeClass}>watchfire run all --parallel N</code>.
             Wildfire is the autonomous loop &mdash; it executes
             ready tasks, refines drafts, and generates new tasks from the
-            project definition until you stop it. Use Chat for prototyping,
+            project definition until you stop it or nothing is left to do. Use Chat for prototyping,
             Task or Start All when you&rsquo;ve written tasks yourself, and
             Wildfire for longer hands-off runs.{" "}
             <Link href="/docs/concepts/agent-modes" className={linkClass}>
@@ -202,10 +202,10 @@ export const faqCategories: FaqCategory[] = [
             <code className={codeClass}>.watchfire/worktrees/&lt;n&gt;/</code>{" "}
             on a dedicated{" "}
             <code className={codeClass}>watchfire/&lt;n&gt;</code> branch.
-            That means parallel tasks never touch each other&rsquo;s files, a
-            failed or half-done run never pollutes{" "}
-            <code className={codeClass}>main</code>, and a finished task can be
-            reviewed like any other branch before merging.{" "}
+            That means parallel tasks never touch each other&rsquo;s files,
+            nothing reaches{" "}
+            <code className={codeClass}>main</code> until it is merged, and a finished
+            task can be reviewed like any other branch before that.{" "}
             <Link href="/docs/concepts/worktrees" className={linkClass}>
               Worktree isolation
             </Link>
@@ -234,9 +234,9 @@ export const faqCategories: FaqCategory[] = [
             <code className={codeClass}>.env</code> files and{" "}
             <code className={codeClass}>.git/hooks</code> are also
             write-protected, and personal folders are blocked. Everything else
-            stays readable, and the network is open. On Linux with neither
-            Landlock nor Bubblewrap, the agent runs without a sandbox and only
-            the daemon log says so.{" "}
+            stays readable, and the network is open. If the sandbox is on and
+            Linux has neither Landlock nor Bubblewrap, agents do not start, and
+            Watchfire says why.{" "}
             <Link href="/docs/concepts/sandboxing" className={linkClass}>
               Sandboxing details
             </Link>
@@ -249,13 +249,18 @@ export const faqCategories: FaqCategory[] = [
         question: "When does Watchfire merge a task branch into my main branch?",
         answer: (
           <>
-            Only when the task completes successfully <em>and</em>{" "}
-            <code className={codeClass}>auto_merge</code> is enabled for the
-            project (it&rsquo;s a per-project setting you chose at{" "}
-            <code className={codeClass}>watchfire init</code>). If auto-merge
-            is off, the task lands on its branch and waits for you to review
-            and merge it yourself. Either way, nothing rewrites your default
-            branch silently. Since v11 a project can instead set a{" "}
+            When the agent marks the task done and{" "}
+            <code className={codeClass}>auto_merge</code> is on for the project,
+            which is the default. The work goes into the branch you have checked
+            out. Give the project checks and only work that passed them is
+            merged; without checks, a task the agent marked as failed is merged
+            too. If auto-merge is off, the work waits on its branch for you to
+            review and merge. By default Watchfire commits your uncommitted
+            changes when a task starts, and its merge at the end discards
+            uncommitted edits to tracked files. To keep working in your checkout
+            while tasks run, use{" "}
+            <code className={codeClass}>watchfire workflow --finish ask</code>.
+            Since v11 a project can set such a{" "}
             <em>finish action</em> with{" "}
             <code className={codeClass}>watchfire workflow</code> &mdash; open
             a pull request, push, merge, keep the branch, or wait for you to
@@ -404,7 +409,7 @@ export const faqCategories: FaqCategory[] = [
             conventions, code style, gotchas. The daemon injects it into the
             agent&rsquo;s system prompt at launch. You don&rsquo;t need to
             write one yourself: <code className={codeClass}>watchfire
-            definition generate</code> will draft it for you by reading the
+            generate</code> will draft it for you by reading the
             repo, and you can keep editing it after.
           </>
         ),
@@ -414,14 +419,13 @@ export const faqCategories: FaqCategory[] = [
         question: "Where do generated tasks come from?",
         answer: (
           <>
-            <code className={codeClass}>watchfire generate</code> (and the
+            <code className={codeClass}>watchfire plan</code> (and the
             generate phase of <code className={codeClass}>wildfire</code>)
-            asks the agent to propose tasks against the project definition.
-            Tasks land as <code className={codeClass}>draft</code> YAML files,
-            so you can read them, edit them, delete the bad ones, and promote
-            the good ones to <code className={codeClass}>ready</code>. The
-            agent never quietly executes a task it generated &mdash; the
-            promotion step is yours.
+            asks the agent to propose tasks from the project definition. They
+            are created as <code className={codeClass}>ready</code>. After{" "}
+            <code className={codeClass}>plan</code> nothing runs until you start
+            it, so you can read them, edit them and delete the bad ones first.
+            Wildfire runs the tasks it generates without waiting for you.
           </>
         ),
       },
@@ -433,8 +437,8 @@ export const faqCategories: FaqCategory[] = [
             Wildfire alternates between three phases until you stop it or it
             has no new tasks to add: <strong>execute</strong> any ready tasks,{" "}
             <strong>refine</strong> draft tasks (sharpening the prompt and
-            acceptance criteria), and <strong>generate</strong> new draft
-            tasks from the definition. It&rsquo;s the closest Watchfire gets
+            acceptance criteria), and <strong>generate</strong> new
+            tasks from the definition, which it then runs. It&rsquo;s the closest Watchfire gets
             to &ldquo;set it and walk away,&rdquo; and with
             checks set, work that does not pass is not merged: a stuck task
             waits for you while the loop goes on.{" "}
@@ -515,8 +519,8 @@ export const faqCategories: FaqCategory[] = [
           <>
             Yes &mdash; change{" "}
             <code className={codeClass}>default_agent</code> in{" "}
-            <code className={codeClass}>project.yaml</code> (or via{" "}
-            <code className={codeClass}>watchfire settings</code>) and new
+            <code className={codeClass}>project.yaml</code> (or in
+            the project&rsquo;s settings in the app or the TUI) and new
             sessions will use the new backend. In-flight sessions keep running
             on their original backend until they finish.
           </>
@@ -546,12 +550,12 @@ export const faqCategories: FaqCategory[] = [
         question: "Does anything I do in Watchfire leave my machine?",
         answer: (
           <>
-            Your code, prompts and task content don&rsquo;t &mdash; the daemon
-            and every client run locally with no Watchfire-operated server in
-            the path. Release builds do send anonymous usage events (event
+            Nothing of your code, prompts or task content goes to Watchfire
+            &mdash; the daemon and every client run locally with no
+            Watchfire-operated server in the path. Release builds do send anonymous usage events (event
             names, the Watchfire version and a random installation ID) and
-            check GitHub for updates. The agent backend you configure still talks to its own
-            model provider exactly the way it would if you ran it directly;
+            check GitHub for updates. The agent backend you configure still sends
+            code and prompts to its own model provider, exactly the way it would if you ran it directly;
             that traffic is between you and that vendor.{" "}
             <Link href="/privacy" className={linkClass}>
               Privacy
@@ -621,7 +625,7 @@ export const faqCategories: FaqCategory[] = [
             <code className={codeClass}>~/.npmrc</code>. Turn it on for a
             project with <code className={codeClass}>watchfire sandbox on</code>.
             Projects from before v12 keep the setting they had, which was on
-            unless you changed it.
+            unless you changed it, where the system has a sandbox.
           </>
         ),
       },
@@ -630,9 +634,9 @@ export const faqCategories: FaqCategory[] = [
         question: "Why is there no sandbox on Windows?",
         answer: (
           <>
-            The sandbox is not implemented on Windows yet, so agents always run
-            with your permissions there. For
-            security-sensitive work prefer macOS or a recent Linux kernel.
+            The sandbox is not implemented on Windows yet, so agents run with
+            your permissions there, and do not start if you turn the sandbox
+            on. For security-sensitive work prefer macOS or a recent Linux kernel.
             This is called out plainly in the install docs and on{" "}
             <Link href="/security" className={linkClass}>
               /security
@@ -701,8 +705,8 @@ export const faqCategories: FaqCategory[] = [
           <>
             You can &mdash; and you should, for one-off prompts in a repo
             you already have open. Watchfire adds three things over
-            the raw CLI: per-task git worktrees so failed runs never touch{" "}
-            <code className={codeClass}>main</code>, checks that finished work
+            the raw CLI: per-task git worktrees so nothing reaches{" "}
+            <code className={codeClass}>main</code> until it is merged, checks that finished work
             must pass before it merges, and several agents per project across
             many projects from one daemon. An OS sandbox is there if you turn
             it on.{" "}
@@ -858,7 +862,7 @@ export const faqCategories: FaqCategory[] = [
       {
         id: "cli-cant-connect",
         question:
-          "`watchfire status` returns &lsquo;connection refused&rsquo; &mdash; how do I fix it?",
+          "`watchfire task list` returns &lsquo;connection refused&rsquo; &mdash; how do I fix it?",
         answer: (
           <>
             Run <code className={codeClass}>watchfire daemon status</code>{" "}
@@ -938,8 +942,8 @@ export const faqCategories: FaqCategory[] = [
             In a project with checks, the agent gets the conflicting files and
             up to three attempts to fix them; after that the task waits in your
             Inbox and the run goes on. Without checks, Watchfire keeps the
-            worktree and branch and leaves the conflict to you: resolve it
-            there like on any other branch, then merge.{" "}
+            worktree and branch and leaves the conflict to you: merge
+            the branch from your main checkout and resolve it there.{" "}
             <Link
               href="/docs/troubleshooting#worktree-wont-merge"
               className={linkClass}

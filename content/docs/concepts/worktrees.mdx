@@ -3,7 +3,7 @@ title: Git Worktree Isolation
 description: Git worktree isolation — every Watchfire task and worktree session runs in its own worktree on a dedicated branch, isolated from your main tree and from the other agents working next to it.
 ---
 
-Watchfire uses git [worktrees](/docs/glossary#worktree) to isolate each task's work from the main working tree. Every task run — and every [session](/docs/concepts/sessions) started in a new worktree — gets its own folder on its own branch, so it is fully insulated from your branch, your uncommitted edits, and the other agents working in the same project or in other projects on the same daemon.
+Watchfire uses git [worktrees](/docs/glossary#worktree) to isolate each task's work from the main working tree. Every task run — and every [session](/docs/concepts/sessions) started in a new worktree — gets its own folder on its own branch, so it is isolated from your files and from the other agents working in the same project or in other projects on the same daemon.
 
 Since [11.0.0 "Hearth"](/docs/changelog#1100-hearth) a project can have several agents at once (up to 16), so a project can also have several worktrees at once: one per running task or worktree session, plus any whose work is waiting for a [finish action](/docs/concepts/sessions#finish-actions).
 
@@ -14,7 +14,7 @@ When a task starts, the daemon:
 1. Creates a new branch for it (by default `watchfire/<task_number>`, or from a [branch template](#managed-workspaces))
 2. Creates a worktree for that branch (by default under `.watchfire/worktrees/`)
 3. Runs the agent inside this worktree, not the main working tree
-4. When the work is done, runs the project's [checks](/docs/concepts/checks) in the same worktree, if it has any
+4. When the work is done, runs the project's [checks](/docs/concepts/checks) in the same worktree, if it has any and the work is to be merged, pushed or proposed
 5. Applies the finish action — by default, merges the branch back into the branch checked out in the project
 
 ```
@@ -23,11 +23,26 @@ your-project/
 │   └── worktrees/
 │       ├── 0001/                    ← A task's agent works here
 │       └── 0007-fix-flaky-retry/    ← A session working next to it
-├── src/                             ← Your main working tree (untouched)
+├── src/                             ← Your main working tree (see Uncommitted changes)
 └── ...
 ```
 
 Worktrees are created when a task or session starts and removed once its work is merged, pushed or discarded — so the `worktrees/` directory holds one entry per piece of work in flight or waiting for a decision.
+
+### Uncommitted changes in your checkout
+
+A task branches from what is committed, and by default its work is merged into the branch you have checked out. That affects edits you have not committed:
+
+- **Before the run.** In a project without workflow settings, or with the finish action `merge`, Watchfire commits everything uncommitted in your checkout, untracked files included, as "Watchfire: auto-commit uncommitted changes before agent run". Ignore or move files you do not want in history.
+- **During the run.** With no checks and no finish action, the merge ends by resetting your checkout to the merged commit. Edits to tracked files that you made meanwhile and did not commit are lost.
+
+To keep working in your checkout while tasks run, have finished work wait for you:
+
+```bash
+watchfire workflow --finish ask
+```
+
+Watchfire then leaves your checkout alone until you choose what to do with the work. If you choose to merge while tracked files have uncommitted changes, it refuses and tells you.
 
 ## Main-checkout sessions
 
@@ -51,7 +66,7 @@ A task uses a **managed workspace** when the project sets any of the v11 workflo
 | `branch_template` | Branch name from `{number}`, `{slug}`, `{issue}`, `{id}`; default `watchfire/{number}-{slug}`. Sanitised into a valid ref |
 | `base_ref` | Where new branches start, e.g. `upstream/main`. Fetched (best-effort) first; empty = the current HEAD |
 | `worktree_root` | Where worktrees live. Empty = `<project>/.watchfire/worktrees/<NNNN>-<slug>`; set = `<root>/<project_id>/<NNNN>-<slug>` (`~` expands). If the project uses the sandbox, a worktree outside the project is added to its writable paths |
-| `setup_command` | Runs once per new worktree in the session terminal, under the project's sandbox setting, before the agent starts (e.g. `pnpm install`). A failing setup stops the start and is retried next time |
+| `setup_command` | Runs once per new worktree in the session terminal, under the project's sandbox setting, before the agent starts (e.g. `pnpm install`). A failing setup stops the start and is retried next time. Not run on Windows |
 
 **Recorded once.** The branch and worktree path are assigned the first time a task runs and stored on the task (`branch`, `worktree_path`). They are never recomputed — renaming the task or resetting task numbers cannot repoint them — and a retry after the worktree was removed re-attaches the recorded branch instead of recreating it.
 
@@ -64,13 +79,15 @@ In a project with [checks](/docs/concepts/checks), the target branch is first me
 In a project without checks, when a task completes and its finish action is merge (the default without workflow settings):
 
 1. The daemon merges the worktree branch into the currently checked-out branch
-2. If the merge succeeds, the worktree and branch are cleaned up
+2. If the merge succeeds, the worktree and branch are cleaned up (with `auto_delete_branch` off, both stay)
 3. If a merge conflict occurs:
    - `git merge --abort` restores a clean working directory
    - The chain stops (in Start All / Wildfire mode) to prevent cascading failures
    - You need to resolve the conflict manually
 
-A merge is **refused while the checkout has uncommitted tracked changes** (with checks: only if it would touch those files), so your edits are never reset. Other finish actions — open a pull request, push, keep the branch or worktree, discard — are described under [Sessions](/docs/concepts/sessions#finish-actions). If a pull request or push cannot be completed, the work stays exactly where it is; it is never merged locally instead.
+On this path, work that the agent reports as failed (`success: false`) is merged too. Add checks, or use the finish action `ask`, if you want to decide first.
+
+With the finish action `merge` and no checks, a merge is refused while your checkout has uncommitted tracked changes. With checks, it waits only if it would touch those files. The default merge has neither guard; see [Uncommitted changes](#uncommitted-changes-in-your-checkout). Other finish actions — open a pull request, push, keep the branch or worktree, discard — are described under [Sessions](/docs/concepts/sessions#finish-actions). If a pull request or push cannot be completed, the work stays exactly where it is; it is never merged locally instead.
 
 To look at what a task changed, before or after the merge, open its [review](/docs/concepts/checks#review): in the app's Inbox or the project's Review tab, with `d` in the [TUI](/docs/components/cli), or with [`watchfire review <n>`](/docs/commands/review). A merge can be undone there too, with a new commit.
 
@@ -85,7 +102,6 @@ To look at what a task changed, before or after the merge, open its [review](/do
 Each task gets a complete, independent copy of the codebase. The agent can modify any file without affecting:
 - Your main working tree
 - The other agents working in the same project
-- Uncommitted changes you're working on
 
 ### Parallel work
 
@@ -101,4 +117,4 @@ If a task produces bad results, you can simply discard the branch. Your main bra
 
 ## Pruning
 
-The daemon periodically detects and cleans orphaned worktrees — worktrees that exist on disk but are no longer associated with an active task. Prune by hand from the Worktrees page.
+Watchfire does not remove leftover worktrees by itself. Prune them from the Worktrees page.

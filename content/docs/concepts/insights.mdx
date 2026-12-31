@@ -25,8 +25,8 @@ The record carries a fixed set of fields:
 |-------|------|-------------|
 | `task_number` | int | Task number this metric describes |
 | `project_id` | string | Project the task belongs to |
-| `agent` | string | Backend that ran the session (`claude-code`, `codex`, `opencode`, `gemini`, `copilot`, `cursor`) |
-| `duration_ms` | int | Wall-clock duration of the session |
+| `agent` | string | The task's own `agent` setting; empty when it used the default, and then tokens are not recorded here |
+| `duration_ms` | int | Time from the task's start to its completion |
 | `tokens_in` | int (nullable) | Prompt tokens consumed, nil when unavailable |
 | `tokens_out` | int (nullable) | Completion tokens produced, nil when unavailable |
 | `cost_usd` | float (nullable) | Estimated cost, nil when unavailable |
@@ -61,14 +61,14 @@ Parsing lives in `internal/daemon/metrics`. Each backend has its own parser file
 |------|---------|----------|
 | `claude_code.go` | Claude Code | Duration + tokens + cost |
 | `codex.go` | Codex | Duration + tokens + cost |
-| `opencode.go` | opencode | Duration + tokens + cost |
-| `gemini.go` | Gemini CLI | Duration + tokens + cost |
+| `opencode.go` | opencode | Duration + tokens |
+| `gemini.go` | Gemini CLI | Duration + tokens |
 | `copilot.go` | GitHub Copilot CLI | **Stub** — duration only; tokens / cost stay nil because Copilot has no transcript schema yet |
 | `null.go` | Fallback | Duration only, used when no backend parser matches (Cursor Agent sessions currently resolve here) |
 | `capture.go` | — | Goroutine that runs on `handleTaskChanged` and writes the file |
 | `parser.go` | — | Shared helpers across parsers |
 
-Copilot is explicitly a stub. Until upstream exposes per-message token usage, Copilot rows in Insights show duration but contribute nothing to token or cost rollups. The `tasks_missing_cost` caveat surfaces this in the global rollup so partial-data projects don't silently flatten the chart.
+Copilot is explicitly a stub. Until upstream exposes per-message token usage, Copilot rows in Insights show duration but contribute nothing to token or cost rollups.
 
 ## Per-Project Insights View
 
@@ -80,9 +80,9 @@ The view contains:
 - **Second row** — Commits, Net lines (signed, with the `+added / −removed` pair as a sub-line), Files touched, Tasks done, success rate and Merge rate (merged / total, with a `· N via PR` hint)
 - **Sessions-per-day calendar grid (v11)** — one square per day, a column per week, shaded by how many sessions ended that day, filling the width of the card. Weekly, monthly and "vs lines" views keep the bars
 - **Code-churn-by-day chart (v8)** — lines added stacked over lines removed per day, drawn next to the tasks-per-day bars
-- **Agent donut** — share of tasks per backend
+- **Agent donut** — share of sessions per backend
 - **Agent breakdown** — sessions, tokens, commits and net lines per backend, so output per agent is comparable, not just task count
-- **Duration histogram** — distribution of task durations
+- **Task duration** — average, p50 and p95
 - **Time-window selector** — `7d` / `30d` / `90d` / `All`. Since v11 it opens on **All** (per-day view); a window you pick persists to `localStorage[wf-insights-window]` so it sticks across reloads
 - **`<ExportPill>`** — header action that opens the export dialog scoped to the current project
 
@@ -98,7 +98,6 @@ Surfaces:
 - **GUI Insights page** — all of that plus weekly, monthly and "vs lines" bars, commits, and tables of all projects and all agents (v12). It shares the chosen period with Home. See the [GUI doc](/docs/components/gui#all-insights)
 - **TUI fleet overlay** — bound to <kbd>Ctrl</kbd>+<kbd>f</kbd>, mirrors the GUI rollup
 - **Top-projects pill list** — names the projects driving fleet activity in the selected window
-- **`tasks_missing_cost` caveat** — banner that appears whenever a non-trivial slice of tasks is missing cost (typically Copilot sessions), so fleet-level cost numbers are never read as totals when they're really "what we could measure"
 - **`MetricsMissingCode` caveat (v8)** — every code surface is gated on real data and shows an honest "Code stats based on N of M tasks" caption; a fleet of pre-v8.0 tasks gets a quiet empty state instead of a wall of zeros
 
 ## Report Export (CSV + Markdown)
@@ -119,7 +118,7 @@ Since v8, both formats carry code-output (header order stays stable — new CSV 
 
 A missing or malformed metrics file degrades to zeros and is counted in `MetricsMissingCode`, so partial or pre-v8.0 data never skews a total or breaks an export.
 
-In the GUI, export is on the Insights page of the home window and on a project's Insights page. The TUI binds export to <kbd>Ctrl</kbd>+<kbd>e</kbd> with the same scope precedence as the GUI: the active Project View if one is selected, otherwise all projects. Single-task export is reachable from the task action menu and uses the `single_task` scope.
+In the GUI, export is on the Insights page of the home window and on a project's Insights page. The TUI binds export to <kbd>Ctrl</kbd>+<kbd>e</kbd> with the same scope precedence as the GUI: the active Project View if one is selected, otherwise all projects. Single-task export exists in the API only.
 
 ## Weekly Digest
 

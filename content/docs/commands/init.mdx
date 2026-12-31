@@ -17,22 +17,22 @@ watchfire init
 
 ## What It Does
 
-1. Checks for an existing git repository — initializes one if missing
-2. Creates the `.watchfire/` directory structure (including `tasks/`)
-3. Generates an initial `project.yaml` with a UUID, project name, and selected project default agent
-4. Appends `.watchfire/` to `.gitignore` (creates the file if missing)
-5. Commits the `.gitignore` change
-6. Asks which agent the project should use, if your settings name none
-7. Asks whether the project's agents run in a [sandbox](/docs/concepts/sandboxing)
-8. Registers the project and prints the next steps
+1. Asks for the project name, the agent, and whether the project's agents run in a [sandbox](/docs/concepts/sandboxing)
+2. Checks for an existing git repository — initializes one if missing
+3. Creates the `.watchfire/` directory structure (including `tasks/`)
+4. Generates `project.yaml` with a UUID and your answers
+5. Appends `.watchfire/` to `.gitignore` (creates the file if missing)
+6. Commits the `.gitignore` change
+7. Registers the project and prints the next steps
 
 ## Interactive Prompts
 
-Since v12 `init` asks at most two questions:
+`init` asks three questions, before it writes anything:
 
 | Setting | Description | Default |
 |---------|-------------|---------|
-| **Agent/backend** | Project default agent written to `.watchfire/project.yaml`. Only asked when no global default is set | — |
+| **Project name** | Name shown in every client | Folder name |
+| **Agent/backend** | Project default agent written to `.watchfire/project.yaml` | Your global default |
 | **Run this project's agents in a sandbox?** | Without one, agents run with your permissions. With one, they cannot read `~/.ssh`, `~/.aws` and a few other credential paths (nor, on macOS, your personal folders), and can write only to the project, temp and tool folders | Your global setting (off on new installs) |
 
 If you choose the sandbox and the project is in a folder it blocks, such as `~/Documents`, `init` offers to go on without it.
@@ -107,7 +107,7 @@ git init
 watchfire init
 ```
 
-When prompted for the agent, pick one of `codex`, `opencode`, `gemini`, `copilot` or `cursor` — the choice is written to `default_agent` in `project.yaml` and inherited by every session in the project. You can change it later with [`watchfire configure`](/docs/commands/settings).
+When prompted for the agent, pick one of `codex`, `opencode`, `gemini`, `copilot` or `cursor` — the choice is written to `default_agent` in `project.yaml` and inherited by every session in the project. You can change it later in the app or the TUI's Settings tab.
 
 ### Bootstrap checks, definition and tasks immediately after
 

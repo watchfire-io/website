@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const SUCCESS_MESSAGE = "Thanks. We will be in touch.";
+const SUCCESS_MESSAGE = "Thanks for subscribing.";
 const GENERIC_ERROR = "Something went wrong. Please try again.";
 const INVALID_EMAIL = "Please enter a valid email address.";
 
@@ -25,22 +25,18 @@ export default function SignupForm({ endpoint }: { endpoint: string }) {
     if (honeypotEl && honeypotEl.value.length > 0) {
       return;
     }
-    const formEndpoint = form.dataset.formEndpoint ?? "";
+    
     const trimmed = email.trim();
     if (!EMAIL_PATTERN.test(trimmed)) {
       setStatus({ type: "error", message: INVALID_EMAIL });
       return;
     }
 
-    if (!formEndpoint) {
-      setStatus({ type: "success", message: SUCCESS_MESSAGE });
-      setEmail("");
-      return;
-    }
+    
 
     setStatus({ type: "loading", message: "" });
     try {
-      const res = await fetch(formEndpoint, {
+      const res = await fetch(endpoint, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -72,10 +68,10 @@ export default function SignupForm({ endpoint }: { endpoint: string }) {
   const isLoading = status.type === "loading";
 
   return (
-    // TODO: wire to Buttondown by setting NEXT_PUBLIC_BUTTONDOWN_ENDPOINT
+    
     <form
       onSubmit={handleSubmit}
-      data-form-endpoint={endpoint ?? ""}
+      
       noValidate={false}
       className="w-full"
     >

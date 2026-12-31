@@ -11,7 +11,7 @@ Pair and inspect the [Telegram bridge](/docs/concepts/telegram) from the CLI.
 watchfire telegram <subcommand>
 ```
 
-Set up the bot first: create one with [@BotFather](https://t.me/BotFather) (`/newbot`, copy the token), then store the token with [`watchfire integrations add telegram`](/docs/commands/integrations#integrations-add-telegram) — or through GUI Settings → Integrations → Telegram, or the TUI overlay on <kbd>Ctrl</kbd>+<kbd>I</kbd>. The token lives in the OS keyring, never in a config file. See the [setup walkthrough](/docs/concepts/telegram#setup) for the full flow.
+Set up the bot first: create one with [@BotFather](https://t.me/BotFather) (`/newbot`, copy the token), then store the token with [`watchfire integrations add telegram`](/docs/commands/integrations#integrations-add-telegram) — or in the app under Settings → Integrations → Telegram. The token lives in the OS keyring, never in a config file. See the [setup walkthrough](/docs/concepts/telegram#setup) for the full flow.
 
 ## Subcommands
 
@@ -26,14 +26,15 @@ watchfire telegram pair
 Prints the 8-character code and the deep link:
 
 ```text
-Pairing code: WK7DRM2P   (expires in 10:00)
+Pairing code: WK7DRM2P
 
-Open on your phone:
-https://t.me/my_watchfire_bot?start=WK7DRM2P
+Open this link on your phone to pair @my_watchfire_bot:
 
-or send   /pair WK7DRM2P   to the bot.
+  https://t.me/my_watchfire_bot?start=WK7DRM2P
 
-Waiting for pairing… (Ctrl+C to stop waiting)
+…or send the bot:  /pair WK7DRM2P
+
+Waiting for pairing (code expires 14:32:10, Ctrl-C to stop waiting)...
 ```
 
 The command polls the daemon every 2 seconds and exits when the chat is paired or the code expires. <kbd>Ctrl</kbd>+<kbd>C</kbd> stops the wait without invalidating the code — the printed link keeps working until its 10-minute TTL runs out.
@@ -48,13 +49,13 @@ Show the bridge's current state.
 watchfire telegram status
 ```
 
-Reports whether the integration is enabled, whether a token is stored (`token_set` — the CLI can never show the token itself), the pairing state (`NONE | PENDING | PAIRED | EXPIRED`), and the paired chats with their default project, mute, and watch flags.
+Shows whether the bridge is running and enabled, whether a token is stored (never the token itself), the bot, a pending or expired pairing code, and the paired chats with their mute and watch flags.
 
 ## Notes
 
 - Pairing is the bridge's **security boundary** — the paired-chats list is the allowlist, and a code is the only way onto it. Unpaired chats get pairing instructions and nothing else.
-- Revoking a chat is done from the GUI or TUI paired-chats list (confirm-gated) or the MCP [`telegram_unpair`](/docs/components/mcp-server#telegram-tools) tool — the CLI has no `unpair`. The chat is dropped from the live bridge immediately.
-- The QR code for the deep link is a GUI affordance — the CLI and TUI print the code and link only.
+- Revoking a chat is done from the paired-chats list in the app (confirm-gated) or the MCP [`telegram_unpair`](/docs/components/mcp-server#telegram-tools) tool — the CLI has no `unpair`. The chat is dropped from the live bridge immediately.
+- The QR code for the deep link is a GUI affordance — the CLI prints the code and link only.
 
 ## Common pitfalls
 

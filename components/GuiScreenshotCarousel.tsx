@@ -16,7 +16,7 @@ const SLIDES: Slide[] = [
   {
     key: "sessions",
     src: "/screenshots/sessions.webp",
-    alt: "Watchfire GUI project view: the Sessions tab with the session list and the selected session's terminal",
+    alt: "Watchfire GUI project view: the Sessions tab (Work in v12) with the session list and the selected session's terminal",
   },
   {
     key: "session-finish",

@@ -4,6 +4,8 @@ date: "2026-06-29"
 summary: "Inferno is the first feature-forward major since Beacon, and it's built around a single idea — supervising many projects at once. The Electron GUI goes multi-window, the Project View flips to chat-primary, wildfire becomes a GUI control, the dashboard becomes mission control, and a new analytics layer measures what the agents actually shipped, not just how many tasks closed."
 tags: ["release", "architecture", "deep-dive"]
 author: "Nuno Coração"
+image: "/blog-art/2026-06-29-inferno-8-0-parallel-workspaces.webp"
+imageAlt: "A dark tower block where every window shows a different fire burning"
 ---
 
 For four major versions the Watchfire GUI was a single window with a project switcher in the sidebar. That's fine when you babysit one project at a time. It stops being fine the moment you're running wildfire on three projects and want to watch all of them — you end up flipping tabs, losing your place, and missing the one that needs you. **Inferno** is the answer: the first feature-forward major since [Beacon (v4.0.0)](/docs/changelog#400-beacon), built end to end around supervising many projects in parallel. Here's what shipped, and why each piece is shaped the way it is.

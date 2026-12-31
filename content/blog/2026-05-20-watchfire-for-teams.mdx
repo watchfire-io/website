@@ -4,6 +4,8 @@ date: "2026-05-20"
 summary: "Watchfire was designed for one developer running many agents — but the same primitives (tasks as files, worktrees as review surfaces, audit trails on disk) turn out to be exactly what a team needs. Here's how it works when there's more than one of you."
 tags: ["teams", "collaboration", "case-study"]
 author: "Nuno Coração"
+image: "/blog-art/2026-05-20-watchfire-for-teams.webp"
+imageAlt: "Four people around one campfire, each tending a different part of it"
 ---
 
 A reader evaluating Watchfire for themselves can stop reading after the second paragraph of any of the other deep-dives. A reader evaluating it for a team of engineers cannot. Their next question is one we have not answered in print yet, and it is the one every buyer asks first: _how does this work when there is more than one of us?_ Does it survive two engineers queueing work against the same project? Does it survive a third coming back from vacation and wondering what the agents have been up to? Does it survive a reviewer who would rather read a diff than a transcript?
@@ -71,9 +73,9 @@ The shape of the file was deliberate. It carries no content of the session — n
 
 Combine the two halves and a team gets something better than most paid telemetry products: the diff and the cost of the diff live next to each other, in the same directory, under version control. The retrospective is not a meeting where someone pulls up a dashboard. It is a `git log` and a `grep`. The team's standup can ask "which tasks took multiple sessions this week" and have an answer in five seconds, in the same editor everyone is already in.
 
-## What's not there yet
+## What's not there
 
-This is the section where it would be tempting to overclaim. We are not going to. Watchfire today ships with no permissions or RBAC on tasks — anyone with write access to the repository can edit any task file, the same way they can edit any source file, and there is no per-task ownership beyond what `git blame` records. The daemon is single-user by design: there is no hosted, shared `watchfired` that a team can point multiple developer machines at; each developer runs their own daemon against their own clone, with the shared state being the repo itself. And the integration surface — Slack, Discord, the GitHub auto-PR loop, the inbound HTTP server — is everything documented at [`/docs/concepts/integrations`](/docs/concepts/integrations) and nothing else; Linear, Jira, Microsoft Teams, and SMTP digests are on the [roadmap](/docs/roadmap) but are not in tree today.
+This is the section where it would be tempting to overclaim. We are not going to. Watchfire today ships with no permissions or RBAC on tasks — anyone with write access to the repository can edit any task file, the same way they can edit any source file, and there is no per-task ownership beyond what `git blame` records. The daemon is single-user by design: there is no hosted, shared `watchfired` that a team can point multiple developer machines at; each developer runs their own daemon against their own clone, with the shared state being the repo itself. And the integration surface — Slack, Discord, the GitHub auto-PR loop, the inbound HTTP server — is everything documented at [`/docs/concepts/integrations`](/docs/concepts/integrations) and nothing else; there is no Linear, Jira, Microsoft Teams, or email integration.
 
 ## A team of three, one weekend
 

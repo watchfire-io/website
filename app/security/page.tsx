@@ -113,8 +113,7 @@ const securityFaqItems: SecurityFaqEntry[] = [
       <>
         Watchfire itself doesn&rsquo;t. The daemon and every client run on
         your machine and never send your code, prompts or task content to us.
-        (Release builds do send anonymous usage events: event names, the
-        Watchfire version and a random installation ID.)
+        (Release builds do send anonymous usage events: event names, the Watchfire version, a random installation ID, which client was used and, for some events, details such as the agent mode or finish action.)
         The agent backend you configure (Claude Code, OpenAI Codex, opencode,
         Gemini CLI, GitHub Copilot CLI, Cursor Agent) still talks to its own
         model provider exactly the way it would if you ran it directly — that
@@ -129,25 +128,24 @@ const securityFaqItems: SecurityFaqEntry[] = [
       </>
     ),
     answerText:
-      "Watchfire itself doesn't. The daemon and every client run on your machine and never send your code, prompts or task content to us. (Release builds do send anonymous usage events: event names, the Watchfire version and a random installation ID.) The agent backend you configure (Claude Code, OpenAI Codex, opencode, Gemini CLI, GitHub Copilot CLI, Cursor Agent) still talks to its own model provider exactly the way it would if you ran it directly — that traffic is between you and that vendor. See /privacy for the full data-flow picture.",
+      "Watchfire itself doesn't. The daemon and every client run on your machine and never send your code, prompts or task content to us. (Release builds do send anonymous usage events: event names, the Watchfire version, a random installation ID, which client was used and, for some events, details such as the agent mode or finish action.) The agent backend you configure (Claude Code, OpenAI Codex, opencode, Gemini CLI, GitHub Copilot CLI, Cursor Agent) still talks to its own model provider exactly the way it would if you ran it directly — that traffic is between you and that vendor. See /privacy for the full data-flow picture.",
   },
   {
     question: "What happens if an agent goes rogue?",
     answer: (
       <>
-        With the sandbox off, which is the default, an agent has your permissions: its instructions tell it to stay in its worktree, but nothing enforces that. For work you do not trust, turn the sandbox on; it blocks five credential paths and limits writes to the project, temp folders and tool folders. It does not block the network, and an agent can still ask the Watchfire daemon to start another agent without a sandbox. Either way the worktree puts its commits on a <code className="font-mono text-[0.9em]">watchfire/&lt;n&gt;</code> branch, not on your checked-out branch, and checks, a pull request or the ask finish action decide what lands. A merge can be undone from its review. Restart protection stops a run when the same task restarts three times without completing.
+        With the sandbox off, which is the default, an agent has your permissions: its instructions tell it to stay in its worktree, but nothing enforces that. For work you do not trust, turn the sandbox on; it blocks five credential paths and limits writes to the project, temp folders, tool folders and, on macOS, ~/Library/Application Support and ~/Library/Keychains. It does not block the network, and an agent can still ask the Watchfire daemon to start another agent without a sandbox. Either way the worktree puts its commits on a <code className="font-mono text-[0.9em]">watchfire/&lt;n&gt;</code> branch, not on your checked-out branch, and checks, a pull request or the ask finish action decide what lands. A merge can be undone from its review. Restart protection stops a run when the same task restarts three times without completing.
       </>
     ),
     answerText:
-      "With the sandbox off, which is the default, an agent has your permissions: its instructions tell it to stay in its worktree, but nothing enforces that. For work you do not trust, turn the sandbox on; it blocks five credential paths and limits writes to the project, temp folders and tool folders. It does not block the network, and an agent can still ask the Watchfire daemon to start another agent without a sandbox. Either way the worktree puts its commits on a watchfire/<n> branch, not on your checked-out branch, and checks, a pull request or the ask finish action decide what lands. A merge can be undone from its review. Restart protection stops a run when the same task restarts three times without completing.",
+      "With the sandbox off, which is the default, an agent has your permissions: its instructions tell it to stay in its worktree, but nothing enforces that. For work you do not trust, turn the sandbox on; it blocks five credential paths and limits writes to the project, temp folders, tool folders and, on macOS, ~/Library/Application Support and ~/Library/Keychains. It does not block the network, and an agent can still ask the Watchfire daemon to start another agent without a sandbox. Either way the worktree puts its commits on a watchfire/<n> branch, not on your checked-out branch, and checks, a pull request or the ask finish action decide what lands. A merge can be undone from its review. Restart protection stops a run when the same task restarts three times without completing.",
   },
   {
     question: "Is the sandbox available on Linux?",
     answer: (
       <>
         Yes — Watchfire uses Landlock on Linux 5.13+ and falls back to
-        Bubblewrap on older kernels. If neither is available, the agent runs
-        without a sandbox and only the daemon log says so. Linux also blocks
+        Bubblewrap on older kernels. If the sandbox is on and neither is available, Watchfire does not start the agent and tells you why. Linux also blocks
         less than macOS: personal folders such as ~/Documents stay readable,
         and only Seatbelt on macOS write-protects{" "}
         <code className="font-mono text-[0.9em]">.env</code> and{" "}
@@ -163,17 +161,18 @@ const securityFaqItems: SecurityFaqEntry[] = [
       </>
     ),
     answerText:
-      "Yes — Watchfire uses Landlock on Linux 5.13+ and falls back to Bubblewrap on older kernels. If neither is available, the agent runs without a sandbox and only the daemon log says so. Linux also blocks less than macOS: personal folders such as ~/Documents stay readable, and only Seatbelt on macOS write-protects .env and .git/hooks. Full backend matrix lives in /docs/security.",
+      "Yes — Watchfire uses Landlock on Linux 5.13+ and falls back to Bubblewrap on older kernels. If the sandbox is on and neither is available, Watchfire does not start the agent and tells you why. Linux also blocks less than macOS: personal folders such as ~/Documents stay readable, and only Seatbelt on macOS write-protects .env and .git/hooks. Full backend matrix lives in /docs/security.",
   },
   {
     question: "Is the sandbox on by default?",
     answer: (
       <>
-        It is off unless you turn it on. You are asked when you add a project, and can change it at any time with <code className="font-mono text-[0.9em]">watchfire sandbox on</code> or in the project&rsquo;s Settings; <code className="font-mono text-[0.9em]">watchfire sandbox --global on</code> covers every project that follows the global setting. If you used Watchfire before v12, nothing changed by itself: your sandbox stays on until you turn it off. We recommend it for work you will not be watching. There is no sandbox on Windows.
+        It is off unless you turn it on. You are asked when you add a project, and can change it at any time with <code className="font-mono text-[0.9em]">watchfire sandbox on</code> or in the project&rsquo;s Settings; <code className="font-mono text-[0.9em]">watchfire sandbox --global on</code> covers every project that follows the global setting. If you used Watchfire before v12, nothing changed by itself: your sandbox stays on until you turn it off. We recommend it for work you will not be watching. There is no sandbox on Windows; if you turn it on there, agents
+                do not start.
       </>
     ),
     answerText:
-      "It is off unless you turn it on. You are asked when you add a project, and can change it at any time with watchfire sandbox on or in the project's Settings; watchfire sandbox --global on covers every project that follows the global setting. If you used Watchfire before v12, nothing changed by itself: your sandbox stays on until you turn it off. We recommend it for work you will not be watching. There is no sandbox on Windows.",
+      "It is off unless you turn it on. You are asked when you add a project, and can change it at any time with watchfire sandbox on or in the project's Settings; watchfire sandbox --global on covers every project that follows the global setting. If you used Watchfire before v12, nothing changed by itself: your sandbox stays on until you turn it off. We recommend it for work you will not be watching. There is no sandbox on Windows; if you turn it on there, agents do not start.",
   },
   {
     question: "Where do I report a vulnerability?",
@@ -472,7 +471,8 @@ export default function SecurityPage() {
                 These rules apply when the sandbox is on, on macOS and Linux.
                 Without it, an agent can reach whatever you can. Turn it on with{" "}
                 <code className="font-mono text-[0.9em]">watchfire sandbox on</code>.
-                There is no sandbox on Windows.
+                There is no sandbox on Windows; if you turn it on there, agents
+                do not start.
               </p>
             </div>
             <div className="mt-10 overflow-hidden rounded-2xl border border-zinc-200 bg-white/70 backdrop-blur-sm dark:border-zinc-800 dark:bg-zinc-900/60">
@@ -521,8 +521,7 @@ export default function SecurityPage() {
             <p className="mt-6 text-sm leading-relaxed text-zinc-500 dark:text-zinc-400">
               Backed by Seatbelt (<code className="font-mono">sandbox-exec</code>)
               on macOS, Landlock on Linux 5.13+, and Bubblewrap on older
-              kernels. The daemon also strips its internal environment
-              variables before exec, so agents start with a clean environment.
+              kernels. Agents inherit the daemon&rsquo;s environment, so any secret in an environment variable is visible to them, with or without the sandbox.
             </p>
           </div>
         </section>
@@ -565,8 +564,7 @@ export default function SecurityPage() {
                 <p>
                   Per-project secrets you want the agent to use live in{" "}
                   <code className="font-mono text-[0.9em]">.watchfire/secrets/instructions.md</code>{" "}
-                  &mdash; a file the agent sees read-only via its system
-                  prompt. The directory is gitignored by default; it is your
+                  &mdash; a file whose text is added to the agent&rsquo;s system prompt. The directory is gitignored by default; it is your
                   file, not ours.
                 </p>
                 <p>
@@ -604,7 +602,8 @@ export default function SecurityPage() {
                 Watchfire writes everything to disk in formats you can{" "}
                 <code className="font-mono text-[0.9em]">cat</code>,{" "}
                 <code className="font-mono text-[0.9em]">grep</code>, and{" "}
-                <code className="font-mono text-[0.9em]">git log</code>.
+                <code className="font-mono text-[0.9em]">git log</code>: task files and
+                logs are plain text, and merged work is ordinary commits.
                 Nothing is hidden in an opaque database.
               </p>
             </div>
@@ -657,11 +656,10 @@ export default function SecurityPage() {
                   />
                 </div>
                 <h3 className="mt-5 text-base font-semibold tracking-tight text-zinc-900 dark:text-white">
-                  PTY transcripts
+                  Session logs
                 </h3>
                 <p className="mt-2 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
-                  The exact bytes the agent saw and sent, captured per task.
-                  Replayable in the GUI/TUI or readable directly from disk.
+                  The terminal output of each session, plus the agent&rsquo;s own transcript where it writes one, saved under ~/.watchfire/logs.
                 </p>
               </li>
               <li className="card-hover rounded-2xl border border-zinc-200 bg-white/70 p-6 backdrop-blur-sm transition-colors hover:border-fire-500/50 hover:shadow-[0_0_20px_rgba(224,112,64,0.3)] dark:border-zinc-800 dark:bg-zinc-900/60 dark:hover:border-fire-400/50">

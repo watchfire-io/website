@@ -94,7 +94,7 @@ const surfaces: Surface[] = [
       "Drag-to-reorder a long task list.",
     ],
     launchLabel: "Add a task",
-    launchSnippet: "watchfire task add",
+    launchSnippet: "watchfire task quick --stdin",
     href: "/docs/components/cli",
     hrefLabel: "CLI / TUI docs",
   },
@@ -111,7 +111,7 @@ const surfaces: Surface[] = [
     ],
     notGreatFor: [
       "Switching across many registered projects.",
-      "Rich diff review with file-by-file scroll.",
+      
       "Drag-and-drop ergonomics.",
     ],
     launchLabel: "Launch TUI",
@@ -176,8 +176,8 @@ const matrix: MatrixRow[] = [
   {
     capability: "System tray presence",
     cli: { kind: "no" },
-    tui: { kind: "partial", note: "Receives focus events from the daemon tray." },
-    gui: { kind: "yes", note: "Native tray client — clicks open the GUI." },
+    tui: { kind: "no" },
+    gui: { kind: "yes", note: "On macOS — clicks open the GUI." },
   },
   {
     capability: "Works over SSH / headless",
@@ -554,7 +554,7 @@ export default function InterfacesPage() {
                   to stdout, and slots into your existing shell pipelines, git
                   hooks, and CI jobs. If your reflex is to write{" "}
                   <code className="rounded bg-zinc-100 px-1 font-mono text-[0.95em] text-fire-700 dark:bg-zinc-800 dark:text-fire-300">
-                    watchfire task add &lt; spec.md
+                    watchfire task quick --stdin &lt; tasks.md
                   </code>{" "}
                   rather than open an app, this is your surface.
                 </p>

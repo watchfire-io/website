@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, BookOpen, Map } from "lucide-react";
+import TryWatchfire from "@/components/TryWatchfire";
+import { ArrowRight, BookOpen } from "lucide-react";
 import { Github } from "@/components/icons/Github";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
@@ -360,9 +361,7 @@ export default function ManifestoPage() {
         <section className="px-6 py-20">
           <div className="mx-auto max-w-3xl">
             <p className="text-[17px] leading-[1.7] text-zinc-700 dark:text-zinc-300">
-              This page is short on purpose. Everything on it is either
-              already true of Watchfire today or the thing we&apos;re
-              building toward in the open. If you disagree with any of it,
+              This page is short on purpose. If you disagree with any of it,
               we want to hear it &mdash; file an issue, open a PR, or send a
               note.
             </p>
@@ -376,13 +375,6 @@ export default function ManifestoPage() {
                 Read the docs
                 <ArrowRight className="h-4 w-4" strokeWidth={2.25} aria-hidden="true" />
               </Link>
-              <Link
-                href="/roadmap"
-                className="inline-flex items-center gap-2 rounded-lg border border-zinc-300 bg-white/70 px-5 py-2.5 text-sm font-semibold text-zinc-700 backdrop-blur-sm transition-all hover:border-fire-500/50 hover:text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900/70 dark:text-zinc-200 dark:hover:border-fire-400/50 dark:hover:text-white"
-              >
-                <Map className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-                See the roadmap
-              </Link>
               <a
                 href="https://github.com/watchfire-io/watchfire"
                 target="_blank"
@@ -394,6 +386,9 @@ export default function ManifestoPage() {
               </a>
             </div>
           </div>
+        </section>
+        <section className="print-hide px-6 pb-20">
+          <TryWatchfire className="mx-auto max-w-3xl" />
         </section>
       </main>
       <Footer />

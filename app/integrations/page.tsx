@@ -132,7 +132,6 @@ const iconMap: Record<IntegrationIcon, LucideIcon> = {
 const statusLabel: Record<IntegrationStatus, string> = {
   "first-class": "First-class",
   works: "Works",
-  planned: "Planned",
 };
 
 function StatusPill({ status }: { status: IntegrationStatus }) {
@@ -255,7 +254,6 @@ function StatCard({
   );
 }
 
-const plannedIntegrations = integrations.filter((i) => i.status === "planned");
 
 export default function IntegrationsPage() {
   return (
@@ -391,22 +389,8 @@ export default function IntegrationsPage() {
                 GitHub Discussions
               </a>{" "}
               with the tool you&rsquo;re missing and how you&rsquo;d like it to
-              fit &mdash; the categories that grow next are the ones people ask
-              for.
+              fit.
             </p>
-            {plannedIntegrations.length > 0 && (
-              <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
-                Currently on the roadmap:{" "}
-                {plannedIntegrations.map((p, i) => (
-                  <span key={p.slug}>
-                    <span className="font-medium text-zinc-800 dark:text-zinc-200">
-                      {p.name}
-                    </span>
-                    {i < plannedIntegrations.length - 1 ? ", " : "."}
-                  </span>
-                ))}
-              </p>
-            )}
           </div>
         </section>
 

@@ -47,7 +47,7 @@ Since [11.0.0 "Hearth"](/docs/changelog#1100-hearth) a project is no longer limi
 | **Additional sessions** | Hand-started sessions and parallel Run All lanes run next to the main agent, each with its own session ID. They are never replaced; a task can run in only one session at a time. Chat, Wildfire and the generate modes always use the main agent |
 | **Limit** | Up to 16 agents per project |
 | **Slots** | Every running agent gets the smallest free slot number, exported to it as `WATCHFIRE_SESSION_SLOT` (for port offsets) alongside `WATCHFIRE_PROJECT_ROOT`, `WATCHFIRE_WORKTREE`, `WATCHFIRE_BRANCH` and `WATCHFIRE_TASK_NUMBER` |
-| **Stop** | Stopping a project (Telegram `/stop`, the tray, MCP `stop_agent`) stops its run — the main agent and every parallel Run All lane. Sessions you started by hand are left alone; stop them one by one |
+| **Stop** | Stopping a project (Telegram `/stop`, MCP `stop_agent`) stops its run — the main agent and every parallel Run All lane. Sessions you started by hand are left alone; stop them one by one |
 
 Completion work — merging, pushing, opening pull requests — is serialised per project, because several sessions can finish at once and share one checkout.
 
@@ -60,11 +60,11 @@ A project that sets no workflow option keeps the v10 layout: worktree `.watchfir
 | **Recorded once** | Branch and worktree path are chosen the first time the work runs and stored on the task (`branch`, `worktree_path`). They are never recomputed |
 | **Branch name** | From `branch_template`; default `watchfire/{number}-{slug}`. If the name is taken a suffix is added — a managed workspace never takes over a branch it did not create |
 | **Location** | `<project>/.watchfire/worktrees/<NNNN>-<slug>`, or `<worktree_root>/<project_id>/<NNNN>-<slug>` when a worktree root is set |
-| **Setup command** | `setup_command` runs once per worktree, under the project's sandbox setting, before the agent starts |
+| **Setup command** | `setup_command` runs once per worktree, under the project's sandbox setting, before the agent starts. Not run on Windows |
 | **Finish action** | Resolved task → project; a hand-started session defaults to `ask`. If a pull request or push cannot be completed, the work stays where it is — there is no fallback to a local merge |
 | **Task file integrity** | The daemon snapshots its bookkeeping fields when an agent starts and restores them before the finish action runs, in case the agent rewrote the task file |
 
-In a project with [checks](/docs/concepts/checks), the daemon tests finished work before it applies the finish action: it brings the task's branch up to date with its target in the task's worktree, runs the checks, and lands exactly the commit that passed. A failure or conflict sends the agent back for up to three attempts. After that the task waits for you and the run goes on.
+In a project with [checks](/docs/concepts/checks), the daemon tests finished work before it merges, pushes or proposes it: it brings the task's branch up to date with its target in the task's worktree, runs the checks, and lands exactly the commit that passed. A failure or conflict sends the agent back for up to three attempts. After that the task waits for you and the run goes on.
 
 Pull requests opened by a finish action are polled through the `gh` CLI — first 30 seconds after the daemon starts, then every 3 minutes — and only while they are open. See [Sessions](/docs/concepts/sessions) for the finish actions and [`watchfire workflow`](/docs/commands/workflow) for the settings.
 
@@ -200,7 +200,7 @@ Session logs capture the agent's structured JSONL transcript in addition to raw 
 
 The backend copies or synthesizes a JSONL file into the Watchfire logs directory.
 
-**Log viewing:** The `ReadLog` RPC prefers the `.jsonl` transcript and dispatches to the backend's `FormatTranscript` to render it as a readable User/Assistant conversation with tool-call summaries. If no JSONL transcript is available, it falls back to the `.log` PTY scrollback.
+**Log viewing:** The `GetLog` RPC prefers the `.jsonl` transcript and dispatches to the backend's `FormatTranscript` to render it as a readable User/Assistant conversation with tool-call summaries. If no JSONL transcript is available, it falls back to the `.log` PTY scrollback.
 
 Both file types are stored side-by-side in `~/.watchfire/logs/<project_id>/` — see the directory structure below for details.
 
@@ -212,9 +212,9 @@ The daemon scans each agent's terminal output as it arrives and raises an issue 
 |-------|-------------|-------------|
 | `auth_required` | The agent reports an expired or missing login | Keeps running, so you can log in from its terminal; clears on success |
 | `rate_limited` | The agent reports a rate limit. The reset time is parsed when present | Automated runs restart by themselves once the limit resets (v12). A chat keeps running and is left to you |
-| `input_required` | Claude Code shows an approval or question dialog — matched on the rendered screen, not the output stream, and never answered automatically | Waits for you; the session shows as needing input |
-| `trust_dialog` | The agent asks whether you trust the folder | Waits for you |
-| `sandbox_denied` | The project uses the sandbox and lives under a folder it denies. Checked before start | No agent is started |
+| `input_required` | Claude Code shows an approval or question dialog, Claude Code or Codex asks whether you trust the folder, or an agent has stopped and needs you. Never answered automatically | Waits for you; the session shows as needing input |
+| `trust_dialog` | An older Claude Code trust dialog came back after Watchfire accepted it once | Waits for you |
+| `sandbox_denied` | The project uses the sandbox, and lives under a folder it denies or the system has no sandbox. Checked before start | No agent is started |
 
 Since v12, Claude Code and Codex also tell Watchfire themselves whether they are working or waiting, which ended false alarms about limits and logins.
 
@@ -241,7 +241,15 @@ Wildfire and start-all modes automatically stop chaining after repeated failures
 ├── projects.yaml       # Projects index
 ├── settings.yaml       # Global settings
 ├── installation_id     # Stable UUID for analytics
-├── approved-checks/    # The checks each automated run started with
+├── integrations.yaml   # Integration settings (secrets are in the OS keyring)
+├── inbox.yaml          # Inbox state
+├── window-state.json   # App window positions
+├── daemon.log          # The daemon's own log
+├── approved-checks/    # Digest of the checks last set through Watchfire, per project
+├── agent-events/       # What agents report about their state
+├── digests/            # Weekly digests
+├── insights-cache/     # Cached insights
+├── .secrets/           # Secrets, only where there is no OS keyring
 ├── dropped/            # Images dropped on a terminal (removed after a week)
 └── logs/               # Session logs
     └── <project_id>/
@@ -250,9 +258,9 @@ Wildfire and start-all modes automatically stop chaining after repeated failures
 ```
 
 **Log filename examples:**
-- `0001-1-2026-02-03T13-05-00.log` — task 1, session 1 (PTY scrollback)
-- `0001-1-2026-02-03T13-05-00.jsonl` — task 1, session 1 (agent JSONL transcript)
-- `chat-1-2026-02-03T15-00-00.log` — chat mode (no task)
+- `0001-0-2026-02-03T13-05-00.log` — task 1 (PTY scrollback)
+- `0001-0-2026-02-03T13-05-00.jsonl` — task 1 (agent JSONL transcript)
+- `chat-0-2026-02-03T15-00-00.log` — chat mode (no task)
 
 Per-backend session homes live alongside `logs/`:
 

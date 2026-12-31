@@ -321,11 +321,11 @@ pattern used in services/users.ts.`,
               <code className="rounded bg-zinc-100 px-1 py-0.5 font-mono text-[0.85em] text-zinc-800 dark:bg-zinc-800/80 dark:text-zinc-200">
                 ready
               </code>{" "}
-              starts immediately;{" "}
+              tasks can be run;{" "}
               <code className="rounded bg-zinc-100 px-1 py-0.5 font-mono text-[0.85em] text-zinc-800 dark:bg-zinc-800/80 dark:text-zinc-200">
                 draft
               </code>{" "}
-              sits in the queue.
+              tasks wait until you mark them ready.
             </p>
           </div>
 
