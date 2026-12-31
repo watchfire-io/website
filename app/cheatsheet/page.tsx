@@ -404,7 +404,7 @@ export default function CheatsheetPage() {
                   },
                   {
                     left: "watchfire daemon stop",
-                    right: "SIGTERM — ends every session; runs resume at the next start.",
+                    right: "Ends every session; runs resume at the next start.",
                   },
                   {
                     left: "watchfire integrations list",

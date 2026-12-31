@@ -11,7 +11,7 @@ Show or change what finished work must pass before it is merged. New in v12.0.0.
 watchfire checks
 ```
 
-With no subcommand it prints the project's checks, timeout, reviewer and run command. A project without checks merges finished work as it is.
+With no subcommand it prints the project's checks, timeout, reviewer and run command. A project without checks merges finished work untested, unless the agent reports that it failed.
 
 When a check fails, the agent gets the output and up to three attempts to repair the work. After that the task waits for you.
 

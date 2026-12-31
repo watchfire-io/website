@@ -39,10 +39,12 @@ If the project or the task sets a [finish action](/docs/concepts/sessions#finish
 
 With auto-merge on, no checks and no finish action, finished work is merged into the branch you have checked out:
 
-- When a task starts, Watchfire commits anything uncommitted in your checkout. The merge at the end discards changes made to tracked files there since, so don't edit in that checkout while a task runs.
-- A task that the agent marks as failed (`success: false`) is merged too. In a project with checks or a reviewer it waits for you instead.
+- When a task starts, Watchfire commits anything uncommitted in your checkout.
+- Edits you make there while the task runs are left alone. If the work changes a file you are editing, it is not merged, and the task says so.
 
-To keep working in your checkout, run `watchfire workflow --finish ask`. Watchfire then leaves the checkout alone, and you decide about each result with [`watchfire session finish`](/docs/commands/session#session-finish).
+A task that the agent marks as failed (`success: false`) is not merged, with or without checks. It waits for you in the [Inbox](/docs/commands/inbox).
+
+To keep tasks out of your checkout, run `watchfire workflow --finish ask`. Watchfire then leaves the checkout alone, and you decide about each result with [`watchfire session finish`](/docs/commands/session#session-finish).
 
 ### All Ready Tasks
 

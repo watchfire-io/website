@@ -375,8 +375,8 @@ feature branch, without that work being touched.
    start it with `watchfire run 7`. Your checkout is left alone:
    every edit happens inside the worktree, and the result waits
    on its own branch. Without that setting, Watchfire commits
-   your uncommitted changes when a task starts, and its merge at
-   the end discards uncommitted edits to tracked files.
+   your uncommitted changes when a task starts and merges the
+   result into your checkout at the end.
 
 4. **Promote to a fix task.** When the diagnosis is in,
    review `INVESTIGATION.md` on the task's branch (`d` in the

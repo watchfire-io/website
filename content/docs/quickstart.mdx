@@ -101,7 +101,9 @@ Wildfire writes a project definition from your codebase, creates tasks, runs the
 Wildfire works best when each task can build on the last one, and with `--finish ask` nothing is merged until you do it. To have finished work merged into the branch you have checked out, run `watchfire workflow --finish ""`, and keep two things in mind:
 
 - When a task starts, Watchfire commits whatever is uncommitted in your checkout.
-- **Don't edit files in that checkout while a task runs.** Unless the project has [checks](/docs/concepts/checks), the merge at the end discards uncommitted changes to tracked files.
+- You can go on editing in that checkout while a task runs. If the work changes a file you are editing, it is not merged, and the task says so.
+
+Work the agent reports as failed is not merged. It waits for you in `watchfire inbox`.
 
 ## Going Further
 

@@ -30,7 +30,7 @@ next_task_number: 5
 |---------|---------|-------------|
 | `default_agent` | (optional) | Project-level default agent backend for new sessions |
 | `sandbox` | `auto` | `auto` follows the [global setting](/docs/concepts/sandboxing), which is off by default since v12; `on`, `none` or a backend name override it |
-| `auto_merge` | `true` | Merge worktree on task completion (when no finish action is set), also when the agent reports failure, unless the project has checks or a reviewer |
+| `auto_merge` | `true` | Merge worktree on task completion (when no finish action is set). Work the agent reports as failed waits for you instead |
 | `auto_delete_branch` | `true` | Delete branch and worktree after successful merge (when no finish action is set) |
 | `definition` | (empty) | Project context for the AI agent |
 
@@ -38,7 +38,7 @@ You may still see `auto_start_tasks` in the file. It never had an effect, and si
 
 ### Checks
 
-Since v12 (Crucible) a project can say what finished work must pass before it is merged. All of it is optional; without `checks` and `reviewer`, work is merged as it is. See [Checks and Review](/docs/concepts/checks), and change them with [`watchfire checks`](/docs/commands/checks).
+Since v12 (Crucible) a project can say what finished work must pass before it is merged. All of it is optional; without `checks` and `reviewer`, work the agent reports as done is merged untested. See [Checks and Review](/docs/concepts/checks), and change them with [`watchfire checks`](/docs/commands/checks).
 
 | Setting | Default | Description |
 |---------|---------|-------------|
@@ -224,8 +224,8 @@ With parallel Run All (`watchfire run all --parallel N`) each lane picks the nex
 ### Done
 
 A task in `done` status has been completed (or failed). Check the `success` field:
-- `success: true` — Task completed successfully. If the auto-merge later failed (dirty default branch, merge conflict, post-merge hook), `merge_failure_reason` is populated and a `TASK_FAILED` notification fires. The agent's work itself is preserved on its branch. In a project without checks the run stops there, so you can resolve the merge by hand; in a project with checks the agent gets a chance to fix a conflict, and the run goes on either way.
-- `success: false` — Task failed or was blocked. Check `failure_reason` for details. In a project without checks, a reviewer or a finish action, its work is still merged when `auto_merge` is on.
+- `success: true` — Task completed successfully. If the auto-merge later failed (a merge conflict, or uncommitted edits in the same files), `merge_failure_reason` is populated and a `TASK_FAILED` notification fires. The agent's work itself is preserved on its branch. In a project without checks the run stops there, so you can resolve the merge by hand; in a project with checks the agent gets a chance to fix a conflict, and the run goes on either way.
+- `success: false` — Task failed or was blocked. Check `failure_reason` for details. Its work is not merged, pushed or proposed: branch and worktree are kept, and it waits for you in the Inbox (`finish_state: pending`, `verify_state: failed`) until you retry it, ask for changes, merge it anyway or discard it. If the agent changed nothing, nothing is kept.
 
 In a project with [checks](/docs/concepts/checks), work the agent reports as successful is tested before it is merged, pushed or proposed. If it still fails after three repairs, the task is parked with `verify_state: failed` and `success: false` until you decide.
 

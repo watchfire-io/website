@@ -122,7 +122,7 @@ The 11.x release line — sessions: several agents side by side in one project, 
 
 ### Crucible
 
-The 12.x release line — work tested before it lands: checks with repairs and an optional reviewer, the Inbox and Review, task dependencies, runs that survive restarts and usage limits, an access token for the daemon, a sandbox that is off by default, and a reorganised app. [Checks and Review →](/docs/concepts/checks)
+The 12.x release line — work tested before it lands: checks with repairs and an optional reviewer, the Inbox and Review, task dependencies, runs that survive restarts and usage limits, an access token for the daemon, a sandbox that is off by default, a reorganised app, and, since 12.1, agents on Windows. [Checks and Review →](/docs/concepts/checks)
 
 ## Agent modes
 
@@ -202,7 +202,7 @@ The per-project gitignored directory that holds `project.yaml`, `tasks/`, `memor
 
 ### Check
 
-A command that finished work must pass before Watchfire merges it, such as `npm test`. Opt-in per project; without checks, work is merged as it is. [Checks and Review →](/docs/concepts/checks#checks)
+A command that finished work must pass before Watchfire merges it, such as `npm test`. Opt-in per project; without checks, work the agent reports as done is merged untested. [Checks and Review →](/docs/concepts/checks#checks)
 
 ### Repair
 

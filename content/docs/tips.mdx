@@ -194,17 +194,17 @@ merged into it. A few habits keep that merge smooth.
 ### Keep your default branch clean
 
 Auto-merge goes into whichever branch is checked out when the task finishes. By
-default Watchfire commits your uncommitted changes when a task starts, and its
-merge at the end discards uncommitted edits to tracked files. (In a project with
-[checks](/docs/concepts/checks), or with the `merge` finish action, it does not
-discard them.) Stash or commit your in-flight work before kicking off a batch:
+default Watchfire commits your uncommitted changes when a task starts. Edits you
+make after that are left alone, but if the work changes a file you are editing,
+it is not merged, and without [checks](/docs/concepts/checks) the run stops
+there. Stash or commit your in-flight work before kicking off a batch:
 
 ```bash
 git status      # confirm clean
 watchfire wildfire
 ```
 
-To keep working in your checkout while tasks run, use
+If you plan to keep working in your checkout while tasks run, use
 `watchfire workflow --finish ask`: Watchfire then leaves your checkout alone, and
 finished work waits on its own branch until you decide.
 
@@ -344,7 +344,7 @@ The shortlist of things that make Watchfire feel worse than it is:
   bumping or rolling it back can collide with existing task files or skip
   numbers.
 - **Leaving a project without checks alone overnight.** Without
-  [checks](/docs/concepts/checks), whatever the agent calls done is merged. One
+  [checks](/docs/concepts/checks), whatever the agent calls a success is merged. One
   command that runs your tests changes that.
 - **Running Wildfire on an empty definition.** Wildfire's Generate phase reads
   `project.definition` to invent new tasks. If the definition is empty, the

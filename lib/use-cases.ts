@@ -341,7 +341,7 @@ status: ready
       {
         step: 3,
         title: "Keep coding on `main`",
-        body: "Set `watchfire workflow --finish ask` before you start the queue, and your checkout stays yours: every task lives in its own worktree and branch, and finished work waits for you there. You can keep editing on `main`, commit, push, even rebase, without colliding with any in-flight agent session. Without that setting, Watchfire commits your uncommitted changes when a task starts, and its merge at the end discards uncommitted edits to tracked files.",
+        body: "Set `watchfire workflow --finish ask` before you start the queue, and your checkout stays yours: every task lives in its own worktree and branch, and finished work waits for you there. You can keep editing on `main`, commit, push, even rebase, without colliding with any in-flight agent session. Without that setting, Watchfire commits your uncommitted changes when a task starts, and merges into your checkout when it ends. That merge leaves your uncommitted edits alone, and is refused if it would touch a file you are editing.",
       },
       {
         step: 4,

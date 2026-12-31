@@ -33,7 +33,7 @@ graph LR
 
 If there are tasks with `status: ready`, the agent executes them one by one (same as `watchfire run all`). Wildfire stays single-lane — its refine and generate phases read merged results — so use `watchfire run all --parallel N` when you want the queue worked in parallel. Sessions you start by hand ([`watchfire session new`](/docs/commands/session)) run next to Wildfire without interrupting it.
 
-In a project with [checks](/docs/concepts/checks), each task's work has to pass them before it lands. Without checks it is merged as it is, so set some before you leave Wildfire alone. A task that cannot land waits for you, and the loop goes on.
+In a project with [checks](/docs/concepts/checks), each task's work has to pass them before it lands. Without checks, whatever the agent reports as done is merged untested, so set some before you leave Wildfire alone. A task that cannot land waits for you, and the loop goes on.
 
 ### Phase 2: Refine
 

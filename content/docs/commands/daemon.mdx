@@ -41,9 +41,9 @@ Stop the daemon.
 watchfire daemon stop
 ```
 
-Sends a SIGTERM to the daemon process and waits up to 35 seconds for it to shut down. All agents are stopped; a merge or pull request in progress is given time to finish.
+Asks the daemon to shut down and waits up to 35 seconds until it has. All agents are stopped; a merge or pull request in progress is given time to finish.
 
-On Windows this command cannot stop the daemon. End it with `Stop-Process -Name watchfired` in PowerShell instead.
+On Windows this works since 12.1.0. An older daemon has to be ended with `Stop-Process -Name watchfired` in PowerShell.
 
 Since v12, single tasks, Run All and Wildfire [continue where they were](/docs/components/daemon#runs-that-survive-a-restart) at the next start. Chats and sessions you started by hand do not. To stop everything for good, stop the runs first, or use **Quit Watchfire** in the macOS menu bar.
 

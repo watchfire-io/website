@@ -133,7 +133,7 @@ const story: StoryEntry[] = [
   },
   {
     marker: "v12 Crucible (today)",
-    text: "Work that lands is work that passed. Finished tasks can be checked before they merge and go back to the agent when something fails, an Inbox and a Review page show what needs you, and runs survive restarts, crashes and usage limits.",
+    text: "Work that lands is work that passed. Finished tasks can be checked before they merge and go back to the agent when something fails, an Inbox and a Review page show what needs you, runs survive restarts, crashes and usage limits, and since 12.1 agents run on Windows too.",
   },
 ];
 

@@ -8,7 +8,7 @@ A **session** is an agent at work in a project. Until v11 a project ran one agen
 Everything on this page is additive. A project that sets none of the [workflow options](/docs/commands/workflow) behaves exactly as it did in v10: tasks run in a worktree and are merged according to `auto_merge` and `auto_delete_branch`.
 
 <Callout title="Restart the daemon after upgrading">
-After upgrading, run `watchfire daemon stop && watchfire daemon start`. On Windows, run `Stop-Process -Name watchfired` in PowerShell instead of `daemon stop`. The GUI, TUI and CLI say so when they find a daemon older than they are, and hide what it cannot do until then.
+After upgrading, run `watchfire daemon stop && watchfire daemon start`. The GUI, TUI and CLI say so when they find a daemon older than they are, and hide what it cannot do until then.
 </Callout>
 
 ## Two types of session
@@ -71,9 +71,10 @@ A few rules hold whatever the action:
 - **Uncommitted edits are committed first.**
 - **There is no fallback to a local merge.** If a pull request or push cannot be completed, the work stays exactly where it is and the task waits with the reason.
 - **An empty branch is never published.** `pr` or `push` with no commits removes the worktree and records that there was nothing to publish.
-- **A merge does not overwrite your uncommitted edits.** Without checks, it is refused while your checkout has uncommitted tracked changes. With checks, it is refused only if it would touch those files.
+- **A merge does not overwrite your uncommitted edits.** The `merge` action without checks is refused while your checkout has uncommitted tracked changes. With checks, and with the default merge, it is refused only if it would touch those files.
+- **Failed work is not merged or published.** When the agent reports a failure, its work waits for you instead, also in a project without checks.
 
-The default merge, in a project with neither a finish action nor checks, does not have that last guard: uncommitted edits you make in the checkout during a run can be lost. To keep working there while tasks run, use `watchfire workflow --finish ask`. See [Uncommitted changes](/docs/concepts/worktrees#uncommitted-changes-in-your-checkout).
+To keep tasks out of your checkout altogether, use `watchfire workflow --finish ask`. See [Uncommitted changes](/docs/concepts/worktrees#uncommitted-changes-in-your-checkout).
 
 ### When a hand-started session ends
 

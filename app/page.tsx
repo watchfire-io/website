@@ -60,7 +60,7 @@ export default async function Home() {
               <span className="absolute inset-0 animate-ping rounded-full bg-fire-500/60 motion-reduce:animate-none dark:bg-fire-400/60" />
               <span className="relative inline-block h-1.5 w-1.5 rounded-full bg-fire-500 dark:bg-fire-400" />
             </span>
-            v12.0.0 — Crucible
+            v12.1.0 — Crucible
           </span>
           <Link
             href="/blog/2026-12-30-crucible-12-0-work-that-passed"

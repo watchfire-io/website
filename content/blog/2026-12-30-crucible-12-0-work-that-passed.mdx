@@ -26,7 +26,7 @@ When something fails, the agent gets the output and up to three attempts to fix 
 
 You can also add a [reviewer](/docs/concepts/checks#reviewer): a second agent that reads the diff against your acceptance criteria before the merge. It's off by default and it does spend tokens.
 
-Checks are opt-in. A project without them merges as it always has. And they are only as good as your tests, so the next part still matters.
+Checks are opt-in. A project without them merges as it always has, except that since 12.1 work an agent reports as failed waits for you there too. And they are only as good as your tests, so the next part still matters.
 
 ## Inbox and Review
 

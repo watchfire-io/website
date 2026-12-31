@@ -110,8 +110,9 @@ export const faqCategories: FaqCategory[] = [
         answer: (
           <>
             Yes &mdash; the <code className={codeClass}>.exe</code> installer
-            bundles the GUI, CLI, and daemon. There is one caveat: the
-            optional OS sandbox exists only on macOS and Linux. On Windows
+            bundles the GUI, CLI, and daemon. Use 12.1 or later: agents could
+            not start on Windows before that. There are two caveats. A
+            project&rsquo;s setup command is skipped there, and the optional OS sandbox exists only on macOS and Linux. On Windows
             agents run with your permissions, and do not start if you turn the
             sandbox on, so for security-sensitive work prefer macOS or a recent Linux kernel. See{" "}
             <Link href="/security" className={linkClass}>
@@ -253,12 +254,12 @@ export const faqCategories: FaqCategory[] = [
             <code className={codeClass}>auto_merge</code> is on for the project,
             which is the default. The work goes into the branch you have checked
             out. Give the project checks and only work that passed them is
-            merged; without checks, a task the agent marked as failed is merged
-            too. If auto-merge is off, the work waits on its branch for you to
+            merged. Work the agent reports as failed is never merged by itself; it
+            waits for you in the Inbox. If auto-merge is off, the work waits on its branch for you to
             review and merge. By default Watchfire commits your uncommitted
-            changes when a task starts, and its merge at the end discards
-            uncommitted edits to tracked files. To keep working in your checkout
-            while tasks run, use{" "}
+            changes when a task starts. The merge at the end leaves edits you
+            made since alone, and is refused if it would touch a file you are
+            editing. To decide about each merge yourself, use{" "}
             <code className={codeClass}>watchfire workflow --finish ask</code>.
             Since v11 a project can set such a{" "}
             <em>finish action</em> with{" "}
@@ -304,8 +305,8 @@ export const faqCategories: FaqCategory[] = [
             checked in its own worktree, and merged only if everything passes.
             When something fails, the agent gets the output and up to three
             attempts to fix it; then the task waits for you and the run goes on
-            with the next one. A project without checks merges finished work as
-            it is.{" "}
+            with the next one. A project without checks merges what the agent
+            reports as done, untested.{" "}
             <Link href="/docs/concepts/checks" className={linkClass}>
               Checks
             </Link>
@@ -634,7 +635,7 @@ export const faqCategories: FaqCategory[] = [
         question: "Why is there no sandbox on Windows?",
         answer: (
           <>
-            The sandbox is not implemented on Windows yet, so agents run with
+            The sandbox is not implemented on Windows, so agents run with
             your permissions there, and do not start if you turn the sandbox
             on. For security-sensitive work prefer macOS or a recent Linux kernel.
             This is called out plainly in the install docs and on{" "}

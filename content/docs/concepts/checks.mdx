@@ -6,7 +6,7 @@ description: How Watchfire tests finished work before merging it, sends failures
 An agent that says "done" has made a claim. Since Crucible (v12.0.0) Watchfire can test that claim before the work lands, and gives you one place to look at the result.
 
 <Callout title="Checks are opt-in">
-A project without checks and without a reviewer merges finished work as it is, exactly as before v12, even when the agent reports that it failed. The Inbox and Review work either way.
+A project without checks and without a reviewer merges finished work untested, unless the agent itself reports that it failed. The Inbox and Review work either way.
 </Callout>
 
 ## Checks
@@ -55,7 +55,7 @@ When a check fails, or the work conflicts with its target, the same agent goes b
 
 If the work still does not pass, the task is **parked**: it waits for you with the reason, its branch is kept, and the run goes on with the next task. Only tasks that [depend on it](#task-dependencies) are held back. You can retry, ask for changes, merge anyway or discard it.
 
-In a project with checks or a reviewer, work that the agent itself reports as failed is not checked. It waits for you with the agent's reason.
+Work that the agent itself reports as failed is neither checked nor merged. It waits for you with the agent's reason, since 12.1.0 also in projects without checks.
 
 ## Reviewer
 

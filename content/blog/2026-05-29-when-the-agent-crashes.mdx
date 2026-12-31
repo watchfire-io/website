@@ -10,6 +10,8 @@ imageAlt: "A dropped lantern lying broken on a path while the watchtower behind 
 
 <Callout type="warn" title="Update, December 2026">
 Since v12.0.0 the sandbox is **off by default** on new installs. Unless you turn it on, agents run with your permissions. Where this post says that agents are sandboxed, read it as "with the sandbox on". See [Sandboxing](/docs/concepts/sandboxing) for how it works today.
+
+Since v12.1.0 a task the agent marks `success: false` is **not merged**. Its branch and worktree are kept, it waits for you in the Inbox, and the run still moves on to the next task.
 </Callout>
 
 The happy path is the one everyone demos. The agent reads its task, edits files, commits, writes `status: done` and `success: true`, and the daemon merges the branch and moves on. [The worktrees post](/blog/2026-05-18-isolated-worktrees-per-task) walks that loop end to end.

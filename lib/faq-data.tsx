@@ -98,12 +98,12 @@ export const faqItems: FAQItem[] = [
     answer: (
       <>
         macOS, Linux, and Windows. The optional sandbox works on macOS
-        (Seatbelt) and Linux (Landlock or Bubblewrap). Windows has no sandbox
-        yet, so prefer macOS or Linux for security-sensitive work.
+        (Seatbelt) and Linux (Landlock or Bubblewrap). Windows has no
+        sandbox, so prefer macOS or Linux for security-sensitive work.
       </>
     ),
     answerText:
-      "macOS, Linux, and Windows. The optional sandbox works on macOS (Seatbelt) and Linux (Landlock or Bubblewrap). Windows has no sandbox yet, so prefer macOS or Linux for security-sensitive work.",
+      "macOS, Linux, and Windows. The optional sandbox works on macOS (Seatbelt) and Linux (Landlock or Bubblewrap). Windows has no sandbox, so prefer macOS or Linux for security-sensitive work.",
   },
   {
     question: "Is it free? Open source?",

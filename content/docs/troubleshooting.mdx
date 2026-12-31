@@ -225,6 +225,29 @@ installed in the worktree, fix that first. A
 [setup command](/docs/commands/workflow) runs once in each new worktree,
 and `watchfire checks set --timeout` gives slow checks more time.
 
+## A failed task was not merged
+
+A task ends with `success: false`. Its branch and worktree are still
+there, and nothing reached your branch.
+
+### Cause
+
+The agent reported that it could not finish. Since 12.1.0 Watchfire keeps
+such work for you instead of merging it, also in projects without checks.
+The run goes on with the next task. If the agent changed nothing, nothing
+is kept.
+
+### Fix
+
+Read the reason and look at what the agent did:
+
+```bash
+watchfire inbox
+watchfire review <task_number> --diff
+```
+
+Then retry it, ask for changes, merge it anyway or discard it.
+
 ## Worktree won't merge
 
 A task completes with `success: true` but the changes never land on
@@ -236,9 +259,10 @@ is still there with the work on it.
 
 This is about projects without [checks](/docs/concepts/checks). There,
 auto-merge runs after the agent marks the task done. It fails
-when the merge conflicts or git refuses it. With the `merge` finish
-action it also refuses while tracked files have uncommitted changes. The
-work is fine — the merge step is what failed.
+when the merge conflicts, when it would touch a file you have
+uncommitted changes in, or while your checkout has a merge of your own
+in progress. With the `merge` finish action it refuses while any tracked
+file has uncommitted changes. The work is fine — the merge step is what failed.
 
 ### Fix
 
@@ -258,10 +282,11 @@ slug (`watchfire/0007-<slug>`):
 git merge watchfire/0007
 ```
 
-By default Watchfire commits your uncommitted changes when a task
-starts, and its merge at the end discards uncommitted edits to tracked
-files. To keep working in your checkout while tasks run, use
-`watchfire workflow --finish ask`.
+Your uncommitted edits are left as they were. If you often work in the
+same files as your agents, use `watchfire workflow --finish ask`:
+finished work then waits until you choose to merge it. Before 12.1.0 the
+default merge discarded uncommitted edits to tracked files, so
+[update](/docs/commands/update) if you run an older version.
 
 If the merge conflicts, resolve them in **your main checkout** —
 not inside `.watchfire/worktrees/0007/`. Touching files

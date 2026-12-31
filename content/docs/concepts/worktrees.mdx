@@ -34,9 +34,11 @@ Worktrees are created when a task or session starts and removed once its work is
 A task branches from what is committed, and by default its work is merged into the branch you have checked out. That affects edits you have not committed:
 
 - **Before the run.** In a project without workflow settings, or with the finish action `merge`, Watchfire commits everything uncommitted in your checkout, untracked files included, as "Watchfire: auto-commit uncommitted changes before agent run". Ignore or move files you do not want in history.
-- **During the run.** With no checks and no finish action, the merge ends by resetting your checkout to the merged commit. Edits to tracked files that you made meanwhile and did not commit are lost.
+- **During the run.** Edits you make meanwhile are left alone when the work is merged. If the work changes a file you are editing, nothing is merged and the task says so. A merge of your own that is in progress in the checkout is left alone too.
 
-To keep working in your checkout while tasks run, have finished work wait for you:
+(Before 12.1.0 the default merge reset your checkout, and uncommitted edits to tracked files were lost.)
+
+To keep tasks from committing or merging in your checkout at all, have finished work wait for you:
 
 ```bash
 watchfire workflow --finish ask
@@ -80,14 +82,14 @@ In a project without checks, when a task completes and its finish action is merg
 
 1. The daemon merges the worktree branch into the currently checked-out branch
 2. If the merge succeeds, the worktree and branch are cleaned up (with `auto_delete_branch` off, both stay)
-3. If a merge conflict occurs:
-   - `git merge --abort` restores a clean working directory
+3. If the merge conflicts, or would touch a file you have uncommitted edits in:
+   - Your checkout is left as it was, uncommitted edits included, and the task keeps its branch and worktree
    - The chain stops (in Start All / Wildfire mode) to prevent cascading failures
-   - You need to resolve the conflict manually
+   - You merge the branch by hand
 
-On this path, work that the agent reports as failed (`success: false`) is merged too. Add checks, or use the finish action `ask`, if you want to decide first.
+Work that the agent reports as failed (`success: false`) is not merged, pushed or proposed, with or without checks. It waits for you in the [Inbox](/docs/concepts/checks#inbox) with the agent's reason, and the run goes on with the next task. A failed task that changed nothing leaves nothing behind.
 
-With the finish action `merge` and no checks, a merge is refused while your checkout has uncommitted tracked changes. With checks, it waits only if it would touch those files. The default merge has neither guard; see [Uncommitted changes](#uncommitted-changes-in-your-checkout). Other finish actions — open a pull request, push, keep the branch or worktree, discard — are described under [Sessions](/docs/concepts/sessions#finish-actions). If a pull request or push cannot be completed, the work stays exactly where it is; it is never merged locally instead.
+With the finish action `merge` and no checks, a merge is refused while your checkout has uncommitted tracked changes. With checks, and with the default merge, it is refused only if it would touch those files; see [Uncommitted changes](#uncommitted-changes-in-your-checkout). Other finish actions — open a pull request, push, keep the branch or worktree, discard — are described under [Sessions](/docs/concepts/sessions#finish-actions). If a pull request or push cannot be completed, the work stays exactly where it is; it is never merged locally instead.
 
 To look at what a task changed, before or after the merge, open its [review](/docs/concepts/checks#review): in the app's Inbox or the project's Review tab, with `d` in the [TUI](/docs/components/cli), or with [`watchfire review <n>`](/docs/commands/review). A merge can be undone there too, with a new commit.
 

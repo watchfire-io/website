@@ -92,6 +92,8 @@ Alternatively, install the CLI and daemon via PowerShell:
 irm https://raw.githubusercontent.com/watchfire-io/watchfire/main/scripts/install.ps1 | iex
 ```
 
+Use **12.1.0 or later**: before that, agents could not start on Windows. Agents installed with npm work too. A project's [setup command](/docs/commands/workflow) is skipped on Windows.
+
 <Callout type="warn">
 There is **no sandbox on Windows**. Agents run with your permissions and are not isolated from the rest of the system. Leave the sandbox setting off: with it on, agents do not start.
 </Callout>
@@ -137,7 +139,7 @@ The daemon keeps running in the background, so after an upgrade it may still be 
 watchfire daemon stop && watchfire daemon start
 ```
 
-On Windows, `daemon stop` cannot stop the daemon. End it with `Stop-Process -Name watchfired` in PowerShell, then start it.
+Coming from a version before 12.1.0 on Windows? It cannot stop its own daemon. Run `Stop-Process -Name watchfired` in PowerShell before you install the new version.
 
 The GUI, TUI and CLI tell you when they find a daemon older than they are, and hide newer features until it has been restarted.
 
@@ -145,6 +147,6 @@ The GUI, TUI and CLI tell you when they find a daemon older than they are, and h
 
 - The daemon now requires an access token, so a CLI, app or `watchfire mcp serve` from before v12 cannot talk to it. Restart your MCP clients as well.
 - Your sandbox setting does not change. Installs from before v12 keep the sandbox on until you turn it off, where the system has one.
-- Existing projects need no migration. A project without [checks](/docs/concepts/checks) merges finished work exactly as before.
+- Existing projects need no migration. A project without [checks](/docs/concepts/checks) goes on merging finished work. Since 12.1.0, work the agent reports as failed waits for you instead of being merged.
 
 See the [changelog](/docs/changelog#1200-crucible) for everything new.

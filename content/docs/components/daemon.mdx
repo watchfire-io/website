@@ -12,7 +12,7 @@ The daemon is the backend brain of Watchfire. It manages multiple projects simul
 | **Development** | Run `watchfired --foreground` for hot reload (tray still active) |
 | **Production** | Runs in background, started automatically by CLI/TUI/GUI if not running |
 | **Persistence** | Stays running when thin clients close |
-| **Shutdown** | Ctrl+C (foreground), CLI command (not on Windows), or system tray quit. Agents are stopped in parallel, and a merge or pull request in progress gets up to 20 seconds to finish |
+| **Shutdown** | Ctrl+C (foreground), CLI command, or system tray quit. Agents are stopped in parallel, and a merge or pull request in progress gets up to 20 seconds to finish |
 | **Restart** | Automated runs [resume](#runs-that-survive-a-restart) at the next start, unless you quit from the tray |
 
 The daemon starts automatically when you run any `watchfire` command. It persists in the background even after the CLI/TUI exits, so agent sessions keep running.
@@ -56,7 +56,7 @@ Since v11 (Hearth) a project is not limited to one agent. A [session](/docs/conc
 | **Pull request tracking** | For every pull request a finish action opened, the daemon polls state, checks and review verdict through the `gh` CLI — first 30 seconds after start, then every 3 minutes. Read-only towards GitHub; no webhook needed. See [`watchfire pr`](/docs/commands/pr) |
 
 <Callout title="Restart the daemon after upgrading">
-A daemon that was already running keeps running the old version. After upgrading to v12, restart it — `watchfire daemon stop && watchfire daemon start`, or on Windows end it with `Stop-Process -Name watchfired` and run `watchfire daemon start` — and update the CLI and the app together. A v12 daemon requires an access token, so an older CLI, app or `watchfire mcp serve` cannot talk to it.
+A daemon that was already running keeps running the old version. After upgrading to v12, restart it — `watchfire daemon stop && watchfire daemon start` — and update the CLI and the app together. A v12 daemon requires an access token, so an older CLI, app or `watchfire mcp serve` cannot talk to it.
 </Callout>
 
 ### Whose turn it is
@@ -155,6 +155,7 @@ The daemon manages the reactive task lifecycle:
     daemon brings the branch up to date (before a merge) and runs them;
     on a failure the agent gets up to three attempts to fix it
 12. Daemon applies the finish action — or, with none set, the git rules (merge, delete worktree)
+    Work the agent reports as failed skips 11 and 12: it is kept and waits for you
 13. Daemon starts next task. In a project without checks, a failed merge ends the run instead
 ```
 
@@ -285,6 +286,6 @@ watchfire daemon start
 # Show daemon status
 watchfire daemon status
 
-# Stop the daemon (on Windows: Stop-Process -Name watchfired)
+# Stop the daemon
 watchfire daemon stop
 ```

@@ -343,7 +343,7 @@ export const glossary: GlossaryEntry[] = [
     aliases: ["status: done", "completed task"],
     category: "lifecycle",
     definition:
-      "A task status set by the agent when a run finishes — successfully or not. Read the `success` flag to know which. The daemon's file watcher reacts to `done` by finishing the work. In a project with checks, a failed task is kept for you; without checks, `auto_merge` merges it whatever `success` says.",
+      "A task status set by the agent when a run finishes — successfully or not. Read the `success` flag to know which. The daemon's file watcher reacts to `done` by finishing the work. Work the agent reports as failed is not merged: it is kept and waits for you.",
     seeAlso: ["success", "failure-reason", "auto-merge"],
   },
   {
